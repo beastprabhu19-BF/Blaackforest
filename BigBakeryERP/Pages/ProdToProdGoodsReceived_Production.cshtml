@@ -1,0 +1,347 @@
+@page
+@model BigBakeryERP.Pages.ProdToProdGoodsReceivedProductionModel
+@{
+    ViewData["Title"] = "Production to Production Goods Received";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+            box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        }
+
+            .portlet.box {
+                border: 0;
+            }
+
+                .portlet.box.red {
+                    border: 0px solid #e7505a;
+                    border-top: 0;
+                }
+
+            .portlet > .portlet-title {
+                padding: 0 15px;
+                background-color: #f6f7f9;
+                border-bottom: 1px solid #e7ecf1;
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+            }
+
+            .portlet.box.red > .portlet-title {
+                background-color: #e7505a;
+                color: #fff;
+            }
+
+            .portlet > .portlet-title > .caption {
+                font-size: 16px;
+                line-height: 18px;
+                padding: 10px 0;
+                font-weight: 600;
+                text-transform: uppercase;
+            }
+
+        .portlet-body {
+            padding: 0;
+            background: #fff;
+        }
+
+        .filter-body {
+            padding: 15px;
+        }
+
+        .form-label {
+            font-weight: bold;
+            font-size: 1.3rem;
+            margin-bottom: 0.3rem;
+            color: #333;
+        }
+
+        .form-control-sm, .form-select-sm {
+            font-size: 1.3rem;
+            border-radius: 2px;
+        }
+
+        .btn {
+            font-weight: 500;
+            font-size: 0.9rem;
+            border-radius: 2px;
+        }
+
+        .btn-success {
+            background-color: #36c6d3;
+            border-color: #2bb8c4;
+            color: #fff;
+        }
+
+        .btn-info {
+            background-color: #659be0;
+            border-color: #4b8ad6;
+            color: #fff;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .table {
+            width: 100%;
+            margin-bottom: 0;
+        }
+
+            .table thead th {
+                background-color: #f8f9fa;
+                color: #333;
+                font-weight: 600;
+                font-size: 1.3rem;
+                border-bottom: 2px solid #dee2e6;
+                vertical-align: middle;
+            }
+
+            .table tbody td {
+                font-size: 1.3rem;
+                vertical-align: middle;
+                border: 1px solid #e7ecf1;
+                padding: 8px;
+            }
+
+        .table-hover tbody tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .scrollable-table {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .detail-header-info {
+            padding: 10px 15px;
+            background-color: #f9f9f9;
+            border-bottom: 1px solid #eee;
+            font-size: 1.3rem;
+            color: #444;
+            line-height: 1.6;
+        }
+
+        .master-row.received-row {
+            background-color: #d1e7dd !important;
+        }
+    </style>
+}
+
+<div class="portlet box red" style="border: 1px solid #e7ecf1;">
+    <div class="portlet-title">
+        <div class="caption">
+            <i class="fa fa-list"></i> Production to Production Goods Received
+        </div>
+    </div>
+    <div class="portlet-body filter-body">
+        <form method="post">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Select DC NO</label>
+                    <select class="form-control form-control-sm" asp-for="SelectedDC" asp-items="Model.DcList">
+                        <option value="">-- Select DC --</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" class="form-control form-control-sm" asp-for="FromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                </div>
+            </div>
+            <hr />
+            <div class="row mt-3">
+                 <div class="col-12">
+                     <button type="submit" class="btn btn-primary btn-sm px-4" style="margin-left: 10px; ">Get Details</button>
+                     <button type="button" class="btn btn-secondary btn-sm px-4" onclick="window.print()">
+                          <i class="fa fa-print"></i> Print
+                     </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row">
+
+    <div class="col-md-7">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-list"></i> Transfer List
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="table-responsive scrollable-table">
+                    <table class="table table-bordered table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>DC NO</th>
+                                <th>DC Date</th>
+                                <th>From Production</th>
+                                <th>Sent By</th>
+                                <th>Status</th>
+                                <th class="text-center">Action</th>
+                                <th class="text-center">View</th>
+                            </tr>
+                        </thead>
+                        <tbody id="masterTableBody">
+                            @foreach (var item in Model.ReceivedList)
+                            {
+                                <tr class="master-row @(item.Status == "Received" ? "received-row" : "")">
+                                    <td>@item.DcNo</td>
+                                    <td>@item.DcDate.ToString("yyyy-MM-dd h:mm tt")</td>
+                                    <td>@item.FromProductionName</td>
+                                    <td>@item.SentBy</td>
+                                    <td>@item.Status</td>
+                                    <td class="text-center">
+                                        @if (Model.CanAdd && item.Status != "Received")
+                                        {
+                                            <button class="btn btn-success btn-sm py-0 px-2 btn-receive"
+                                                    title="Receive Goods"
+                                                    data-dc-no="@item.DcNo">
+                                                <i class="fa fa-plus-circle"></i> Receive
+                                            </button>
+                                        }
+                                        else if (item.Status == "Received")
+                                        {
+                                            <span class="badge bg-success">Received</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-info btn-sm py-0 px-2 btn-view-details"
+                                                title="View Details"
+                                                data-dc-no="@item.DcNo"
+                                                data-dc-date="@item.DcDate"
+                                                data-from-prod="@item.FromProductionName"
+                                                data-sent-by="@item.SentBy">
+                                            <i class="fa fa-eye"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                            @if (Model.ReceivedList.Count == 0)
+                            {
+                                <tr><td colspan="7" class="text-center">No records found.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-info"></i> Details
+                </div>
+            </div>
+            <div class="portlet-body">
+
+                <div id="detailHeader" class="detail-header-info">
+                    <strong>Select a row on the left to view details...</strong>
+                </div>
+
+                <div class="table-responsive scrollable-table" style="height: 400px;">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Item</th>
+                                <th class="text-end">Transferred Qty</th>
+                                <th class="text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailTableBody">
+                            <tr><td colspan="4" class="text-center text-muted" style="padding: 20px;">No items to display.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<form id="secure-entry-form" method="post" asp-page-handler="GoToEntry">
+    @Html.AntiForgeryToken()
+    <input type="hidden" id="secure-dc-no" name="dcNo" />
+</form>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+
+        // --- Handle "View" Click ---
+        $(document).on('click', '.btn-view-details', function() {
+            var $btn = $(this);
+            loadDetails($btn.data('dc-no'), $btn.data('dc-date'), $btn.data('from-prod'), $btn.data('sent-by'));
+        });
+
+        // --- Handle "Receive" Click ---
+        $(document).on('click', '.btn-receive', function() {
+            var $btn = $(this);
+            var dcNo = $btn.data('dc-no');
+            $('#secure-dc-no').val(dcNo);
+            $('#secure-entry-form').submit();
+        });
+
+        function loadDetails(dcNo, dcDate, fromProd, sentBy) {
+            // Update Right Panel Header
+            var headerHtml = `
+                <strong>Goods Details:</strong><br/>
+                DC No: <strong>${dcNo}</strong><br/>
+                Date: ${dcDate}<br/>
+                From: ${fromProd}<br/>
+                Sent By: ${sentBy || '-'}
+            `;
+            $('#detailHeader').html(headerHtml);
+
+            // Show loading
+            $('#detailTableBody').html('<tr><td colspan="4" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading details...</td></tr>');
+
+            // AJAX Call
+            $.ajax({
+                url: '?handler=DCDetails',
+                type: 'GET',
+                data: { dcNo: dcNo },
+                success: function(data) {
+                    populateDetails(data);
+                },
+                error: function(xhr) {
+                    console.error(xhr.responseText);
+                    $('#detailTableBody').html('<tr><td colspan="4" class="text-center text-danger">Error loading data.</td></tr>');
+                }
+            });
+        }
+
+        function populateDetails(items) {
+            var html = '';
+            if(!items || items.length === 0) {
+                html = '<tr><td colspan="4" class="text-center">No items found.</td></tr>';
+            } else {
+                items.forEach(function(item) {
+                    html += `
+                        <tr>
+                            <td>${item.category}</td>
+                            <td>${item.itemname}</td>
+                            <td class="text-end">${parseFloat(item.qty).toFixed(3)}</td>
+                            <td class="text-center"><span class="badge bg-secondary">${item.status}</span></td>
+                        </tr>
+                    `;
+                });
+            }
+            $('#detailTableBody').html(html);
+        }
+
+    });
+</script>

@@ -1,0 +1,332 @@
+@page
+@model BigBakeryERP.Pages.BulkItemUpdateModel
+@{
+    ViewData["Title"] = "Bulk Item Update";
+}
+@Html.AntiForgeryToken()
+
+<style>
+    .bulk-update-table td, .bulk-update-table th {
+        padding: 5px 8px !important;
+        vertical-align: middle !important;
+    }
+    .item-read-row {
+        background-color: #ffffff;
+    }
+    .item-edit-row {
+        background-color: #fbfbfb;
+        border-bottom: 2px solid #d0d7de !important;
+    }
+    .item-read-row td {
+        border-bottom: none !important;
+    }
+    .btn-update-row {
+        min-width: 75px;
+        background-color: #336699;
+        border-color: #2b5680;
+    }
+</style>
+
+<div class="portlet box red" style="border: 1px solid #e7ecf1;">
+    <div class="portlet-title">
+        <div class="caption bold uppercase">
+            <i class="fa fa-pencil-square-o"></i> BULK ITEM UPDATE
+        </div>
+    </div>
+    <div class="portlet-body p-3">
+        <!-- Top Filter Bar -->
+        <div class="row mb-3 align-items-end g-3" style="margin-bottom: 20px;">
+            <div class="col-md-4">
+                <label class="form-label font-weight-bold">Select Category</label>
+                <select id="filter-category" class="form-control form-control-sm" asp-items="Model.Categories">
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label font-weight-bold">Is Active</label>
+                <select id="filter-status" class="form-control form-control-sm">
+                    <option value="Active" selected>Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="All">All</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label font-weight-bold">Overall Search only on Item</label>
+                <input type="text" id="filter-search" class="form-control form-control-sm" placeholder="Enter item name..." />
+            </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
+            <table class="table table-bordered bulk-update-table text-center" id="bulk-update-table" style="font-size: 13px;">
+                <thead class="bg-light" style="position: sticky; top: 0; background: #f8f9fa; z-index: 10;">
+                    <tr>
+                        <th style="min-width: 180px;">Item Name</th>
+                        <th style="min-width: 180px;">Print Item Name</th>
+                        <th style="width: 80px;">Serial No</th>
+                        <th style="width: 100px;">Tax</th>
+                        <th style="width: 110px;">Rate</th>
+                        <th style="width: 100px;">MRP</th>
+                        <th style="width: 110px;">HSN Code</th>
+                        <th style="width: 90px;">UOM</th>
+                        <th style="width: 100px;">Is Active</th>
+                        <th style="width: 100px;">Display Online</th>
+                        <th style="width: 90px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="items-table-body">
+                    <tr>
+                        <td colspan="11" class="text-center">Loading items...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var token = $('input[name="__RequestVerificationToken"]').val();
+
+            // Prepare Tax Options HTML
+            var taxOptionsHtml = '';
+            @foreach (var tax in Model.Taxes)
+            {
+                <text>taxOptionsHtml += `<option value="@tax.Value">@tax.Text</option>`;</text>
+            }
+
+            // Prepare UOM Options HTML
+            var uomOptionsHtml = '';
+            @foreach (var uom in Model.UomList)
+            {
+                <text>uomOptionsHtml += `<option value="@uom.Value">@uom.Text</option>`;</text>
+            }
+
+            function loadItems() {
+                var categoryId = $('#filter-category').val();
+                var status = $('#filter-status').val();
+                var search = $('#filter-search').val();
+                var $body = $('#items-table-body');
+
+                $body.html('<tr><td colspan="11" class="text-center">Loading items...</td></tr>');
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=FilteredItems',
+                    data: { categoryId: categoryId, status: status, search: search },
+                    success: function (res) {
+                        $body.empty();
+                        if (res.success && res.items && res.items.length > 0) {
+                            $.each(res.items, function (i, item) {
+                                var taxFormatted = item.taxRate.toFixed(4);
+                                var rateFormatted = item.rate.toFixed(4);
+                                var mrpFormatted = item.mrpPrice > 0 ? item.mrpPrice.toString() : '0';
+                                var activeText = item.isActive ? 'Yes' : 'No';
+                                var onlineText = item.isDisplayOnline ? 'Y' : 'N';
+                                var displayUom = item.uomName || item.uomId || '';
+
+                                // Row 1: Current State (Read-only labels)
+                                var rowReadHtml = `
+                                    <tr class="item-read-row" data-id="${item.itemId}">
+                                        <td class="text-start read-item-name">${escapeHtml(item.itemName)}</td>
+                                        <td class="text-start read-print-name">${escapeHtml(item.printItemName)}</td>
+                                        <td class="text-center read-serial-no">${escapeHtml(item.serialNo)}</td>
+                                        <td class="text-end read-tax">${taxFormatted}</td>
+                                        <td class="text-end read-rate">${rateFormatted}</td>
+                                        <td class="text-end read-mrp">${mrpFormatted}</td>
+                                        <td class="text-center read-hsn">${escapeHtml(item.hsnCode)}</td>
+                                        <td class="text-center read-uom">${escapeHtml(displayUom)}</td>
+                                        <td class="text-center read-is-active">${activeText}</td>
+                                        <td class="text-center read-display-online">${onlineText}</td>
+                                        <td rowspan="2" class="align-middle text-center">
+                                            <button type="button" class="btn btn-primary btn-sm btn-update-row" data-id="${item.itemId}">
+                                                Update
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `;
+
+                                // Row 2: Editable Row (Input Controls)
+                                var rowEditHtml = `
+                                    <tr class="item-edit-row" data-id="${item.itemId}">
+                                        <td>
+                                            <input type="text" class="form-control form-control-sm item-name" value="${escapeHtml(item.itemName)}" />
+                                        </td>
+                                        <td>
+                                            <input type="text" class="form-control form-control-sm print-item-name" value="${escapeHtml(item.printItemName)}" />
+                                        </td>
+                                        <td>
+                                            <input type="text" class="form-control form-control-sm text-center serial-no" value="${escapeHtml(item.serialNo)}" />
+                                        </td>
+                                        <td>
+                                            <select class="form-control form-control-sm tax-rate">
+                                                ${taxOptionsHtml}
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input type="number" step="any" class="form-control form-control-sm text-end rate" value="${rateFormatted}" />
+                                        </td>
+                                        <td>
+                                            <input type="number" step="any" class="form-control form-control-sm text-end mrp-price" value="${item.mrpPrice}" />
+                                        </td>
+                                        <td>
+                                            <input type="text" class="form-control form-control-sm text-center hsn-code" value="${escapeHtml(item.hsnCode)}" />
+                                        </td>
+                                        <td>
+                                            <select class="form-control form-control-sm uom">
+                                                ${uomOptionsHtml}
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select class="form-control form-control-sm is-active">
+                                                <option value="true" ${item.isActive ? 'selected' : ''}>Active</option>
+                                                <option value="false" ${!item.isActive ? 'selected' : ''}>Inactive</option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select class="form-control form-control-sm is-display-online">
+                                                <option value="true" ${item.isDisplayOnline ? 'selected' : ''}>Yes</option>
+                                                <option value="false" ${!item.isDisplayOnline ? 'selected' : ''}>No</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                `;
+
+                                var $rowRead = $(rowReadHtml);
+                                var $rowEdit = $(rowEditHtml);
+
+                                // Robust Tax Selection by numeric comparison
+                                var $taxSelect = $rowEdit.find('.tax-rate');
+                                var targetTax = parseFloat(item.taxRate) || 0;
+                                $taxSelect.find('option').each(function () {
+                                    var optVal = parseFloat($(this).val()) || 0;
+                                    if (optVal === targetTax) {
+                                        $taxSelect.val($(this).val());
+                                        return false;
+                                    }
+                                });
+
+                                // Robust UOM Selection by ID or Text match
+                                var $uomSelect = $rowEdit.find('.uom');
+                                var targetUomId = String(item.uomId || '').toLowerCase();
+                                var targetUomName = String(item.uomName || '').toLowerCase();
+                                var uomMatched = false;
+
+                                $uomSelect.find('option').each(function () {
+                                    var val = String($(this).val()).toLowerCase();
+                                    var txt = String($(this).text()).toLowerCase();
+                                    if (val === targetUomId || txt === targetUomName || val === targetUomName) {
+                                        $uomSelect.val($(this).val());
+                                        uomMatched = true;
+                                        return false;
+                                    }
+                                });
+
+                                if (!uomMatched && $uomSelect.find('option').length > 0) {
+                                    $uomSelect.val($uomSelect.find('option:first').val());
+                                }
+
+                                $body.append($rowRead).append($rowEdit);
+                            });
+                        } else {
+                            $body.html('<tr><td colspan="11" class="text-center">No items found.</td></tr>');
+                        }
+                    },
+                    error: function () {
+                        $body.html('<tr><td colspan="11" class="text-center text-danger">Failed to load items.</td></tr>');
+                    }
+                });
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            // Initial load
+            loadItems();
+
+            // Filter Change Handlers
+            $('#filter-category, #filter-status').on('change', function () {
+                loadItems();
+            });
+
+            var searchTimer;
+            $('#filter-search').on('keyup', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function () {
+                    loadItems();
+                }, 300);
+            });
+
+            // Single Row Update Handler
+            $('#items-table-body').on('click', '.btn-update-row', function () {
+                var $btn = $(this);
+                var itemId = parseInt($btn.data('id')) || 0;
+                var $trRead = $('tr.item-read-row[data-id="' + itemId + '"]');
+                var $trEdit = $('tr.item-edit-row[data-id="' + itemId + '"]');
+
+                var $uomSel = $trEdit.find('.uom');
+                var selectedUomName = $uomSel.find('option:selected').text();
+
+                var dto = {
+                    itemId: itemId,
+                    itemName: $trEdit.find('.item-name').val(),
+                    printItemName: $trEdit.find('.print-item-name').val(),
+                    serialNo: $trEdit.find('.serial-no').val(),
+                    taxRate: parseFloat($trEdit.find('.tax-rate').val()) || 0,
+                    rate: parseFloat($trEdit.find('.rate').val()) || 0,
+                    mrpPrice: parseFloat($trEdit.find('.mrp-price').val()) || 0,
+                    hsnCode: $trEdit.find('.hsn-code').val(),
+                    uom: $uomSel.val(),
+                    isActive: $trEdit.find('.is-active').val() === 'true',
+                    isDisplayOnline: $trEdit.find('.is-display-online').val() === 'true'
+                };
+
+                $btn.prop('disabled', true).text('Saving...');
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=UpdateItem',
+                    contentType: 'application/json',
+                    data: JSON.stringify(dto),
+                    headers: { "RequestVerificationToken": token },
+                    success: function (res) {
+                        if (res.success) {
+                            // Update read-only row cells immediately
+                            $trRead.find('.read-item-name').text(dto.itemName);
+                            $trRead.find('.read-print-name').text(dto.printItemName);
+                            $trRead.find('.read-serial-no').text(dto.serialNo);
+                            $trRead.find('.read-tax').text(dto.taxRate.toFixed(4));
+                            $trRead.find('.read-rate').text(dto.rate.toFixed(4));
+                            $trRead.find('.read-mrp').text(dto.mrpPrice);
+                            $trRead.find('.read-hsn').text(dto.hsnCode);
+                            $trRead.find('.read-uom').text(selectedUomName);
+                            $trRead.find('.read-is-active').text(dto.isActive ? 'Yes' : 'No');
+                            $trRead.find('.read-display-online').text(dto.isDisplayOnline ? 'Y' : 'N');
+
+                            $trRead.add($trEdit).addClass('bg-success text-white');
+                            setTimeout(function () {
+                                $trRead.add($trEdit).removeClass('bg-success text-white');
+                            }, 1000);
+                            alert('Item updated successfully!');
+                        } else {
+                            alert('Error: ' + res.message);
+                        }
+                    },
+                    error: function () {
+                        alert('An unexpected error occurred while updating item.');
+                    },
+                    complete: function () {
+                        $btn.prop('disabled', false).text('Update');
+                    }
+                });
+            });
+        });
+    </script>
+}

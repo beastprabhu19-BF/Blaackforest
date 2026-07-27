@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - TZ=Asia/Kolkata
+      - "Redis__ConnectionString=redis:6379"
+      # The main DB is external/public, so we pass the connection string.
+      # You can override this in a .env file or rely on appsettings.json if it's copied.
+      # However, for security, it is best passed as an env var.
+      # We assume the default appsettings.json in the image has the correct DB string or we inject it here.
+      - "ConnectionStrings__MainDb=Host=node255118-bigdbiz.in1.cloudlets.co.in;Port=11271;Database=BigBakeryERP;Username=webadmin;Password=BROyki85042;Pooling=true;"
+    depends_on:
+      - redis
+    restart: always
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379" # Exposes Redis to host (optional, if you want external access)
+    volumes:
+      - redis_data:/data # Persist Redis data
+    restart: always
+
+volumes:
+  redis_data:

@@ -1,0 +1,1517 @@
+@page
+@model BigBakeryERP.Pages.BillingModel
+@{
+    ViewData["Title"] = "Billing";
+}
+
+
+
+<style>
+    /* FIXED ITEM BUTTON SIZE + GRID */
+    #itemsGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        padding: 5px;
+    }
+
+
+    .item-button {
+        min-width: 150px;
+        max-width: 220px;
+        width: 100%; /* fully flexible */
+        height: 90px;
+        padding: 10px;
+        border: 1px solid #ccc;
+        background: #fff;
+        font-weight: bold;
+        color: #191970;
+        cursor: pointer;
+        text-align: center;
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+
+
+        .item-button:hover {
+            background: #f5f5f5;
+        }
+
+    /* CATEGORY BUTTON FIXED SIZE (IF NEEDED) */
+    .category-link {
+        padding: 12px !important;
+        display: block;
+        text-align: center;
+        font-size: 14px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .active-category {
+        border: 2px solid black !important;
+        padding: 10px !important;
+        background: #2f353b21;
+    }
+
+    #orderTableBody input.order-item-qty {
+        height: 28px; /* Make input smaller to fit */
+        padding: 2px;
+    }
+    /* Force rows to stay compact at the top */
+    #orderTableBody tr {
+        height: 35px !important; /* Fixed row height */
+    }
+
+    /* Subcategory Styling */
+    #subCategoriesGrid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 15px;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 10px;
+    }
+
+    .subcategory-button {
+        padding: 8px 15px;
+        background-color: #5bc0de;
+        color: #fff;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 12px;
+        transition: background 0.3s;
+    }
+
+    .subcategory-button:hover {
+        background-color: #31b0d5;
+    }
+
+    .active-subcategory {
+        background-color: #2a6496;
+        box-shadow: inset 0 3px 5px rgba(0,0,0,0.125);
+    }
+
+    /* Remove the native blue highlight selection and text cursor from date input fields when focused */
+    input[type="date"], input[type="datetime-local"] {
+        caret-color: transparent;
+    }
+    input[type="date"]::-webkit-datetime-edit-day-field:focus,
+    input[type="date"]::-webkit-datetime-edit-month-field:focus,
+    input[type="date"]::-webkit-datetime-edit-year-field:focus,
+    input[type="datetime-local"]::-webkit-datetime-edit-day-field:focus,
+    input[type="datetime-local"]::-webkit-datetime-edit-month-field:focus,
+    input[type="datetime-local"]::-webkit-datetime-edit-year-field:focus {
+        background-color: transparent !important;
+        color: inherit !important;
+    }
+</style>
+
+
+
+<div style="display:flex; min-width:1300px; width:100%; height:calc(100vh - 60px); margin:0; padding:0;">
+
+
+    <!-- LEFT: Category List -->
+    <div style="flex: 0 0 12%; height:100%; margin:0; padding:0; border-right:1px solid #ccc;">
+        <div style="background-color:#d9534f; color:#fff; font-weight:bold; text-transform:uppercase; padding:10px; text-align:center;">
+            <i class="fa fa-list"></i> Categories
+        </div>
+        <div style="overflow-y:auto; height:calc(100% - 40px); padding:0;">
+            <div style="display:flex; flex-direction:column;">
+                @if (Model.Categories != null && Model.Categories.Count > 0)
+                {
+                    @foreach (var cat in Model.Categories)
+                    {
+                        var catName = cat.Category != null ? cat.Category.ToUpper() : "";
+                        <a href="#" class="category-link" data-categoryid="@cat.Categoryid"
+                           style="padding:10px; text-decoration:none; font-weight:bold; color:midnightblue;">
+                            @catName
+                        </a>
+                    }
+                }
+                else
+                {
+                    <div style="padding:10px; text-align:center; color:#777;">No Categories</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- CENTER: Item Selection -->
+    <div style="flex: 1 0 43%; height:100%; margin:0; padding:0; border-right:1px solid #ccc;">
+        <div style="background-color:#d9534f; color:#fff; font-weight:bold; text-transform:uppercase; padding:10px; text-align:center;">
+            <i class="fa fa-search"></i> Select Item
+        </div>
+        <div style="padding:5px; overflow-y:auto; height:calc(100% - 40px);">
+            <div style="display:flex; gap:5px; margin-bottom:5px; position:relative;">
+                <input type="text" id="searchInput" placeholder="ENTER ITEM NAME" style="flex:1; padding:8px;" autocomplete="off" />
+                <input type="number" id="rateInput" placeholder="₹" style="width:80px; padding:8px;" />
+                <input type="number" id="qtyInput" placeholder="Qty" style="width:80px; padding:8px;" step="0.001" min="0.001" />
+                <div id="searchDropdown" style="position:absolute; top:38px; left:0; right:0; background:#fff; border:1px solid #ccc; max-height:150px; overflow-y:auto; display:none; z-index:1000;"></div>
+            </div>
+            <br />
+            <div id="subCategoriesGrid" style="display:none;"></div>
+            <div id="itemsGrid" style="min-height:100px;">
+                @foreach (var item in Model.Items)
+                {
+                    <button class="item-button"
+                            data-itemname="@item.ItemName"
+                            data-rate="@item.Rate"
+                            data-categoryid="@item.CategoryId"
+                            data-itemid="@item.ItemId"
+                            data-subcategoryid="@item.SubCategoryId"
+                            data-cattype="@item.CatType"
+                            data-tax="@item.TaxRate"
+                            data-maintenancestock="@item.MaintenanceStock.ToString().ToLower()">
+                        @item.ItemName<br />₹ @item.Rate
+                    </button>
+
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Billing Panel -->
+    <div style="flex: 1 0 37%; height:100%; margin:0; padding:0;">
+        <form method="post" style="height:100%; display:flex; flex-direction:column;" id="billingForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="setting_PosAttenderCheck" value="@Model.Settings.PosAttenderCheck" />
+            <input type="hidden" id="setting_AutoQtyFillSetting" value="@Model.Settings.AutoQtyFillSetting" />
+            <input type="hidden" id="setting_MakeRoundoffSetting" value="@Model.Settings.MakeRoundoffSetting" />
+            <input type="hidden" id="setting_MobileNoMandatory" value="@Model.Settings.MobileNoMandatory" />
+            <input type="hidden" id="setting_CurrencyType" value="@Model.Settings.CurrencyType" />
+            <input type="hidden" id="setting_RateTypeSetting" value="@Model.Settings.RateTypeSetting" />
+            <input type="hidden" id="setting_QtyTypeSetting" value="@Model.Settings.QtyTypeSetting" />
+            <input type="hidden" id="setting_DiscountPercentage" value="@Model.Settings.DiscountPercentage" />
+            <input type="hidden" id="setting_DiscountCode" value="@Model.Settings.DiscountCode" />
+            <input type="hidden" id="setting_DiscountLimit" value="@Model.Settings.DiscountLimit" />
+            <input type="hidden" id="setting_CancelCode" value="@Model.Settings.CancelCode" />
+            <input type="hidden" name="discountPercentage" id="discountPercentageInput" value="0" />
+            <input type="hidden" asp-for="Billing.Discount" id="discountInput" value="0" />
+            <div style="background-color:#d9534f; color:#fff; font-weight:bold; text-transform:uppercase; padding:10px; display:flex; justify-content:space-between; align-items:center;">
+                <div style="flex:1; text-align:center;">
+                    <i class="fa fa-shopping-cart"></i> Billing
+                </div>
+                <button type="button" id="btnHeldBills" onclick="openHeldBillsModal()" style="background:#5bc0de; color:#fff; border:none; padding:2px 8px; font-size:11px; border-radius:3px; cursor:pointer;" title="View Held Bills">
+                    HELD <span id="heldCount" class="badge badge-danger" style="font-size:9px; padding:2px 4px; display:none;">0</span>
+                </button>
+            </div>
+            <div style="padding:5px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:5px;">
+
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    <div style="padding: 10px; margin: 0 5px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px;">
+                        @Model.ErrorMessage
+                    </div>
+                }
+
+                <!-- GROUP 1: Bill Info + Customer Info -->
+                <div style="border:1px solid #ccc; padding:5px; display:flex; flex-wrap:wrap; gap:5px; background:#ffffff;">
+                    <div style="flex:1; min-width:120px;">
+                        <label asp-for="Billing.BillNo">Bill/Kot No</label>
+                        <input asp-for="Billing.BillNo" style="width:100%; padding:5px; background-color: #e9ecef; " readonly />
+                    </div>
+                    <div style="flex:1; min-width:120px;">
+                        <label asp-for="Billing.BillDate">Bill Date & Time</label>
+                        <input asp-for="Billing.BillDate" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" style="width:100%; padding:5px; cursor: pointer;" />
+                    </div>
+                    <div style="flex:1; min-width:120px;">
+                        <label asp-for="Billing.SalesTypeId">Sales Type</label>
+                        <select asp-for="Billing.SalesTypeId" style="width:100%; padding:5px;">
+                            <option value="">-- Select Sales Type --</option>
+                            @foreach (var salesType in Model.SalesTypes)
+                            {
+                                <option value="@salesType.SalesTypeId">@salesType.SalesType</option>
+                            }
+                        </select>
+                    </div>
+                    <div style="flex:1; min-width:120px;">
+                        <label asp-for="Billing.IPayMode">Payment Mode</label>
+                        <select asp-for="Billing.IPayMode" id="selPayMode" style="width:100%; padding:5px;">
+                            <option value="">-- Select Payment Mode --</option>
+                            @foreach (var paymentMode in Model.PaymentModes)
+                            {
+                                <option value="@paymentMode.PaymentId">@paymentMode.PaymentModeName</option>
+                            }
+                        </select>
+                        <div style="margin-top:5px;">
+                             <input type="checkbox" id="chkSplitPayment" onchange="toggleSplitPayment()" />
+                             <label for="chkSplitPayment" style="font-size:12px; font-weight:bold;">Split Payment</label>
+                        </div>
+                    </div>
+
+                    <!-- Split Payment Container -->
+                    <div id="divSplitPayment" style="display:none; flex-basis:100%; border:1px solid #ccc; padding:5px; background:#f9f9f9; margin-top:5px; max-height: 150px; overflow-y: auto;">
+                         <div style="display:flex; gap:5px; margin-bottom:5px;">
+                             <div style="flex:1;">
+                                 <label style="font-size:11px;">Mode</label>
+                                 <select id="selSplitMode" style="width:100%; padding:4px;">
+                                     @foreach (var paymentMode in Model.PaymentModes)
+                                     {
+                                         <option value="@paymentMode.PaymentId">@paymentMode.PaymentModeName</option>
+                                     }
+                                 </select>
+                             </div>
+                             <div style="flex:1;">
+                                 <label style="font-size:11px;">Amount</label>
+                                 <input type="number" id="txtSplitAmount" style="width:100%; padding:4px;" placeholder="0.00" />
+                             </div>
+                             <div style="padding-top:18px;">
+                                 <button type="button" onclick="addSplitPayment()" style="background:#5cb85c; color:#white; border:none; padding:4px 10px;">Add</button>
+                             </div>
+                         </div>
+                         <table style="width:100%; border-collapse:collapse; background:#fff; font-size:11px;" border="1">
+                             <thead style="background:#eee;">
+                                 <tr>
+                                     <th>Mode</th>
+                                     <th>Amount</th>
+                                     <th>Action</th>
+                                 </tr>
+                             </thead>
+                             <tbody id="tblSplitPaymentsBody"></tbody>
+                             <tfoot>
+                                 <tr>
+                                     <td style="font-weight:bold;">Total</td>
+                                     <td style="font-weight:bold;" id="lblSplitTotal">0.00</td>
+                                     <td></td>
+                                 </tr>
+                                 <tr>
+                                     <td style="font-weight:bold;">Balance</td>
+                                     <td style="font-weight:bold; color:red;" id="lblSplitBalance">0.00</td>
+                                     <td></td>
+                                 </tr>
+                             </tfoot>
+                         </table>
+                         <!-- Hidden Container for Binding -->
+                         <div id="splitHiddenContainer"></div>
+                    </div>
+                   @* <div style="flex:1; min-width:120px; display:none;">
+                        <label asp-for="Billing.Discount">Discount Amount</label>
+                        <input asp-for="Billing.Discount" id="discountInput" style="width:100%; padding:5px;" value="0" readonly />
+                    </div> *@
+                    <div style="flex:1; min-width:120px; position: relative;">
+                        <label asp-for="Billing.MobileNo">Mobile #</label>
+                        <div style="display: flex; align-items: center;">
+                            <input asp-for="Billing.MobileNo" id="mobileNoInput" style="width:100%; padding:5px;" placeholder="Mobile No" />
+                            <button type="button" id="btnCustomerHistory" style="background: none; border: none; color: #337ab7; cursor: pointer; margin-left: 5px;" title="View Purchase History">
+                                <i class="fa fa-info-circle" style="font-size: 1.2em;"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div style="flex:1; min-width:120px;">
+                        <label asp-for="Billing.CustomerName">Customer Name</label>
+                        <input asp-for="Billing.CustomerName" id="customerNameInput" style="width:100%; padding:5px;" placeholder="Customer Name" />
+                    </div>
+                    <div style="flex:1; min-width:120px;">
+                        <label asp-for="Billing.AttId">Attender Name @(Model.Settings.PosAttenderCheck == "Yes" ? "*" : "")</label>
+                         <select asp-for="Billing.AttId" id="selAttender" style="width:100%; padding:5px; @(Model.Settings.PosAttenderCheck == "Yes" ? "border: 1px solid #d9534f;" : "")">
+                            <option value="">-- Select Attender --</option>
+                            @foreach (var att in Model.AttenderList)
+                            {
+                                <option value="@att.AttId">@att.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div id="gstContainer" style="flex:1; min-width:120px;">
+                        <label>GST/Tax No</label>
+                        <input type="text" style="width:100%; padding:5px;" asp-for="Billing.GstBill" id="gstInput" />
+                    </div>
+                    <div id="orderNoContainer" style="flex:1; min-width:120px; display:none;">
+                        <label>Order No</label>
+                        <input type="text" style="width:100%; padding:5px;" asp-for="Billing.OrderNo" id="orderNoInput" placeholder="Order No" />
+                    </div>
+                </div>
+
+                <!-- GROUP 2: Order Items -->
+                <div style="border:1px solid #d9534f; height: 310px; overflow-y:auto; background:#ffffff; position:relative; padding:0;">
+
+                    <table style="width:100%; border-collapse:collapse; text-align:center; height: auto !important;">
+
+                        <thead style="background:#d9534f; color:white; position:sticky; top:0; z-index:5;">
+                            <tr style="height:40px;">
+                                <th style="width:40px; border:1px solid #ccc;">S.No</th>
+                                <th style="border:1px solid #ccc;">Item</th>
+                                <th style="width:60px; border:1px solid #ccc;">Stock</th>
+                                <th style="width:70px; border:1px solid #ccc;">Qty</th>
+                                <th style="width:70px; border:1px solid #ccc;">₹</th>
+                                <th style="width:80px; border:1px solid #ccc;">Amount</th>
+                                <th style="width:70px; border:1px solid #ccc;">Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="orderTableBody" style="vertical-align: top;">
+                        </tbody>
+                    </table>
+
+                    <div id="transSalesContainer">
+                    </div>
+                </div>
+            </div> <!-- End Scrollable Area -->
+
+                <!-- GROUP 3: Totals + Action Buttons (Fixed Bottom) -->
+                <div style="border:1px solid #ccc; padding:5px; display:flex; flex-direction:column; gap:5px; background:#ffffff; flex: 0 0 auto;">
+                    <div style="display:flex; justify-content:space-between; align-items: center;">
+                        <div><strong>Total Qty:</strong> <span id="totalQty">0.000</span></div>
+                        <div id="discountDisplayContainer" style="display:none; background: #fdf2e9; border: 1px dashed #e67e22; padding: 2px 6px; border-radius: 3px; font-size: 12px; color: #d35400;">
+                            <strong>Discount:</strong> <span id="discountDisplayPer">0</span>% (-<span id="discountDisplayAmt">0.00</span>)
+                        </div>
+                        <div><strong>Amount:</strong> <span id="totalAmount">0.00 @Model.Settings.CurrencyType</span></div>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end;">
+                        @if (Model.CanAdd)
+                        {
+                            <button type="submit" name="submitAction" value="Save" style="background:#0275d8; color:#fff; border:none; padding:5px 10px;" @(Model.IsBillingDisabled ? "disabled" : null)>Save</button>
+                            <button type="submit" name="submitAction" value="SaveAndPrint" style="background:#5cb85c; color:#fff; border:none; padding:5px 10px;" @(Model.IsBillingDisabled ? "disabled" : null)>Save & Print</button>
+                        }
+                        <button type="button" onclick="holdCurrentBill()" style="background:#191970; color:#fff; border:none; padding:5px 10px;" @(Model.IsBillingDisabled ? "disabled" : null)><i class="fa fa-hand-stop-o"></i> Hold</button>
+                        <button type="button" id="btnKOTPrint" style="background:#f0ad4e; color:#fff; border:none; padding:5px 10px;">Print KOT</button>
+                        <button type="button" id="btnDiscount" onclick="applyManualDiscount()" style="background:#8e44ad; color:#fff; border:none; padding:5px 10px;" @(Model.IsBillingDisabled ? "disabled" : null)><i class="fa fa-percent"></i> Discount</button>
+                        <button type="button" id="btnCancelBill" onclick="showCancelBillDialog()" style="background:#e74c3c; color:#fff; border:none; padding:5px 10px;" @(Model.IsBillingDisabled ? "disabled" : null)><i class="fa fa-ban"></i> Cancel Bill</button>
+                        <button type="button" onclick="if (confirm('Are you sure you want to cancel?')) { location.reload(); }" style="background:#d9534f; color:#fff; border:none; padding:5px 10px;">Cancel</button>
+                    </div>
+                </div>
+        </form>
+    </div>
+
+    <!-- Held Bills Modal -->
+    <div id="held-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 9998;"></div>
+    <div id="held-modal" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 9999; width: 500px; max-width: 90%;">
+        <div style="background-color: #5bc0de; color: white; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-radius: 4px 4px 0 0;">
+            <h5 style="margin: 0; font-size: 16px; font-weight: 600;">Held Bills</h5>
+            <button id="close-held-modal" style="background: none; border: none; color: white; font-size: 20px; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+        </div>
+        <div style="padding: 15px; max-height: 400px; overflow-y: auto;">
+            <table class="table table-bordered table-sm" style="width: 100%; margin-bottom: 0;">
+                <thead>
+                    <tr style="background-color: #f8f9fa;">
+                        <th>Held At</th>
+                        <th>Customer / Items</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="held-table-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Customer Purchase History Modal -->
+    <div id="history-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 9998;"></div>
+    <div id="history-modal" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 9999; width: 420px; max-width: 95%;">
+        <div style="background-color: #337ab7; color: white; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-radius: 4px 4px 0 0;">
+            <h5 style="margin: 0; font-size: 16px; font-weight: 600;"><i class="fa fa-history"></i> Customer Purchase History</h5>
+            <button id="close-history-modal" style="background: none; border: none; color: white; font-size: 20px; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+        </div>
+        <div style="padding: 15px; max-height: 400px; overflow-y: auto;">
+            <table class="table table-bordered table-sm" style="width: 100%; margin-bottom: 0;">
+                <thead>
+                    <tr style="background-color: #f8f9fa;">
+                        <th style="padding: 8px;">Branch</th>
+                        <th style="text-align: right; padding: 8px;">Total Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="history-table-body">
+                    <tr><td colspan="2" class="text-center" style="padding: 10px;">Enter mobile number and click <i class="fa fa-info-circle"></i></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script>
+    $(document).ready(function () {
+        var transSalesIndex = 0;
+        // Split Payment Global Array
+        window.splitPayments = [];
+
+        function handleSalesTypeChange() {
+            var selectedText = $("#Billing_SalesTypeId option:selected").text().trim().toLowerCase();
+            var isNormal = !(selectedText === "swiggy" || selectedText === "zomato" || selectedText === "blaackforest.com");
+            
+            if (!isNormal) {
+                $("#gstContainer").hide();
+                $("#orderNoContainer").show();
+
+                // Lock payment mode to Online
+                var onlineOption = $("#selPayMode option").filter(function() {
+                    return $(this).text().trim().toLowerCase() === "online";
+                });
+
+                if (onlineOption.length > 0) {
+                    $("#selPayMode").val(onlineOption.val()).prop("disabled", true);
+                    $("#chkSplitPayment").prop("checked", false);
+                    toggleSplitPayment();
+                    $("#chkSplitPayment").prop("disabled", true);
+                }
+            } else {
+                $("#gstContainer").show();
+                $("#orderNoContainer").hide();
+                $("#selPayMode").prop("disabled", false);
+                $("#chkSplitPayment").prop("disabled", false);
+            }
+
+            // Fetch next bill number dynamically
+            $.ajax({
+                url: '/Billing_Sales?handler=NextBillNo',
+                type: 'GET',
+                data: { isNormal: isNormal },
+                success: function(response) {
+                    $("#Billing_BillNo").val(response.nextBillNo);
+                }
+            });
+        }
+
+        $("#Billing_SalesTypeId").on("change", handleSalesTypeChange);
+        handleSalesTypeChange();
+
+        // Make the date field open the picker when clicking anywhere on the field
+        $("input[type='datetime-local'], input[type='date']").on("click", function () {
+            if (typeof this.showPicker === 'function') {
+                try {
+                    this.showPicker();
+                } catch (e) {
+                    console.error("showPicker failed:", e);
+                }
+            }
+        });
+
+        // --- SEARCH LOGIC ---
+        $("#searchInput").on("input", function () {
+            var query = $(this).val().trim();
+            if (query.length < 1) {
+                $("#searchDropdown").hide();
+                return;
+            }
+            $.ajax({
+                url: '/Billing_Sales?handler=SearchItems',
+                type: 'GET',
+                data: { term: query },
+                success: function (data) {
+                    var html = "";
+                    data.forEach(function (item) {
+                        var stockColor = item.maintenanceStock ? (item.stockQty > 0 ? 'green' : 'red') : 'gray';
+                        var stockLabel = item.maintenanceStock ? `Stock: ${item.stockQty}` : 'No Stock Track';
+                        html += `<div class="dropdown-item" style="padding:5px; cursor:pointer;"
+                                 data-rate="${item.rate}"
+                                 data-categoryid="${item.categoryId}"
+                                 data-itemid="${item.itemId}"
+                                 data-subcategoryid="${item.subCategoryId}"
+                                 data-cattype="${item.catType}"
+                                 data-tax="${item.taxRate}"
+                                 data-stock="${item.stockQty}"
+                                 data-maintenancestock="${item.maintenanceStock}">
+                                 <div style="display:flex; justify-content:space-between;">
+                                     <span>${item.itemName}</span>
+                                     <span style="font-size:0.8em; color:${stockColor};">${stockLabel}</span>
+                                 </div>
+                             </div>`;
+                    });
+                    $("#searchDropdown").html(html).show();
+                }
+            });
+        });
+
+        // --- DROPDOWN CLICK ---
+        $(document).on("click", "#searchDropdown .dropdown-item", function () {
+            var selected = $(this).find('span:first').text().trim();
+            var rate = $(this).data("rate");
+            var categoryId = $(this).data("categoryid");
+            var itemId = $(this).data("itemid");
+            var subCategoryId = $(this).data("subcategoryid");
+            var catType = $(this).data("cattype");
+            var tax = $(this).data("tax");
+            var stock = $(this).data("stock");
+            var maintenanceStock = $(this).data("maintenancestock");
+
+            $("#searchInput").val(selected);
+            $("#rateInput").val(rate);
+            $("#qtyInput").focus();
+            $("#searchDropdown").hide();
+
+            // Store data in search input for Enter key
+            $("#searchInput").data("categoryid", categoryId);
+            $("#searchInput").data("itemid", itemId);
+            $("#searchInput").data("subcategoryid", subCategoryId);
+            $("#searchInput").data("cattype", catType);
+            $("#searchInput").data("tax", tax);
+            $("#searchInput").data("stock", stock);
+            $("#searchInput").data("maintenancestock", maintenanceStock);
+
+            // Auto Fill Qty if setting is Yes
+            var autoQty = getAutoQty();
+            if (autoQty !== "") $("#qtyInput").val(autoQty);
+
+            // Open that item's category/subcategory automatically
+            if (categoryId) {
+                var $catLink = $(`.category-link[data-categoryid="${categoryId}"]`);
+                if ($catLink.length > 0) {
+                    window.pendingSubCategoryId = subCategoryId;
+                    $catLink.trigger("click");
+                }
+            }
+        });
+
+        // --- ENTER KEY ---
+        $("#qtyInput").keypress(function (e) {
+            if (e.which == 13) { // Enter key
+                e.preventDefault();
+                var itemName = $("#searchInput").val();
+                var rate = parseFloat($("#rateInput").val());
+                var qty = parseFloat($("#qtyInput").val());
+                var categoryId = $("#searchInput").data("categoryid");
+                var itemId = $("#searchInput").data("itemid");
+                var subCategoryId = $("#searchInput").data("subcategoryid");
+                var catType = $("#searchInput").data("cattype");
+                var tax = $("#searchInput").data("tax");
+                var stock = $("#searchInput").data("stock");
+                var maintenanceStock = $("#searchInput").data("maintenancestock");
+                addItemToOrder(itemName, rate, qty, categoryId, itemId, subCategoryId, catType, tax, stock, maintenanceStock);
+            }
+        });
+
+        // Helpers for precision
+        function getRatePrecision() {
+            return $("#setting_RateTypeSetting").val() === "Three Digit(0.000)" ? 3 : 2;
+        }
+        function getQtyPrecision() {
+            return $("#setting_QtyTypeSetting").val() === "Two Digit(0.00)" ? 2 : 3;
+        }
+
+        // Helper to check Auto Qty Fill
+        function getAutoQty() {
+            return $("#setting_AutoQtyFillSetting").val() === "Yes" ? 1 : "";
+        }
+
+        // --- ADD ITEM FUNCTION (With Validation) ---
+        function addItemToOrder(itemName, rate, qty, categoryId, itemId, subCategoryId, catType, tax, stock, maintenanceStock) {
+            console.log("addItemToOrder called with parameters:", {
+                itemName: itemName,
+                rate: rate,
+                qty: qty,
+                categoryId: categoryId,
+                itemId: itemId,
+                subCategoryId: subCategoryId,
+                catType: catType,
+                tax: tax,
+                stock: stock,
+                maintenanceStock: maintenanceStock
+            });
+
+            itemName = (itemName !== undefined && itemName !== null && itemName !== "") ? itemName : $("#searchInput").val();
+            rate = (rate !== undefined && rate !== null && !isNaN(parseFloat(rate))) ? parseFloat(rate) : parseFloat($("#rateInput").val());
+            qty = (qty !== undefined && qty !== null && !isNaN(parseFloat(qty))) ? parseFloat(qty) : parseFloat($("#qtyInput").val());
+            stock = stock !== undefined ? parseFloat(stock) : 0;
+
+            console.log("addItemToOrder parsed/resolved parameters:", {
+                itemName: itemName,
+                rate: rate,
+                qty: qty,
+                stock: stock
+            });
+
+            // maintenanceStock: true = stock-tracked, false = no stock check needed
+            var trackStock = (maintenanceStock === true || maintenanceStock === 'true');
+
+            if (!itemName || isNaN(rate) || isNaN(qty) || qty <= 0) {
+                alert("Please enter a valid item, rate, and quantity.");
+                return;
+            }
+
+            // Check if item already exists
+            var existingRow = null;
+            $("#orderTableBody tr").each(function() {
+                if ($(this).data("itemid") == itemId) {
+                    existingRow = $(this);
+                    return false; // Break loop
+                }
+            });
+
+            if (existingRow) {
+                var currentQty = parseFloat(existingRow.find(".order-item-qty").val());
+                var newQty = currentQty + qty;
+
+                // *** STOCK VALIDATION FOR UPDATE (only if stock-tracked) ***
+                if (trackStock && newQty > stock) {
+                    alert(`Insufficient Stock! Available: ${stock}, Requested Total: ${newQty}`);
+                    return; // Stop updating
+                }
+
+                var newAmount = newQty * rate;
+
+                // Update UI
+                existingRow.find(".order-item-qty").val(newQty);
+                existingRow.find("td:eq(5)").text(newAmount.toFixed(getRatePrecision()));
+
+                // Update Hidden Inputs
+                var index = existingRow.data("index");
+                $(`input[name='TransSales[${index}].Quantity']`).val(newQty);
+                $(`input[name='TransSales[${index}].Amount']`).val(newAmount);
+
+                updateTotals();
+
+                 if (arguments.length >= 4) {
+                    $("#searchInput").val("");
+                    $("#rateInput").val("");
+                    $("#qtyInput").val("");
+                    $("#searchInput").focus();
+                }
+                return; // Exit function, don't add new row
+            }
+
+            // *** STOCK VALIDATION FOR NEW ROW (only if stock-tracked) ***
+            if (trackStock && qty > stock) {
+                alert(`Insufficient Stock! Available: ${stock}, Requested: ${qty}`);
+                return; // Stop adding
+            }
+
+            var amount = rate * qty;
+            var rowCount = $("#orderTableBody tr").length + 1;
+            var stockDisplay = trackStock ? stock : '-';
+
+            // Added data-itemid and data-maintenancestock to the row
+            var newRow = `
+                <tr style="height:35px; background:#ffffff;" data-index="${transSalesIndex}" data-stock="${stock}" data-itemid="${itemId}" data-maintenancestock="${trackStock}">
+                    <td>${rowCount}</td>
+                    <td>${itemName}</td>
+                    <td>${stockDisplay}</td> <td><input type="number" class="order-item-qty" value="${qty}" min="0.001" step="0.001" style="width:60px; text-align:center;" /></td>
+                    <td>${rate.toFixed(getRatePrecision())}</td>
+                    <td>${amount.toFixed(getRatePrecision())}</td>
+                    <td>
+                        <button class="remove-item-btn" style="border:none; padding:4px 8px; cursor:pointer; border-radius:3px;">
+                            <i class="fa fa-trash-o"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+            $("#orderTableBody").append(newRow);
+
+            var hiddenInputs = `
+                <div id="transSalesRow_${transSalesIndex}">
+                    <input type="hidden" name="TransSales[${transSalesIndex}].ItemName" value="${itemName}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].UnitPrice" value="${rate}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].Quantity" value="${qty}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].Amount" value="${amount}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].CategoryId" value="${categoryId}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].ItemId" value="${itemId}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].SubCategoryId" value="${subCategoryId}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].CatType" value="${catType}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].Tax" value="${tax}" />
+                </div>
+            `;
+            $("#transSalesContainer").append(hiddenInputs);
+            transSalesIndex++;
+
+            if (arguments.length >= 4) {
+                $("#searchInput").val("");
+                $("#rateInput").val("");
+                $("#qtyInput").val("");
+                $("#searchInput").focus();
+            }
+
+            updateTotals();
+        }
+
+        // --- GRID BUTTON CLICK ---
+        $(document).on("click", ".item-button", function () {
+            console.log("Grid item button clicked. Raw data attributes:", {
+                itemname: $(this).data("itemname"),
+                rate: $(this).data("rate"),
+                categoryid: $(this).data("categoryid"),
+                itemid: $(this).data("itemid"),
+                subcategoryid: $(this).data("subcategoryid"),
+                cattype: $(this).data("cattype"),
+                tax: $(this).data("tax"),
+                stock: $(this).data("stock"),
+                maintenancestock: $(this).data("maintenancestock")
+            });
+
+            var itemName = $(this).data("itemname");
+            var rate = parseFloat($(this).data("rate"));
+            var categoryId = $(this).data("categoryid");
+            var itemId = $(this).data("itemid");
+            var subCategoryId = $(this).data("subcategoryid");
+            var catType = $(this).data("cattype");
+            var tax = parseFloat($(this).data("tax"));
+            var stock = parseFloat($(this).data("stock")) || 0;
+            var maintenanceStock = $(this).data("maintenancestock");
+
+            // Populate and synchronize the input fields before validation
+            $("#searchInput").val(itemName);
+            $("#rateInput").val(rate);
+            $("#qtyInput").val(1);
+
+            // Store data attributes in the search input to match dropdown click behavior
+            $("#searchInput").data("categoryid", categoryId);
+            $("#searchInput").data("itemid", itemId);
+            $("#searchInput").data("subcategoryid", subCategoryId);
+            $("#searchInput").data("cattype", catType);
+            $("#searchInput").data("tax", tax);
+            $("#searchInput").data("stock", stock);
+            $("#searchInput").data("maintenancestock", maintenanceStock);
+
+            addItemToOrder(itemName, rate, 1, categoryId, itemId, subCategoryId, catType, tax, stock, maintenanceStock);
+        });
+
+        // --- QTY CHANGE VALIDATION ---
+        $(document).on("change", ".order-item-qty", function () {
+            var $row = $(this).closest("tr");
+            var newQty = parseFloat($(this).val());
+            var stock = parseFloat($row.data("stock"));
+            var trackStock = $row.data("maintenancestock") === true || $row.data("maintenancestock") === 'true';
+
+            if (isNaN(newQty) || newQty <= 0) {
+                alert("Quantity must be a positive number.");
+                $(this).val(1);
+                newQty = 1;
+            }
+
+            // *** STOCK CHECK ON CHANGE (only if stock-tracked) ***
+            if (trackStock && newQty > stock) {
+                alert(`Insufficient Stock! Available: ${stock}, Requested: ${newQty}`);
+                $(this).val(stock); // Reset to max available
+                newQty = stock;
+            }
+
+            var rate = parseFloat($row.find("td:eq(4)").text());
+            var newAmount = newQty * rate;
+            $row.find("td:eq(5)").text(newAmount.toFixed(getRatePrecision()));
+
+            var index = $row.data("index");
+            $(`input[name='TransSales[${index}].Quantity']`).val(newQty);
+            $(`input[name='TransSales[${index}].Amount']`).val(newAmount.toFixed(getRatePrecision()));
+
+            updateTotals();
+        });
+
+        // --- CATEGORY CLICK (Updated for Subcategories) ---
+        $(document).on("click", ".category-link", function (e) {
+            e.preventDefault();
+            var categoryId = $(this).data("categoryid");
+            $(".category-link").removeClass("active-category");
+            $(this).addClass("active-category");
+
+            // 1. Fetch Subcategories first
+            $.ajax({
+                url: '/Billing_Sales?handler=SubCategoriesByCategory',
+                type: 'GET',
+                data: { categoryId: categoryId },
+                success: function (subcats) {
+                    var $subGrid = $("#subCategoriesGrid");
+                    var $itemGrid = $("#itemsGrid");
+                    
+                    if (subcats && subcats.length > 0) {
+                        var html = "";
+                        subcats.forEach(function (sc) {
+                            html += `<button type="button" class="subcategory-button" data-subcategoryid="${sc.subCategoryId}">${sc.subCategoryName}</button>`;
+                        });
+                        $subGrid.html(html).show();
+                        $itemGrid.empty(); // Clear items until a subcategory is picked
+
+                        // Automatically click the subcategory if pending
+                        if (window.pendingSubCategoryId) {
+                            var $subBtn = $(`.subcategory-button[data-subcategoryid="${window.pendingSubCategoryId}"]`);
+                            if ($subBtn.length > 0) {
+                                $subBtn.trigger("click");
+                            }
+                            window.pendingSubCategoryId = null; // Clear pending
+                        }
+                    } else {
+                        // 2. Fallback: If NO subcategories, load items directly (existing behavior)
+                        $subGrid.hide().empty();
+                        loadItemsByCategory(categoryId);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching subcategories:", error);
+                }
+            });
+        });
+
+        // --- SUBCATEGORY CLICK ---
+        $(document).on("click", ".subcategory-button", function () {
+            var subCategoryId = $(this).data("subcategoryid");
+            $(".subcategory-button").removeClass("active-subcategory");
+            $(this).addClass("active-subcategory");
+
+            $.ajax({
+                url: '/Billing_Sales?handler=ItemsBySubCategory',
+                type: 'GET',
+                data: { subCategoryId: subCategoryId },
+                success: function (data) {
+                    renderItems(data);
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching items by subcategory:", error);
+                }
+            });
+        });
+
+        // Helper to load items by category directly
+        function loadItemsByCategory(categoryId) {
+            $.ajax({
+                url: '/Billing_Sales?handler=ItemsByCategory',
+                type: 'GET',
+                data: { categoryId: categoryId },
+                success: function (data) {
+                    renderItems(data);
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error fetching items:", error);
+                }
+            });
+        }
+
+        // Shared item rendering function
+        function renderItems(data) {
+            var html = "";
+            data.forEach(function (item) {
+                var stockDisplay;
+                if (!item.maintenanceStock) {
+                    stockDisplay = ``; // No stock display for non-tracked items
+                } else if (item.stockQty > 0) {
+                    stockDisplay = `<br/><span style='font-size:0.8em;color:green'>Stock: ${item.stockQty}</span>`;
+                } else {
+                    stockDisplay = `<br/><span style='font-size:0.8em;color:red'>Out of Stock</span>`;
+                }
+
+                html += `
+                    <button type="button" class="item-button"
+                        data-itemname="${item.itemName}"
+                        data-rate="${item.rate}"
+                        data-categoryid="${item.categoryId}"
+                        data-itemid="${item.itemId}"
+                        data-subcategoryid="${item.subCategoryId}"
+                        data-cattype="${item.catType}"
+                        data-tax="${item.taxRate}"
+                        data-stock="${item.stockQty}"
+                        data-maintenancestock="${item.maintenanceStock}"> ${item.itemName}<br/>₹ ${item.rate}
+                        ${stockDisplay}
+                    </button>`;
+            });
+            $("#itemsGrid").html(html);
+
+            var autoQty = getAutoQty();
+            if (autoQty !== "") $("#qtyInput").val(autoQty);
+        }
+
+        // ... (Existing updateTotals, remove-item, etc. remain same) ...
+        window.discountManuallyChanged = false;
+
+        window.applyManualDiscount = function() {
+            var savedCode = $("#setting_DiscountCode").val() || "";
+            if (savedCode.trim() !== "") {
+                var pass = prompt("Enter Discount Password / Auth Code:");
+                if (pass === null) return; // Cancel clicked
+                if (pass.trim() !== savedCode.trim()) {
+                    alert("Incorrect Discount Password!");
+                    return;
+                }
+            }
+
+            var currentPer = parseFloat($("#discountPercentageInput").val()) || 0;
+            var input = prompt("Enter Discount Percentage (0 to remove):", currentPer);
+            if (input === null) return; // Cancel clicked
+            
+            var per = parseFloat(input);
+            if (isNaN(per) || per < 0 || per > 100) {
+                alert("Please enter a valid percentage between 0 and 100.");
+                return;
+            }
+
+            var limitVal = $("#setting_DiscountLimit").val();
+            var maxLimit = (limitVal !== undefined && limitVal !== "" && !isNaN(parseFloat(limitVal))) ? parseFloat(limitVal) : 100;
+            if (per > maxLimit) {
+                alert("Discount percentage cannot exceed the branch limit of " + maxLimit + "%.");
+                return;
+            }
+            
+            window.discountManuallyChanged = true;
+            $("#discountPercentageInput").val(per);
+            updateTotals();
+        };
+
+        window.showCancelBillDialog = function() {
+            var billNo = prompt("Enter the Bill Number to cancel:");
+            if (billNo === null || billNo.trim() === "") return;
+
+            var savedCode = $("#setting_CancelCode").val() || "";
+            var authCode = "";
+            if (savedCode.trim() !== "") {
+                authCode = prompt("Enter Manager Password to authorize cancellation:");
+                if (authCode === null) return; // Cancel clicked
+                if (authCode.trim() !== savedCode.trim()) {
+                    alert("Incorrect Cancel Password!");
+                    return;
+                }
+            }
+
+            if (!confirm("Are you sure you want to cancel bill " + billNo + "? This will restore its items to stock.")) {
+                return;
+            }
+
+            $.ajax({
+                url: '/Billing_Sales?handler=CancelBill',
+                type: 'POST',
+                data: { billNo: billNo, authCode: authCode },
+                headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val() },
+                success: function(response) {
+                    if (response.success) {
+                        alert("Bill " + billNo + " has been cancelled successfully and stock has been restored.");
+                        location.reload();
+                    } else {
+                        alert("Error: " + response.message);
+                    }
+                },
+                error: function() {
+                    alert("An error occurred while communicating with the server.");
+                }
+            });
+        };
+
+        function updateTotals() {
+            var totalQty = 0;
+            var subtotalAmount = 0;
+            $("#orderTableBody tr").each(function () {
+                var qty = parseFloat($(this).find(".order-item-qty").val());
+                var amount = parseFloat($(this).find("td:eq(5)").text());
+                if (!isNaN(qty)) totalQty += qty;
+                if (!isNaN(amount)) subtotalAmount += amount;
+            });
+            
+            // Apply Automatic Discount conditionally if not manually changed
+            var branchDiscountPer = parseFloat($("#setting_DiscountPercentage").val()) || 0;
+            var discountPer = 0;
+            
+            if (!window.discountManuallyChanged) {
+                if (subtotalAmount > 100) {
+                    discountPer = branchDiscountPer;
+                    $("#discountPercentageInput").val(discountPer);
+                } else {
+                    $("#discountPercentageInput").val(0);
+                }
+            }
+            
+            discountPer = parseFloat($("#discountPercentageInput").val()) || 0;
+            var discAmt = subtotalAmount * (discountPer / 100);
+            $("#discountInput").val(discAmt.toFixed(2));
+            
+            if (discountPer > 0) {
+                $("#discountDisplayAmt").text(discAmt.toFixed(2));
+                $("#discountDisplayPer").text(discountPer);
+                $("#discountDisplayContainer").show();
+            } else {
+                $("#discountDisplayContainer").hide();
+            }
+
+            var totalAmount = subtotalAmount - discAmt;
+
+            // Apply Roundoff Setting visually
+            if ($("#setting_MakeRoundoffSetting").val() === "Roundoff With Greater Than 0.50") {
+                totalAmount = Math.round(totalAmount);
+            }
+
+            $("#totalQty").text(totalQty.toFixed(getQtyPrecision()));
+            var currency = $("#setting_CurrencyType").val() || "INR";
+            $("#totalAmount").text(totalAmount.toFixed(2) + " " + currency);
+            if (typeof window.updateSplitCalculations === "function") {
+                window.updateSplitCalculations();
+            }
+        }
+
+        $(document).on("click", ".remove-item-btn", function () {
+            var $row = $(this).closest("tr");
+            var index = $row.data("index");
+            $row.remove();
+            $("#transSalesRow_" + index).remove();
+            updateSerialNumbers();
+            updateTotals();
+        });
+
+        function updateSerialNumbers() {
+            $("#orderTableBody tr").each(function (i) {
+                $(this).find("td:first").text(i + 1);
+            });
+        }
+
+        $(document).click(function (e) {
+            if (!$(e.target).closest("#searchInput, #searchDropdown").length) {
+                $("#searchDropdown").hide();
+            }
+        });
+
+        // --- DISCOUNT CHANGE ---
+        $("#discountInput").on("input", function() {
+            updateTotals();
+        });
+
+        // --- CUSTOMER HISTORY POPUP ---
+        $('#btnCustomerHistory').on('click', function() {
+            var mobileNo = $('#mobileNoInput').val().trim();
+            if (!mobileNo) {
+                alert('Please enter a Mobile Number first.');
+                return;
+            }
+
+            // Show modal and loading state
+            $('#history-modal-overlay, #history-modal').show();
+            $('#history-table-body').html('<tr><td colspan="2" class="text-center" style="padding: 10px;">Loading...</td></tr>');
+
+            $.ajax({
+                url: '/Billing_Sales?handler=CustomerPurchaseHistory',
+                type: 'GET',
+                data: { mobileNo: mobileNo },
+                success: function(response) {
+                    var $tbody = $('#history-table-body');
+                    $tbody.empty();
+
+                    if (response.success) {
+                        if (response.history && response.history.length > 0) {
+                            var grandTotal = 0;
+                            response.history.forEach(function(item) {
+                                var row = `
+                                    <tr>
+                                        <td style="padding: 8px;">${item.branchName}</td>
+                                        <td style="text-align: right; padding: 8px;">${item.totalAmount.toFixed(2)}</td>
+                                    </tr>`;
+                                $tbody.append(row);
+                                grandTotal += item.totalAmount;
+                            });
+                            // Add Grand Total Row
+                            $tbody.append(`
+                                <tr style="font-weight: bold; background-color: #f0f0f0;">
+                                    <td style="padding: 8px;">Total</td>
+                                    <td style="text-align: right; padding: 8px;">${grandTotal.toFixed(2)}</td>
+                                </tr>
+                            `);
+                        } else {
+                            $tbody.html('<tr><td colspan="2" class="text-center" style="padding: 10px;">No purchase history found for this number.</td></tr>');
+                        }
+                    } else {
+                        $tbody.html('<tr><td colspan="2" class="text-center text-danger" style="padding: 10px;">' + response.message + '</td></tr>');
+                    }
+                },
+                error: function() {
+                    $('#history-table-body').html('<tr><td colspan="2" class="text-center text-danger" style="padding: 10px;">Failed to load data.</td></tr>');
+                }
+            });
+        });
+
+        // Close history modal
+        $('#close-history-modal, #history-modal-overlay').on('click', function() {
+            $('#history-modal-overlay, #history-modal').hide();
+        });
+
+        // --- CUSTOMER AUTO-FETCH ---
+        $("#mobileNoInput").on("blur", function () {
+            var mobileNo = $(this).val().trim();
+            if (mobileNo.length > 0) {
+                $.ajax({
+                    url: '/Billing_Sales?handler=CustomerDetails',
+                    type: 'GET',
+                    data: { mobileNo: mobileNo },
+                    success: function (response) {
+                        if (response.success) {
+                            if (response.customerName) {
+                                $("#customerNameInput").val(response.customerName);
+                            }
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error fetching customer details:", error);
+                    }
+                });
+            }
+        });
+
+
+        // --- SPLIT PAYMENT LOGIC ---
+
+        // Toggle Split Section
+        window.toggleSplitPayment = function() {
+             var isChecked = $("#chkSplitPayment").is(":checked");
+             if (isChecked) {
+                 $("#divSplitPayment").show();
+                 $("#selPayMode").prop("disabled", true).val(""); // Disable main select
+                 updateSplitCalculations();
+             } else {
+                 $("#divSplitPayment").hide();
+                 $("#selPayMode").prop("disabled", false);
+                 window.splitPayments = []; // Clear splits
+                 renderSplitTable();
+             }
+        };
+
+        // Add Split Payment
+        window.addSplitPayment = function() {
+            var modeId = $("#selSplitMode").val();
+            var modeName = $("#selSplitMode option:selected").text();
+            var amount = parseFloat($("#txtSplitAmount").val());
+
+            if (!modeId || isNaN(amount) || amount <= 0) {
+                alert("Please select a mode and enter a valid amount.");
+                return;
+            }
+
+            // Check if Total Bill is available
+            var currentTotalText = $("#totalAmount").text().replace(" IND", "").trim(); 
+            var totalBill = parseFloat(currentTotalText) || 0;
+
+            if (totalBill <= 0) {
+                alert("Bill total is zero. Cannot add payments.");
+                return;
+            }
+
+            // Calculate current total split
+            var currentSplitTotal = window.splitPayments.reduce((sum, p) => sum + p.Amount, 0);
+            
+            if (currentSplitTotal + amount > totalBill) {
+                alert("Split amount exceeds Total Bill amount!");
+                return;
+            }
+
+            window.splitPayments.push({
+                PaymentModeId: parseInt(modeId),
+                PaymentModeName: modeName,
+                Amount: amount
+            });
+
+            $("#txtSplitAmount").val("");
+            renderSplitTable();
+        };
+
+        // Remove Split Payment
+        window.removeSplitPayment = function(index) {
+            window.splitPayments.splice(index, 1);
+            renderSplitTable();
+        };
+
+        // Render Table
+        function renderSplitTable() {
+            var html = "";
+            window.splitPayments.forEach(function(p, i) {
+                html += `<tr>
+                            <td>${p.PaymentModeName}</td>
+                            <td>${p.Amount.toFixed(2)}</td>
+                            <td><button type="button" class="btn btn-danger btn-sm" onclick="removeSplitPayment(${i})" style="padding:0px 5px;">X</button></td>
+                         </tr>`;
+            });
+            $("#tblSplitPaymentsBody").html(html);
+            updateSplitCalculations();
+        }
+
+        window.updateSplitCalculations = function() {
+            var currentTotalText = $("#totalAmount").text().replace(" IND", "").trim(); 
+            var totalBill = parseFloat(currentTotalText) || 0;
+
+            var amountGiven = parseFloat($("#amountGiven").val()) || 0;
+            var balanceToPay = totalBill - amountGiven;
+
+            var balance = balanceToPay > 0 ? balanceToPay : 0;
+            var change = balanceToPay < 0 ? Math.abs(balanceToPay) : 0;
+
+            $("#lblBalance").text(balance.toFixed(2));
+            $("#lblChange").text(change.toFixed(2));
+            
+            var splitTotal = window.splitPayments.reduce((sum, p) => sum + p.Amount, 0);
+            var splitBalance = totalBill - splitTotal;
+
+            $("#lblSplitTotal").text(splitTotal.toFixed(2));
+            $("#lblSplitBalance").text(splitBalance.toFixed(2));
+            
+            // Color balance red if pending, green if cleared
+            if (splitBalance > 0.01) $("#lblSplitBalance").css("color", "red");
+            else $("#lblSplitBalance").css("color", "green");
+        };
+
+        // --- KOT PRINT INTERCEPT ---
+        $("#btnKOTPrint").click(function() {
+            var kotItems = [];
+            $("#orderTableBody tr").each(function () {
+                var itemName = $(this).find("td:eq(1)").text();
+                var qty = $(this).find(".order-item-qty").val();
+                kotItems.push({ itemName: itemName, qty: qty });
+            });
+            
+            if(kotItems.length === 0) {
+                alert("Add items to bill before printing KOT.");
+                return;
+            }
+            
+            var orderMode = $("input[name='Billing.OrderType']:checked").val() || "";
+            var tableNo = $("#selTables option:selected").text() || "";
+            if (tableNo.includes("Select")) tableNo = "";
+            
+            var kotData = {
+                items: kotItems,
+                orderMode: orderMode,
+                tableNo: tableNo,
+                attender: $("#selAttender option:selected").text() || "",
+                orderNo: $("#orderNoInput").val() || "",
+                date: new Date().toLocaleString()
+            };
+            
+            localStorage.setItem('kotPrintData', JSON.stringify(kotData));
+            window.open('/PrintKOT_Temp', '_blank');
+        });
+
+        // --- FORM SUBMISSION HANDLER ---
+        $("form").on("submit", function(e) {
+            function restoreDisabledPayMode() {
+                var selectedText = $("#Billing_SalesTypeId option:selected").text().trim().toLowerCase();
+                if (selectedText === "swiggy" || selectedText === "zomato" || selectedText === "blaackforest.com") {
+                    $("#selPayMode").prop("disabled", true);
+                }
+            }
+
+            // Temporarily enable payment mode so it gets posted
+            $("#selPayMode").prop("disabled", false);
+
+            // Prevent submission if no items are added
+            if ($("#orderTableBody tr").length === 0) {
+                alert("Please add at least one item to the bill before saving.");
+                restoreDisabledPayMode();
+                e.preventDefault();
+                return false;
+            }
+
+            // MobileNoMandatory
+            if ($("#setting_MobileNoMandatory").val() === "Yes") {
+                if (!$("#mobileNoInput").val().trim()) {
+                    alert("Mobile Number is mandatory according to branch settings.");
+                    $("#mobileNoInput").focus();
+                    restoreDisabledPayMode();
+                    e.preventDefault();
+                    return false;
+                }
+            }
+
+            // PosAttenderCheck
+            if ($("#setting_PosAttenderCheck").val() === "Yes") {
+                if (!$("#selAttender").val() || $("#selAttender").val() == "0") {
+                    alert("Attender is mandatory according to branch settings.");
+                    $("#selAttender").focus();
+                    restoreDisabledPayMode();
+                    e.preventDefault();
+                    return false;
+                }
+            }
+
+            // Only validate split if split is enabled AND "Save" action is triggered (not reset/cancel)
+            // But we can't easily detect which button clicked in submit event cross-browser efficiently without click handler
+            // However, assuming any submit is save.
+            
+            if ($("#chkSplitPayment").is(":checked")) {
+                 var currentTotalText = $("#totalAmount").text().replace(" IND", "").trim(); 
+                 var totalBill = parseFloat(currentTotalText) || 0;
+                 var splitTotal = window.splitPayments.reduce((sum, p) => sum + p.Amount, 0);
+
+                 // Tolerance for float
+                 if (Math.abs(totalBill - splitTotal) > 0.5) {
+                     alert("Split payments must match Total Bill Amount!");
+                     restoreDisabledPayMode();
+                     e.preventDefault();
+                     return false;
+                 }
+                 
+                 if (window.splitPayments.length === 0) {
+                     alert("Split Payment is enabled but no payments added.");
+                     restoreDisabledPayMode();
+                     e.preventDefault();
+                     return false;
+                 }
+
+                 // Generate Hidden Inputs
+                 var hiddenHtml = "";
+                 window.splitPayments.forEach(function(p, i) {
+                     hiddenHtml += `<input type="hidden" name="SplitPayments[${i}].PaymentModeId" value="${p.PaymentModeId}" />`;
+                     hiddenHtml += `<input type="hidden" name="SplitPayments[${i}].Amount" value="${p.Amount}" />`;
+                 });
+                 $("#splitHiddenContainer").html(hiddenHtml);
+            }
+        });
+
+        // --- HOLD BILL LOGIC ---
+        window.holdCurrentBill = function() {
+            var items = [];
+            $("#orderTableBody tr").each(function () {
+                var $row = $(this);
+                items.push({
+                    ItemName: $row.find("td:eq(1)").text(),
+                    UnitPrice: parseFloat($row.find("td:eq(4)").text()),
+                    Quantity: parseFloat($row.find(".order-item-qty").val()),
+                    Amount: parseFloat($row.find("td:eq(5)").text()),
+                    CategoryId: parseInt($row.find("input[name*='.CategoryId']").val()) || 0,
+                    ItemId: parseInt($row.data("itemid")),
+                    SubCategoryId: parseInt($row.find("input[name*='.SubCategoryId']").val()) || 0,
+                    CatType: $row.find("input[name*='.CatType']").val(),
+                    Tax: parseFloat($row.find("input[name*='.Tax']").val()) || 0
+                });
+            });
+
+            if (items.length === 0) {
+                alert("Cannot hold an empty bill.");
+                return;
+            }
+
+            var billing = {
+                CustomerName: $("#customerNameInput").val(),
+                MobileNo: $("#mobileNoInput").val(),
+                BillDate: $("input[name='Billing.BillDate']").val(),
+                SalesTypeId: parseInt($("#Billing_SalesTypeId").val()) || 0,
+                IPayMode: parseInt($("#selPayMode").val()) || 0,
+                AttId: parseInt($("#selAttender").val()) || 0,
+                GstBill: $("#gstInput").val()
+            };
+
+            var data = { Billing: billing, Items: items };
+
+            $.ajax({
+                url: '/Billing_Sales?handler=HoldBill',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val() },
+                success: function(response) {
+                    if (response.success) {
+                        alert("Bill held successfully!");
+                        location.reload(); // Quick way to reset
+                    } else {
+                        alert("Error: " + response.message);
+                    }
+                }
+            });
+        };
+
+        window.openHeldBillsModal = function() {
+            $('#held-modal-overlay, #held-modal').show();
+            $('#held-table-body').html('<tr><td colspan="3" class="text-center">Loading...</td></tr>');
+
+            $.ajax({
+                url: '/Billing_Sales?handler=HeldBills',
+                type: 'GET',
+                success: function(data) {
+                    var html = "";
+                    if (data && data.length > 0) {
+                        data.forEach(function(bill) {
+                            var date = new Date(bill.heldAt).toLocaleString();
+                            html += `<tr>
+                                        <td>${date}</td>
+                                        <td style="font-size:11px;">${bill.customerInfo}</td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-success btn-xs" onclick="resumeBill('${bill.id}')">Resume</button>
+                                        </td>
+                                     </tr>`;
+                        });
+                    } else {
+                        html = '<tr><td colspan="3" class="text-center">No held bills found.</td></tr>';
+                    }
+                    $('#held-table-body').html(html);
+                }
+            });
+        };
+
+        window.resumeBill = function(id) {
+            $.ajax({
+                url: '/Billing_Sales?handler=ResumeBill',
+                type: 'POST',
+                data: { id: id },
+                headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val() },
+                success: function(response) {
+                    if (response.success) {
+                        var bill = response.data;
+                        // Reset Form First
+                        $("#billingForm")[0].reset();
+                        $("#orderTableBody").empty();
+                        $("#transSalesContainer").empty();
+                        transSalesIndex = 0;
+
+                        // Fill Customer Info
+                        $("#customerNameInput").val(bill.billing.customerName);
+                        $("#mobileNoInput").val(bill.billing.mobileNo);
+                        $("#Billing_SalesTypeId").val(bill.billing.salesTypeId);
+                        $("#selPayMode").val(bill.billing.iPayMode);
+                        $("#selAttender").val(bill.billing.attId);
+                        $("#gstInput").val(bill.billing.gstBill);
+
+                        // Add Items
+                        bill.items.forEach(function(item) {
+                            addItemToOrder(item.itemName, item.unitPrice, item.quantity, item.categoryId, item.itemId, item.subCategoryId, item.catType, item.tax, 9999); // Ignore stock check on resume
+                        });
+
+                        // Restore custom discount if saved
+                        if (bill.billing.discount && parseFloat(bill.billing.discount) > 0) {
+                            var subtotal = 0;
+                            bill.items.forEach(function(item) {
+                                subtotal += parseFloat(item.amount);
+                            });
+                            if (subtotal > 0) {
+                                var calculatedPer = Math.round((parseFloat(bill.billing.discount) / subtotal) * 100);
+                                $("#discountPercentageInput").val(calculatedPer);
+                                window.discountManuallyChanged = true;
+                            }
+                        } else {
+                            window.discountManuallyChanged = false;
+                            $("#discountPercentageInput").val(0);
+                        }
+                        updateTotals();
+
+                        $('#held-modal-overlay, #held-modal').hide();
+                        checkHeldCount();
+                    } else {
+                        alert("Error: " + response.message);
+                    }
+                }
+            });
+        };
+
+        function checkHeldCount() {
+            $.ajax({
+                url: '/Billing_Sales?handler=HeldBills',
+                type: 'GET',
+                success: function(data) {
+                    if (data && data.length > 0) {
+                        $("#heldCount").text(data.length).show();
+                    } else {
+                        $("#heldCount").hide();
+                    }
+                }
+            });
+        }
+
+        $('#close-held-modal, #held-modal-overlay').on('click', function() {
+            $('#held-modal-overlay, #held-modal').hide();
+        });
+
+        checkHeldCount();
+
+    });
+</script>
+
+<script>
+    $(document).ready(function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('first-load')) {
+            window.location.href = window.location.pathname;
+        }
+    });
+</script>
+@if (TempData["PrintBillId"] != null)
+{
+    <script>
+        window.onload = function () {
+            var billId = '@TempData["PrintBillId"]';
+            var printKOT = '@TempData["PrintKOT"]' === 'True';
+
+            if (billId) {
+                var url = '/PrintPreview?BillId=' + billId + '&IsOriginal=true';
+                if (printKOT) {
+                    url += '&PrintKOT=true';
+                }
+                window.open(url, '_blank');
+            }
+        }
+    </script>
+}

@@ -1,0 +1,436 @@
+@page
+@model BigBakeryERP.Pages.VendorOrdertakingProductionModel
+@{
+    ViewData["Title"] = "Vendor Order Taking";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* FIXED ITEM BUTTON SIZE + GRID */
+    #itemsGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        padding: 5px;
+    }
+
+
+    .item-button {
+        min-width: 150px;
+        max-width: 220px;
+        width: 100%; /* fully flexible */
+        height: 90px;
+        padding: 10px;
+        border: 1px solid #ccc;
+        background: #fff;
+        font-weight: bold;
+        color: #191970;
+        cursor: pointer;
+        text-align: center;
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+
+
+        .item-button:hover {
+            background: #f5f5f5;
+        }
+
+    /* CATEGORY BUTTON FIXED SIZE (IF NEEDED) */
+    .category-link {
+        padding: 12px !important;
+        display: block;
+        text-align: center;
+        font-size: 14px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .active-category {
+        border: 2px solid black !important;
+        padding: 10px !important;
+        background: #2f353b21;
+    }
+
+    #orderTableBody input.order-item-qty {
+        height: 28px; /* Make input smaller to fit */
+        padding: 2px;
+    }
+    /* Force rows to stay compact at the top */
+    #orderTableBody tr {
+        height: 35px !important; /* Fixed row height */
+    }
+</style>
+
+
+
+<div style="display:flex; min-width:1300px; width:100%; height:calc(100vh - 60px); margin:0; padding:0;">
+
+
+    <!-- LEFT: Category List -->
+    <div style="flex: 0 0 12%; height:100%; margin:0; padding:0; border-right:1px solid #ccc;">
+        <div style="background-color:#d9534f; color:#fff; font-weight:bold; text-transform:uppercase; padding:10px; text-align:center;">
+            <i class="fa fa-list"></i> Categories
+        </div>
+        <div style="overflow-y:auto; height:calc(100% - 40px); padding:0;">
+            <div style="display:flex; flex-direction:column;">
+                @if (Model.Categories != null && Model.Categories.Count > 0)
+                {
+                    @foreach (var cat in Model.Categories)
+                    {
+                        var catName = cat.Category != null ? cat.Category.ToUpper() : "";
+                        <a href="#" class="category-link" data-categoryid="@cat.Categoryid"
+                           style="padding:10px; text-decoration:none; font-weight:bold; color:midnightblue;">
+                            @catName
+                        </a>
+                    }
+                }
+                else
+                {
+                    <div style="padding:10px; text-align:center; color:#777;">No Categories</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- CENTER: Item Selection -->
+    <div style="flex: 1 0 43%; height:100%; margin:0; padding:0; border-right:1px solid #ccc;">
+        <div style="background-color:#d9534f; color:#fff; font-weight:bold; text-transform:uppercase; padding:10px; text-align:center;">
+            <i class="fa fa-search"></i> Select Item
+        </div>
+        <div style="padding:5px; overflow-y:auto; height:calc(100% - 40px);">
+            <div style="display:flex; gap:5px; margin-bottom:5px; position:relative;">
+                <input type="text" id="searchInput" placeholder="ENTER ITEM NAME" style="flex:1; padding:8px;" autocomplete="off" />
+                <input type="number" id="rateInput" placeholder="Rate" style="width:80px; padding:8px;" />
+                <input type="number" id="qtyInput" placeholder="Qty" style="width:80px; padding:8px;" step="0.001" min="0.001" />
+                <div id="searchDropdown" style="position:absolute; top:38px; left:0; right:0; background:#fff; border:1px solid #ccc; max-height:150px; overflow-y:auto; display:none; z-index:1000;"></div>
+            </div>
+            <br />
+            <div id="itemsGrid" style="min-height:100px;">
+                @foreach (var item in Model.Items)
+                {
+                    <button class="item-button"
+                            data-itemname="@item.ItemName"
+                            data-rate="@item.Rate"
+                            data-categoryid="@item.CategoryId"
+                            data-itemid="@item.ItemId"
+                            data-subcategoryid="@item.SubCategoryId"
+                            data-cattype="@item.CatType"
+                            data-tax="@item.TaxRate"
+                            data-stock="@item.StockQty">
+                        @item.ItemName<br />Rate: @item.Rate
+                        @if(item.StockQty > 0) {
+                            <br/><span style='font-size:0.8em;color:green'>Stock: @item.StockQty</span>
+                        } else {
+                            <br/><span style='font-size:0.8em;color:red'>Out of Stock</span>
+                        }
+                    </button>
+
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Billing Panel -->
+    <div style="flex: 1 0 37%; height:100%; margin:0; padding:0;">
+        <form method="post" style="height:100%; display:flex; flex-direction:column;">
+            @Html.AntiForgeryToken()
+            <div style="background-color:#d9534f; color:#fff; font-weight:bold; text-transform:uppercase; padding:10px; text-align:center;">
+                <i class="fa fa-shopping-cart"></i> Vendor Order Entry
+            </div>
+            <div style="padding:5px; overflow:hidden; flex:1; display:flex; flex-direction:column; gap:5px;">
+
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    <div style="padding: 10px; margin: 0 5px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px;">
+                        @Model.ErrorMessage
+                    </div>
+                }
+
+                <!-- GROUP 1: Bill Info + Vendor Info -->
+                <div style="border:1px solid #ccc; padding:5px; display:flex; flex-wrap:wrap; gap:5px; background:#ffffff;">
+                    <div style="flex:1; min-width:120px;">
+                        <label asp-for="Billing.BillDate">Order Date</label>
+                        <input asp-for="Billing.BillDate" type="date" style="width:100%; padding:5px;" />
+                    </div>
+                    <div style="flex:1; min-width:150px;">
+                        <label>Delivery Date & Time</label>
+                        <input name="Billing.DeliveryDateTime" type="datetime-local" style="width:100%; padding:5px;" required />
+                    </div>
+                     <div style="flex:1; min-width:120px;">
+                        <label>Vendor</label>
+                        <select asp-for="Billing.ContactId" style="width:100%; padding:5px;" required>
+                            <option value="">-- Select Vendor --</option>
+                             @foreach(var v in Model.Vendors)
+                             {
+                                 <option value="@v.ContactId">@v.CompanyName - @v.PrimaryMobile</option>
+                             }
+                        </select>
+                    </div>
+                </div>
+
+                <!-- GROUP 2: Order Items -->
+                <div style="border:1px solid #d9534f; flex:1; overflow-y:auto; background:#ffffff; position:relative; padding:0;">
+
+                    <table style="width:100%; border-collapse:collapse; text-align:center; height: auto !important;">
+
+                        <thead style="background:#d9534f; color:white; position:sticky; top:0; z-index:5;">
+                            <tr style="height:40px;">
+                                <th style="width:40px; border:1px solid #ccc;">S.No</th>
+                                <th style="border:1px solid #ccc;">Item</th>
+                                <th style="width:60px; border:1px solid #ccc;">Qty</th>
+                                <th style="width:70px; border:1px solid #ccc;">Rate</th>
+                                <th style="width:80px; border:1px solid #ccc;">Amount</th>
+                                <th style="width:70px; border:1px solid #ccc;">Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="orderTableBody" style="vertical-align: top;">
+                        </tbody>
+                    </table>
+
+                    <div id="transSalesContainer">
+                    </div>
+                </div>
+            </div> <!-- End Scrollable Area -->
+
+                <!-- GROUP 3: Totals + Action Buttons (Fixed Bottom) -->
+                <div style="border:1px solid #ccc; padding:5px; display:flex; flex-direction:column; gap:5px; background:#ffffff; flex: 0 0 auto;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <div><strong>Total:</strong> <span id="totalDisplay">0.00 IND</span></div>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end;">
+                        @if (Model.CanAdd)
+                        {
+                            <button type="submit" name="submitAction" value="SaveAndPrint" style="background:#5cb85c; color:#fff; border:none; padding:5px 10px;">Place Order & Print</button>
+                        }
+                        <button type="button" style="background:#d9534f; color:#fff; border:none; padding:5px 10px;" onclick="window.location.reload()">Cancel</button>
+                    </div>
+                </div>
+        </form>
+    </div>
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script>
+    $(document).ready(function() {
+        let transSalesIndex = 0;
+
+        // --- SEARCH FUNCTIONALITY ---
+        $("#searchInput").on("input", function() {
+            let q = $(this).val();
+            if(q.length < 1) { $("#searchDropdown").hide(); return; }
+            $.get('/VendorOrdertaking_Production?handler=SearchItems', { term: q }, function(data){
+                let html = "";
+                data.forEach(i => {
+                    let color = i.stockQty > 0 ? 'green' : 'red';
+                    html += `<div class="dropdown-item p-2 border-bottom" style="cursor:pointer"
+                             data-rate="${i.rate}" data-itemid="${i.itemId}" data-categoryid="${i.categoryId}"
+                             data-stock="${i.stockQty}" data-tax="${i.taxRate}" data-cattype="${i.catType}">
+                             <span>${i.itemName}</span> <span style="font-size:0.8em;color:${color}">Stk:${i.stockQty}</span>
+                             </div>`;
+                });
+                $("#searchDropdown").html(html).show();
+            });
+        });
+
+        // --- DROPDOWN SELECT ---
+        $(document).on("click", "#searchDropdown .dropdown-item", function() {
+            let txt = $(this).find('span:first').text();
+            $("#searchInput").val(txt);
+            $("#rateInput").val($(this).data("rate"));
+            
+             // Create temporary data holder on input
+            $("#searchInput").data("meta", {
+                itemId: $(this).data("itemid"),
+                catId: $(this).data("categoryid"),
+                tax: $(this).data("tax"),
+                stock: $(this).data("stock"),
+                catType: $(this).data("cattype")
+            });
+
+            $("#qtyInput").focus();
+            $("#searchDropdown").hide();
+        });
+
+        // Enter key to Add
+        $("#qtyInput").keypress(function(e) {
+            if(e.which == 13) {
+                e.preventDefault();
+                let meta = $("#searchInput").data("meta");
+                if(meta) {
+                    addItem($("#searchInput").val(), $("#rateInput").val(), $("#qtyInput").val(), meta);
+                }
+            }
+        });
+
+        // --- GRID BUTTON CLICK ---
+        $(document).on("click", ".item-button", function() {
+              let meta = {
+                itemId: $(this).data("itemid"),
+                catId: $(this).data("categoryid"),
+                tax: $(this).data("tax"),
+                stock: $(this).data("stock"),
+                catType: $(this).data("cattype")
+            };
+            addItem($(this).data("itemname"), $(this).data("rate"), 1, meta);
+        });
+
+        // --- ADD ITEM LOGIC (Detailed check like Billing_Sales) ---
+        function addItem(name, rate, qty, meta) {
+            qty = parseFloat(qty);
+            rate = parseFloat(rate);
+            
+            if(!name || isNaN(qty) || qty <= 0) return;
+
+             // Check if item exists
+            let existingRow = null;
+            $("#orderTableBody tr").each(function() {
+                if($(this).data("itemid") == meta.itemId) {
+                    existingRow = $(this);
+                    return false;
+                }
+            });
+
+            if(existingRow) {
+                let currentQty = parseFloat(existingRow.find(".order-item-qty").val());
+                let newQty = currentQty + qty;
+
+                // Stock Check
+                if(newQty > meta.stock) {
+                    alert("Insufficient Stock! Available: " + meta.stock);
+                    return; 
+                }
+
+                let newAmt = newQty * rate;
+                existingRow.find(".order-item-qty").val(newQty);
+                existingRow.find(".itm-amt").text(newAmt.toFixed(2));
+                
+                // Update hidden
+                 let idx = existingRow.data("index");
+                $(`input[name='TransSales[${idx}].Quantity']`).val(newQty);
+                $(`input[name='TransSales[${idx}].Amount']`).val(newAmt);
+
+                updateTotals();
+            } else {
+                // Check Stock for new row
+                if(qty > meta.stock) {
+                     alert("Insufficient Stock! Available: " + meta.stock);
+                     return;
+                }
+
+                let amount = rate * qty;
+                let rowIdx = $("#orderTableBody tr").length + 1;
+                
+                let row = `<tr style="height:35px; background:#ffffff;" data-index="${transSalesIndex}" data-itemid="${meta.itemId}" data-stock="${meta.stock}">
+                    <td>${rowIdx}</td>
+                    <td>${name}</td>
+                    <td><input type="number" class="order-item-qty" value="${qty}" style="width:60px; text-align:center;" min="0.001" step="0.001" /></td>
+                    <td>${rate}</td>
+                    <td class="itm-amt">${amount.toFixed(2)}</td>
+                    <td><button type="button" class="remove-btn" style="border:none; padding:4px 8px; cursor:pointer; border-radius:3px;"><i class="fa fa-trash-o"></i></button></td>
+                </tr>`;
+
+                $("#orderTableBody").append(row);
+
+                let hidden = `<div class="ts-row" id="ts_row_${transSalesIndex}">
+                    <input type="hidden" name="TransSales[${transSalesIndex}].ItemId" value="${meta.itemId}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].CategoryId" value="${meta.catId}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].UnitPrice" value="${rate}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].Quantity" value="${qty}" class="h-qty" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].Amount" value="${amount}" class="h-amt" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].Tax" value="${meta.tax}" />
+                    <input type="hidden" name="TransSales[${transSalesIndex}].CatType" value="${meta.catType}" />
+                </div>`;
+                
+                $("#transSalesContainer").append(hidden);
+                transSalesIndex++;
+                updateTotals();
+            }
+            
+            // Refocus
+            $("#searchInput").val('').focus();
+            $("#rateInput").val('');
+            $("#qtyInput").val('');
+        }
+
+        // --- QTY CHANGE IN GRID ---
+        $(document).on("change", ".order-item-qty", function() {
+            let row = $(this).closest("tr");
+            let qty = parseFloat($(this).val());
+            let stock = parseFloat(row.data("stock"));
+            let idx = row.data("index");
+
+            if(isNaN(qty) || qty <= 0) {
+                alert("Invalid Quantity");
+                $(this).val(1); qty=1;
+            }
+
+            if(qty > stock) {
+                alert("Insufficient Stock! Limit: " + stock);
+                $(this).val(stock); qty = stock;
+            }
+
+            let rate = parseFloat(row.find("td:eq(3)").text());
+            let amt = rate * qty;
+            row.find(".itm-amt").text(amt.toFixed(2));
+
+            $(`input[name='TransSales[${idx}].Quantity']`).val(qty);
+            $(`input[name='TransSales[${idx}].Amount']`).val(amt);
+            
+            updateTotals();
+        });
+
+        // --- REMOVE ---
+        $(document).on("click", ".remove-btn", function() {
+            let row = $(this).closest("tr");
+            let idx = row.data("index");
+            row.remove();
+            $(`#ts_row_${idx}`).remove();
+            // Re-index displayed row numbers? Optional but good for UI
+            $("#orderTableBody tr").each(function(i) {
+                $(this).find("td:first").text(i + 1);
+            });
+            updateTotals();
+        });
+
+
+        // --- UPDATE TOTALS ---
+        function updateTotals() {
+            let total = 0;
+            $(".itm-amt").each(function() { total += parseFloat($(this).text()); });
+            
+            $("#totalDisplay").text(total.toFixed(2) + " IND");
+        }
+
+        // --- CATEGORY FILTER ---
+        $(document).on("click", ".category-link", function (e) {
+            e.preventDefault();
+            $(".category-link").removeClass("active-category");
+            $(this).addClass("active-category");
+            $.ajax({
+                url: '/VendorOrdertaking_Production?handler=ItemsByCategory',
+                type: 'GET',
+                data: { categoryId: $(this).data("categoryid") },
+                success: function(data) {
+                    let html = "";
+                    if (data && Array.isArray(data)) {
+                        data.forEach(i => {
+                            let color = i.stockQty > 0 ? 'green' : 'red';
+                            html += `<button class="item-button"
+                                    data-itemname="${i.itemName}" data-rate="${i.rate}" data-itemid="${i.itemId}" 
+                                    data-categoryid="${i.categoryId}" data-tax="${i.taxRate}" data-cattype="${i.catType}" data-stock="${i.stockQty}">
+                                ${i.itemName}<br />Rate: ${i.rate}
+                                 <br/><span style='font-size:0.8em;color:${color}'>Stock: ${i.stockQty}</span>
+                            </button>`;
+                        });
+                    }
+                    $("#itemsGrid").html(html);
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error loading items:", error);
+                    $("#itemsGrid").html("<p style='color:red; padding:10px;'>Error loading items. Please try again.</p>");
+                }
+            });
+        });
+    });
+</script>

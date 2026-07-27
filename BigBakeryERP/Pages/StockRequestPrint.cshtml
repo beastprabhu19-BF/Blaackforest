@@ -1,0 +1,138 @@
+@page
+@model BigBakeryERP.Pages.StockRequestPrintModel
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Request Print - @Model.Header.RequestNo</title>
+    <style>
+        body {
+            font-family: Calibri, 'Courier New', Courier, monospace;
+            font-size: 14px;
+        }
+
+        .main-container {
+            width: 700px;
+            margin: auto;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-left {
+            text-align: left;
+        }
+
+        .font-bold {
+            font-weight: bold;
+        }
+
+        .dotted-border {
+            border-bottom: 2px dotted black;
+            line-height: 0.1em;
+            margin: 10px 0;
+        }
+
+        .details-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .details-table th, .details-table td {
+            border: 1px solid black;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .header-info {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .header-info td {
+            padding: 5px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    @if (!string.IsNullOrEmpty(Model.Header.RequestNo))
+    {
+        <div class="main-container">
+            <h2 class="text-center font-bold" style="font-size: 24px; margin-bottom: 5px;">STOCK REQUEST</h2>
+            <div class="dotted-border"></div>
+
+            <table class="header-info">
+                <tr>
+                    <td class="font-bold" style="width: 15%;">Shop Name:</td>
+                    <td style="width: 35%;">@Model.Header.BranchName</td>
+                    <td class="font-bold" style="width: 15%;">Req. No:</td>
+                    <td style="width: 35%;">@Model.Header.RequestNo</td>
+                </tr>
+                <tr>
+                    <td class="font-bold">Day:</td>
+                    <td>@Model.Header.RequestDate.DayOfWeek.ToString()</td>
+                    <td class="font-bold">Datetime:</td>
+                    <td>@Model.Header.RequestDate.ToString("dd-MM-yyyy") @Model.Header.EntryTime</td>
+                </tr>
+                <tr>
+                    <td class="font-bold">Requested By:</td>
+                    <td>@Model.Header.RequestBy</td>
+                    <td class="font-bold">Status:</td>
+                    <td>@Model.Header.Status</td>
+                </tr>
+            </table>
+
+            <table class="details-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Item Name</th>
+                        <th class="text-center">Unit</th>
+                        <th class="text-right">Req. Qty</th>
+                        <th class="text-right">Recv. Qty</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Details)
+                    {
+                        <tr>
+                            <td>@item.Category</td>
+                            <td class="font-bold">@item.ItemName</td>
+                            <td class="text-center">@item.Unit</td>
+                            <td class="text-right font-bold">@item.OrderQty.ToString("0.###")</td>
+                            <td class="text-right font-bold">@item.ReceivedQty.ToString("0.###")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-right font-bold">Total:</td>
+                        <td class="text-right font-bold">@Model.Details.Sum(x => x.OrderQty).ToString("0.###")</td>
+                        <td class="text-right font-bold">@Model.Details.Sum(x => x.ReceivedQty).ToString("0.###")</td>
+                    </tr>
+                </tfoot>
+            </table>
+
+
+        </div>
+    }
+    else
+    {
+        <div class="text-center" style="margin-top: 50px;">
+            <h2>Request not found or invalid type.</h2>
+        </div>
+    }
+</body>
+</html>

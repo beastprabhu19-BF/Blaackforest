@@ -1,0 +1,119 @@
+{
+  "Sections": [
+    {
+      "Id": "header",
+      "Name": "Header (Location)",
+      "Title": null,
+      "IsVisible": true,
+      "SortOrder": 1,
+      "Type": "Static",
+      "CategoryIds": [],
+      "ImageUrl": null
+    },
+    {
+      "Id": "categories",
+      "Name": "Categories (Circular)",
+      "Title": "Cakes That Melts You",
+      "IsVisible": true,
+      "SortOrder": 2,
+      "Type": "Values",
+      "CategoryIds": [
+        8,
+        10,
+        5,
+        6
+      ],
+      "ImageUrl": null
+    },
+    {
+      "Id": "banners",
+      "Name": "Main Banners",
+      "Title": "Dont Miss Out !",
+      "IsVisible": true,
+      "SortOrder": 3,
+      "Type": "Carousel",
+      "CategoryIds": [],
+      "ImageUrl": null
+    },
+    {
+      "Id": "bestsellers",
+      "Name": "Best Sellers",
+      "Title": "Best Selling!",
+      "IsVisible": true,
+      "SortOrder": 4,
+      "Type": "ProductList",
+      "CategoryIds": [],
+      "ImageUrl": null
+    },
+    {
+      "Id": "newarrivals",
+      "Name": "New Arrivals",
+      "Title": "NEW IN TOWN",
+      "IsVisible": true,
+      "SortOrder": 5,
+      "Type": "ProductList",
+      "CategoryIds": [],
+      "ImageUrl": null
+    },
+    {
+      "Id": "marketing2",
+      "Name": "Bottom Marketing",
+      "Title": null,
+      "IsVisible": true,
+      "SortOrder": 6,
+      "Type": "Image",
+      "CategoryIds": [],
+      "ImageUrl": "https://as2.ftcdn.net/v2/jpg/08/76/30/27/1000_F_876302784_t80Lmq0wAg5fPmrIKXjUndyRbTVITwKR.jpg"
+    },
+    {
+      "Id": "stopwatcheat",
+      "Name": "Stop Watch Eat",
+      "Title": "STOP! WATCH! EAT!",
+      "IsVisible": true,
+      "SortOrder": 7,
+      "Type": "Grid",
+      "CategoryIds": [
+        12,
+        13,
+        14,
+        16,
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "ImageUrl": null
+    },
+    {
+      "Id": "marketing1",
+      "Name": "Marketing Image 1",
+      "Title": null,
+      "IsVisible": true,
+      "SortOrder": 8,
+      "Type": "Image",
+      "CategoryIds": [],
+      "ImageUrl": "https://as2.ftcdn.net/v2/jpg/16/51/12/99/1000_F_1651129904_bK7R9cFlGqYOv3DGQhepPLTGOybQa5PT.jpg"
+    }
+  ],
+  "Banners": [
+    {
+      "ImageUrl": "https://resize.indiatvnews.com/en/resize/gallery/1200_-/2026/01/republic-day-hd-images-1769061929.jpg",
+      "LinkUrl": null,
+      "IsActive": true,
+      "SortOrder": 1
+    },
+    {
+      "ImageUrl": "https://img.freepik.com/free-vector/flat-diwali-sale-horizontal-banner-template_23-2149666427.jpg",
+      "LinkUrl": null,
+      "IsActive": true,
+      "SortOrder": 2
+    },
+    {
+      "ImageUrl": "https://img.freepik.com/free-vector/flat-design-food-sale-banner_23-2149123891.jpg",
+      "LinkUrl": null,
+      "IsActive": true,
+      "SortOrder": 3
+    }
+  ]
+}

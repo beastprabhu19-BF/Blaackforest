@@ -1,0 +1,474 @@
+@page
+@model BigBakeryERP.Pages.SalesDataReport_SalesModel
+@{
+    ViewData["Title"] = "Sales Data Report";
+}
+
+<style>
+    .portlet {
+        background-color: #fff;
+        border: 1px solid #e7ecf1;
+        margin-bottom: 20px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .portlet.box.blue-hoki > .portlet-title {
+        background-color: #67809f;
+        color: #fff;
+        padding: 10px 15px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .caption {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .portlet-body {
+        padding: 15px;
+    }
+
+    .filter-section {
+        background-color: #f8f9fa;
+        padding: 10px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+        border: 1px solid #e1e5ec;
+    }
+
+    .filter-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px 15px;
+        align-items: end;
+    }
+
+    .filter-item {
+        min-width: 0;
+    }
+
+    .filter-item label {
+        display: block;
+        margin-bottom: 2px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        color: #555;
+        text-transform: uppercase;
+    }
+
+    .filter-item input,
+    .filter-item select {
+        width: 100%;
+        padding: 4px 8px;
+        border: 1px solid #c2cad8;
+        border-radius: 3px;
+        font-size: 1.2rem;
+        height: 30px;
+    }
+
+    .table-responsive {
+        height: 60vh;
+        max-height: 600px;
+        overflow: auto;
+        border: 1px solid #e7ecf1;
+    }
+
+    .table {
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        background-color: #f1f4f7;
+        color: #333;
+        font-weight: 700;
+        border: 1px solid #e7ecf1;
+        text-align: center;
+        padding: 8px;
+        font-size: 1.2rem;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        box-shadow: inset 0 1px 0 #e7ecf1, inset 0 -1px 0 #e7ecf1;
+    }
+
+    .table tbody td {
+        border: 1px solid #e7ecf1;
+        padding: 8px;
+        text-align: center;
+        vertical-align: middle;
+        font-size: 1.3rem;
+    }
+
+    .table tfoot td {
+        background-color: #f1f4f7;
+        font-weight: 700;
+        border: 1px solid #e7ecf1;
+        text-align: center;
+        padding: 10px;
+        font-size: 1.3rem;
+    }
+
+    .text-left { text-align: left !important; }
+    .text-right { text-align: right !important; }
+    
+    .btn-search {
+        background-color: #32c5d2;
+        color: white;
+        border: none;
+        padding: 0 20px;
+        border-radius: 3px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 1.2rem;
+        height: 30px;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+    }
+
+    .summary-box {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 15px;
+    }
+
+    .summary-item {
+        background: #fff;
+        padding: 10px 20px;
+        border: 1px solid #e1e5ec;
+        border-radius: 4px;
+        flex: 1;
+        text-align: center;
+    }
+
+    .summary-item .label {
+        font-size: 1rem;
+        color: #666;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .summary-item .value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #333;
+    }
+
+    /* Pagination Styles */
+    .pagination-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 15px;
+        padding: 10px 0;
+    }
+
+    .pagination-info {
+        font-size: 1.2rem;
+        color: #666;
+    }
+
+    .pagination {
+        display: flex;
+        gap: 5px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .pagination a {
+        padding: 6px 12px;
+        border: 1px solid #c2cad8;
+        border-radius: 3px;
+        text-decoration: none;
+        color: #337ab7;
+        font-size: 1.2rem;
+        background: #fff;
+    }
+
+    .pagination a:hover {
+        background-color: #f1f4f7;
+    }
+
+    .pagination .active a {
+        background-color: #337ab7;
+        color: #fff;
+        border-color: #337ab7;
+    }
+
+    .pagination .disabled a {
+        color: #bbb;
+        pointer-events: none;
+        background-color: #fafafa;
+    }
+</style>
+
+<div class="portlet box blue-hoki">
+    <div class="portlet-title">
+        <div class="caption">
+            <i class="fa fa-bar-chart"></i> SALES DATA REPORT
+        </div>
+    </div>
+    <div class="portlet-body">
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <form method="get">
+                <div class="filter-row">
+                    <div class="filter-item">
+                        <label>From Date</label>
+                        <input type="date" name="FromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="filter-item">
+                        <label>To Date</label>
+                        <input type="date" name="ToDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="filter-item">
+                        <label>Store Location</label>
+                        <select name="StoreLocation">
+                            <option value="">-- All Locations --</option>
+                            @foreach (var store in Model.StoreLocations)
+                            {
+                                <option value="@store" selected="@(Model.StoreLocation == store)">@store</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>Store Area</label>
+                        <select name="StoreArea">
+                            <option value="">-- All Areas --</option>
+                            @foreach (var area in Model.StoreAreas)
+                            {
+                                <option value="@area" selected="@(Model.StoreArea == area)">@area</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>Vendor Name</label>
+                        <select name="VendorName">
+                            <option value="">-- All Vendors --</option>
+                            @foreach (var vendor in Model.Vendors)
+                            {
+                                <option value="@vendor" selected="@(Model.VendorName == vendor)">@vendor</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>Item Name</label>
+                        <input type="text" name="ItemSearch" value="@Model.ItemSearch" placeholder="Search item..." />
+                    </div>
+                    <div class="filter-item">
+                        <label>Delivery Status</label>
+                        <select name="DeliveryStatus">
+                            <option value="">-- Status --</option>
+                            @foreach (var status in Model.DeliveryStatuses)
+                            {
+                                <option value="@status" selected="@(Model.DeliveryStatus == status)">@status</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <button type="submit" class="btn-search">
+                            <i class="fa fa-search"></i> SEARCH
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Summary Statistics -->
+        <div class="summary-box">
+            <div class="summary-item">
+                <span class="label">TOTAL RECORDS</span>
+                <span class="value">@Model.TotalCount.ToString("N0")</span>
+            </div>
+            <div class="summary-item">
+                <span class="label">TOTAL QTY</span>
+                <span class="value">@Model.TotalQty.ToString("N0")</span>
+            </div>
+            <div class="summary-item">
+                <span class="label">TOTAL GST</span>
+                <span class="value">₹ @Model.TotalGST.ToString("N2")</span>
+            </div>
+            <div class="summary-item">
+                <span class="label">ACTUAL TOTAL</span>
+                <span class="value">₹ @Model.TotalActual.ToString("N2")</span>
+            </div>
+        </div>
+
+        <!-- Report Table -->
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th style="min-width: 100px;">Date</th>
+                        <th>Order ID</th>
+                        <th>Store Location</th>
+                        <th>Area</th>
+                        <th>Vendor</th>
+                        <th>Sender</th>
+                        <th>Receiver</th>
+                        <th>Item Description</th>
+                        <th style="width: 60px;">Qty</th>
+                        <th>Cake Kg</th>
+                        <th>Total Val</th>
+                        <th>GST</th>
+                        <th>Discount</th>
+                        <th>Dly Chg</th>
+                        <th>Actual Total</th>
+                        <th>Status</th>
+                        <th>Entry By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.SalesList != null && Model.SalesList.Any())
+                    {
+                        foreach (var item in Model.SalesList)
+                        {
+                            <tr>
+                                <td>@(item.OrderDate?.ToString("dd-MMM-yyyy") ?? "-")</td>
+                                <td>@item.OrderID</td>
+                                <td class="text-left">@item.StoreLocation</td>
+                                <td class="text-left">@item.StoreArea</td>
+                                <td class="text-left">@item.VendorName</td>
+                                <td class="text-left" style="font-size: 1.1rem;">
+                                    @item.SenderName<br />
+                                    <small>@item.SenderNo</small>
+                                </td>
+                                <td class="text-left" style="font-size: 1.1rem;">
+                                    @item.ReceiverName<br />
+                                    <small>@item.ReceiverNo</small>
+                                </td>
+                                <td class="text-left">@item.Item</td>
+                                <td>@item.NoOfItem</td>
+                                <td>@item.CakeKg.ToString("N2")</td>
+                                <td class="text-right">@item.TotalValue.ToString("N2")</td>
+                                <td class="text-right">@item.GST.ToString("N2")</td>
+                                <td class="text-right">@item.Discount.ToString("N2")</td>
+                                <td class="text-right">@item.DeliveryCharge.ToString("N2")</td>
+                                <td class="text-right">@item.ActualTotal.ToString("N2")</td>
+                                <td>
+                                    <span class="label label-sm @(item.DeliveryStatusValue?.ToLower() == "delivered" ? "label-success" : "label-warning")">
+                                        @item.DeliveryStatusValue
+                                    </span>
+                                </td>
+                                <td>@item.EntryBy</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" style="padding: 30px; color: #999;">
+                                <i class="fa fa-info-circle"></i> No sales data found for the selected filters.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                @if (Model.SalesList != null && Model.SalesList.Any())
+                {
+                    <tfoot>
+                        <tr>
+                            <td colspan="8" class="text-right">TOTALS:</td>
+                            <td>@Model.TotalQty.ToString("N0")</td>
+                            <td></td>
+                            <td></td>
+                            <td class="text-right">@Model.TotalGST.ToString("N2")</td>
+                            <td></td>
+                            <td></td>
+                            <td class="text-right">@Model.TotalActual.ToString("N2")</td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="pagination-container">
+                <div class="pagination-info">
+                    Showing @(((Model.PageNumber - 1) * Model.PageSize) + 1) to @(Math.Min(Model.PageNumber * Model.PageSize, Model.TotalCount)) of @Model.TotalCount.ToString("N0") records
+                </div>
+                <div class="pagination">
+                    <div class="@(Model.PageNumber == 1 ? "disabled" : "")">
+                        <a asp-page="/SalesDataReport_Sales" 
+                           asp-all-route-data='new Dictionary<string, string> { 
+                               {"FromDate", Model.FromDate?.ToString("yyyy-MM-dd")}, 
+                               {"ToDate", Model.ToDate?.ToString("yyyy-MM-dd")}, 
+                               {"StoreLocation", Model.StoreLocation}, 
+                               {"StoreArea", Model.StoreArea}, 
+                               {"VendorName", Model.VendorName}, 
+                               {"ItemSearch", Model.ItemSearch}, 
+                               {"DeliveryStatus", Model.DeliveryStatus}, 
+                               {"PageNumber", "1"} 
+                           }'>First</a>
+                    </div>
+                    <div class="@(Model.PageNumber == 1 ? "disabled" : "")">
+                        <a asp-page="/SalesDataReport_Sales" 
+                           asp-all-route-data='new Dictionary<string, string> { 
+                               {"FromDate", Model.FromDate?.ToString("yyyy-MM-dd")}, 
+                               {"ToDate", Model.ToDate?.ToString("yyyy-MM-dd")}, 
+                               {"StoreLocation", Model.StoreLocation}, 
+                               {"StoreArea", Model.StoreArea}, 
+                               {"VendorName", Model.VendorName}, 
+                               {"ItemSearch", Model.ItemSearch}, 
+                               {"DeliveryStatus", Model.DeliveryStatus}, 
+                               {"PageNumber", (Model.PageNumber - 1).ToString()} 
+                           }'>Prev</a>
+                    </div>
+
+                    @for (int i = Math.Max(1, Model.PageNumber - 2); i <= Math.Min(Model.TotalPages, Model.PageNumber + 2); i++)
+                    {
+                        <div class="@(i == Model.PageNumber ? "active" : "")">
+                            <a asp-page="/SalesDataReport_Sales" 
+                               asp-all-route-data='new Dictionary<string, string> { 
+                                   {"FromDate", Model.FromDate?.ToString("yyyy-MM-dd")}, 
+                                   {"ToDate", Model.ToDate?.ToString("yyyy-MM-dd")}, 
+                                   {"StoreLocation", Model.StoreLocation}, 
+                                   {"StoreArea", Model.StoreArea}, 
+                                   {"VendorName", Model.VendorName}, 
+                                   {"ItemSearch", Model.ItemSearch}, 
+                                   {"DeliveryStatus", Model.DeliveryStatus}, 
+                                   {"PageNumber", i.ToString()} 
+                               }'>@i</a>
+                        </div>
+                    }
+
+                    <div class="@(Model.PageNumber == Model.TotalPages ? "disabled" : "")">
+                        <a asp-page="/SalesDataReport_Sales" 
+                           asp-all-route-data='new Dictionary<string, string> { 
+                               {"FromDate", Model.FromDate?.ToString("yyyy-MM-dd")}, 
+                               {"ToDate", Model.ToDate?.ToString("yyyy-MM-dd")}, 
+                               {"StoreLocation", Model.StoreLocation}, 
+                               {"StoreArea", Model.StoreArea}, 
+                               {"VendorName", Model.VendorName}, 
+                               {"ItemSearch", Model.ItemSearch}, 
+                               {"DeliveryStatus", Model.DeliveryStatus}, 
+                               {"PageNumber", (Model.PageNumber + 1).ToString()} 
+                           }'>Next</a>
+                    </div>
+                    <div class="@(Model.PageNumber == Model.TotalPages ? "disabled" : "")">
+                        <a asp-page="/SalesDataReport_Sales" 
+                           asp-all-route-data='new Dictionary<string, string> { 
+                               {"FromDate", Model.FromDate?.ToString("yyyy-MM-dd")}, 
+                               {"ToDate", Model.ToDate?.ToString("yyyy-MM-dd")}, 
+                               {"StoreLocation", Model.StoreLocation}, 
+                               {"StoreArea", Model.StoreArea}, 
+                               {"VendorName", Model.VendorName}, 
+                               {"ItemSearch", Model.ItemSearch}, 
+                               {"DeliveryStatus", Model.DeliveryStatus}, 
+                               {"PageNumber", Model.TotalPages.ToString()} 
+                           }'>Last</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,353 @@
+@page
+@model BigBakeryERP.Pages.PurchaseOrderGridStoreModel
+@{
+    ViewData["Title"] = "Purchase Order Grid";
+}
+
+<style>
+    .portlet {
+        background-color: #fff;
+        border: 1px solid #e7ecf1;
+        margin-bottom: 20px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+        .portlet.box.red > .portlet-title {
+            background-color: #e7505a;
+            color: #fff;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+    .caption {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .actions {
+        margin-left: auto;
+    }
+
+    .portlet-body {
+        padding: 15px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table {
+        width: 100%;
+        table-layout: auto;
+        white-space: nowrap;
+    }
+
+    .table thead th {
+        background-color: #f8f9fa;
+        color: #333;
+        font-weight: 700;
+        font-size: 1.3rem;
+        border: 1px solid #dee2e6;
+        vertical-align: middle;
+        text-align: center;
+        padding: 10px 8px;
+        white-space: nowrap;
+    }
+
+    .table tbody td {
+        font-size: 1.3rem;
+        vertical-align: middle;
+        border: 1px solid #e7ecf1;
+        padding: 8px;
+        text-align: center;
+    }
+
+        .table tbody td.text-left {
+            text-align: left;
+        }
+
+        .table tbody td.text-right, .table tfoot td.text-right {
+            text-align: right;
+        }
+
+    .badge {
+        padding: 5px 10px;
+        border-radius: 3px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .badge-success {
+        background-color: #5cb85c;
+        color: white;
+    }
+
+    .badge-warning {
+        background-color: #f0ad4e;
+        color: white;
+    }
+
+    .badge-info {
+        background-color: #5bc0de;
+        color: white;
+    }
+
+    .badge-danger {
+        background-color: #d9534f;
+        color: white;
+    }
+
+    .btn {
+        font-weight: 500;
+        font-size: 0.9rem;
+        border-radius: 2px;
+        white-space: nowrap;
+    }
+
+    .btn-primary {
+        background-color: #337ab7;
+        border-color: #2e6da4;
+        color: #fff;
+    }
+
+    .btn-success {
+        background-color: #5cb85c;
+        border-color: #4cae4c;
+        color: #fff;
+    }
+
+    .btn-sm {
+        padding: 4px 10px;
+        font-size: 0.85rem;
+    }
+</style>
+
+<div class="container-fluid" style="padding: 15px;">
+
+    <div class="portlet box red">
+        <div class="portlet-title">
+            <div class="caption"><i class="fa fa-list"></i> Purchase Order Grid</div>
+            <div class="actions">
+                <a href="/PurchaseOrder_Store" class="btn btn-success btn-sm">
+                    <i class="fa fa-plus"></i> Add New Order
+                </a>
+            </div>
+        </div>
+        <div class="portlet-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Order No</th>
+                            <th>Order Date</th>
+                            <th>Entry Date</th>
+                            <th>Supplier Name</th>
+                            <th>Subtotal</th>
+                            <th>CGST</th>
+                            <th>SGST</th>
+                            <th>IGST</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Approved</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.OrderList.Count > 0)
+                        {
+                            foreach (var order in Model.OrderList)
+                            {
+                                <tr id="order-row-@order.PurchaseOrderId">
+                                    <td>@order.OrderNo</td>
+                                    <td>@order.OrderDate.ToString("dd-MMM-yyyy")</td>
+                                    <td>@order.EntryDate.ToString("dd-MMM-yyyy HH:mm")</td>
+                                    <td class="text-left">@order.SupplierName</td>
+                                    <td>@order.Subtotal.ToString("N2")</td>
+                                    <td>@order.CGST.ToString("N2")</td>
+                                    <td>@order.SGST.ToString("N2")</td>
+                                    <td>@order.IGST.ToString("N2")</td>
+                                    <td>@order.Total.ToString("N2")</td>
+                                    <td>
+                                        @if (order.Status == "Completed")
+                                        {
+                                            <span class="badge badge-success">@order.Status</span>
+                                        }
+                                        else if (order.Status == "Pending")
+                                        {
+                                            <span class="badge badge-warning">@order.Status</span>
+                                        }
+                                        else if (order.Status == "Cancelled")
+                                        {
+                                            <span class="badge badge-danger">@order.Status</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-info">@order.Status</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (order.IsApproved)
+                                        {
+                                            <span class="badge badge-success">Approved</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-warning">Waiting for Approval</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-info btn-sm" onclick="viewDetails(@order.PurchaseOrderId)">
+                                            <i class="fa fa-eye"></i> View
+                                        </button>
+                                        @if (Model.IsManager)
+                                        {
+                                            @if (!order.IsApproved)
+                                            {
+                                                <button type="button" class="btn btn-primary btn-sm ml-1" onclick="approveOrder(@order.PurchaseOrderId)">
+                                                    Approve
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-success ml-1">Approved</span>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="12" class="text-center py-4">No purchase orders found for this store.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Modal -->
+    <div class="modal fade" id="detailsModal" tabindex="-1" role="dialog" aria-labelledby="detailsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="detailsModalLabel">Order Details</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-bordered table-striped" id="detailsTable">
+                        <thead>
+                            <tr>
+                                <th>Ingredient</th>
+                                <th>Qty</th>
+                                <th>Unit</th>
+                                <th>Rate</th>
+                                <th>GST%</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailsTableBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                        <tfoot id="detailsTableFoot">
+                            <!-- Populated by JS -->
+                        </tfoot>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    function viewDetails(orderId) {
+        fetch('/PurchaseOrderGrid_Store?handler=OrderDetails&orderId=' + orderId)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const tbody = document.getElementById("detailsTableBody");
+                tbody.innerHTML = "";
+                if (data.items.length === 0) {
+                    tbody.innerHTML = "<tr><td colspan='6' class='text-center'>No items found.</td></tr>";
+                } else {
+                    data.items.forEach(item => {
+                        const tr = document.createElement("tr");
+                        tr.innerHTML = `
+                            <td class="text-left">${item.ingredientName}</td>
+                            <td>${item.qty}</td>
+                            <td>${item.units}</td>
+                            <td>${item.rate}</td>
+                            <td>${item.tax}</td>
+                            <td>${item.amount}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+                
+                // Populate Totals in Footer
+                const tfoot = document.getElementById("detailsTableFoot");
+                tfoot.innerHTML = `
+                    <tr style="font-weight: bold; background-color: #e7505a; color: white;">
+                        <td colspan="5" class="text-right">GRAND TOTAL:</td>
+                        <td>${data.total.toFixed(2)}</td>
+                    </tr>
+                `;
+
+                $('#detailsModal').modal('show');
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Error loading details: ' + error);
+        });
+    }
+
+    function approveOrder(orderId) {
+        if (!confirm('Are you sure you want to approve this order?')) {
+            return;
+        }
+
+        const button = event.target;
+        button.disabled = true;
+        button.textContent = 'Approving...';
+
+        fetch('/PurchaseOrderGrid_Store?handler=Approve&orderId=' + orderId, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                // Update the button to show "Approved" badge
+                const cell = button.parentElement;
+                cell.innerHTML = '<span class="badge badge-success">Approved</span>';
+            } else {
+                alert('Error: ' + data.message);
+                button.disabled = false;
+                button.textContent = 'Approve';
+            }
+        })
+        .catch(error => {
+            alert('Error approving order: ' + error);
+            button.disabled = false;
+            button.textContent = 'Approve';
+        });
+    }
+</script>
+
+</div>

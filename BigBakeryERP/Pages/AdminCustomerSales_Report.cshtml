@@ -1,0 +1,322 @@
+@page
+@model BigBakeryERP.Pages.AdminCustomerSalesReportModel
+@{
+    ViewData["Title"] = "Admin Customer Sales Report";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Customer Sales Report</title>
+
+    <style>
+        @@media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #report-data-section, #report-data-section * {
+                visibility: visible;
+            }
+
+            #report-data-section {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                border: none;
+                box-shadow: none;
+            }
+
+            .no-print, .no-print * {
+                display: none !important;
+            }
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1050;
+        }
+
+        .modal-dialog {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 700px;
+            max-width: 90vw;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1055;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+            .modal-header h5 {
+                margin: 0;
+                font-size: 1.25rem;
+            }
+
+            .modal-header .btn-close {
+                border: none;
+                background: transparent;
+                font-size: 1.5rem;
+                font-weight: bold;
+                color: #000;
+                opacity: 0.5;
+                cursor: pointer;
+            }
+
+                .modal-header .btn-close:hover {
+                    opacity: 1;
+                }
+
+        .modal-body {
+            padding: 1rem;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        /* Clickable total purchase */
+        .clickable-total {
+            color: #0d6efd;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+            .clickable-total:hover {
+                color: #0a58ca;
+            }
+    </style>
+</head>
+<body>
+    <div class="container" style="width: 1300px; max-width: 95vw;">
+
+
+        @Html.AntiForgeryToken()
+
+        <!-- Filter Section -->
+        <div class="portlet box red mb-3 no-print">
+            <div class="portlet-title d-flex justify-content-between align-items-center">
+                <div class="caption bold uppercase">Admin Customer Sales Report</div>
+            </div>
+            <div class="portlet-body p-3">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Filter by Mobile/Contact Number</label>
+                        <div class="input-group">
+                            <input id="filter-mobile" type="text" class="form-control form-control-sm" placeholder="Enter mobile number" />
+                            <hr />
+                            <button type="button" class="btn btn-success btn-sm" id="btnSearch">Search</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="btnClear">Clear</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Data Section -->
+        <div class="portlet box red mb-3" id="report-data-section">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-list-alt"></i> Customer Sales Summary
+                </div>
+            </div>
+            <div class="portlet-body p-3">
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover text-center align-middle" id="customer-table">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>S.No</th>
+                                <th>Customer Name</th>
+                                <th>Contact Number</th>
+                                <th>Address</th>
+                                <th>Bill Count</th>
+                                <th>Total Sales</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customer-table-body">
+                            <tr>
+                                <td colspan="6" class="text-center">Click "Search" to load customer data.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Overlay -->
+    <div class="modal-overlay no-print" id="modal-overlay"></div>
+
+    <!-- Modal Dialog -->
+    <div class="modal-dialog no-print" id="branch-modal">
+        <div class="modal-header">
+            <h5 id="modal-title">Branch-wise Sales Breakdown</h5>
+            <button type="button" class="btn-close" id="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>Branch Name</th>
+                        <th class="text-end">Total Amount</th>
+                        <th class="text-end">Sales Amount / Count</th>
+                        <th class="text-end">Order Form Amount / Count</th>
+                    </tr>
+                </thead>
+                <tbody id="branch-table-body">
+                    <tr>
+                        <td colspan="5" class="text-center">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            var token = $('input[name="__RequestVerificationToken"]').val();
+
+            // Search button click
+            $('#btnSearch').on('click', function () {
+                loadCustomers();
+            });
+
+            // Clear button click
+            $('#btnClear').on('click', function () {
+                $('#filter-mobile').val('');
+                loadCustomers();
+            });
+
+            // Load customers on page load
+            loadCustomers();
+
+            // Function to load customers
+            function loadCustomers() {
+                var mobileFilter = $('#filter-mobile').val().trim();
+                var $btn = $('#btnSearch');
+                $btn.prop('disabled', true).text('Loading...');
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=GetCustomers',
+                    data: { mobileFilter: mobileFilter },
+                    headers: { "RequestVerificationToken": token },
+                    success: function (response) {
+                        if (response.success) {
+                            var $tableBody = $('#customer-table-body');
+                            $tableBody.empty();
+
+                            if (response.customers.length > 0) {
+                                $.each(response.customers, function (index, customer) {
+                                    var row = `
+                                        <tr>
+                                            <td>${index + 1}</td>
+                                            <td>${customer.customerName}</td>
+                                            <td>${customer.mobileNo}</td>
+                                            <td>${customer.address}</td>
+                                            <td class="text-center">${customer.billCount}</td>
+                                            <td class="text-end">
+                                                <span class="clickable-total" data-mobileno="${customer.mobileNo}" data-name="${customer.customerName}">
+                                                    ${customer.totalPurchase.toFixed(2)}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    `;
+                                    $tableBody.append(row);
+                                });
+                            } else {
+                                $tableBody.append('<tr><td colspan="6" class="text-center">No customers found.</td></tr>');
+                            }
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function () {
+                        alert('An unexpected error occurred. Please try again.');
+                    },
+                    complete: function () {
+                        $btn.prop('disabled', false).text('Search');
+                    }
+                });
+            }
+
+            // Click on total purchase to show branch breakdown
+            $('#customer-table-body').on('click', '.clickable-total', function () {
+                var mobileNo = $(this).data('mobileno');
+                var customerName = $(this).data('name');
+
+                // Update modal title
+                $('#modal-title').text('Branch-wise Breakdown for ' + customerName);
+
+                // Show modal
+                $('#modal-overlay, #branch-modal').show();
+
+                // Load branch breakdown
+                var $tableBody = $('#branch-table-body');
+                $tableBody.html('<tr><td colspan="5" class="text-center">Loading...</td></tr>');
+
+                $.ajax({
+                    type: 'GET',
+                    url: `?handler=BranchBreakdown&mobileNo=${encodeURIComponent(mobileNo)}`,
+                    success: function (response) {
+                        if (response.success) {
+                            $tableBody.empty();
+
+                            if (response.breakdown.length > 0) {
+                                $.each(response.breakdown, function (index, branch) {
+                                    var row = `
+                                        <tr>
+                                            <td>${index + 1}</td>
+                                            <td>${branch.branchName}</td>
+                                            <td class="text-end">${branch.totalAmount.toFixed(2)}</td>
+                                            <td class="text-end">${branch.salesAmount.toFixed(2)} / ${branch.salesCount}</td>
+                                            <td class="text-end">${branch.orderFormAmount.toFixed(2)} / ${branch.orderFormCount}</td>
+                                        </tr>
+                                    `;
+                                    $tableBody.append(row);
+                                });
+                            } else {
+                                $tableBody.html('<tr><td colspan="5" class="text-center">No branch data found.</td></tr>');
+                            }
+                        } else {
+                            $tableBody.html(`<tr><td colspan="5" class="text-center text-danger">${response.message}</td></tr>`);
+                        }
+                    },
+                    error: function () {
+                        $tableBody.html('<tr><td colspan="5" class="text-center text-danger">Failed to load branch breakdown.</td></tr>');
+                    }
+                });
+            });
+
+            // Close modal
+            $('#modal-close, #modal-overlay').on('click', function () {
+                $('#modal-overlay, #branch-modal').hide();
+            });
+        });
+    </script>
+</body>
+</html>

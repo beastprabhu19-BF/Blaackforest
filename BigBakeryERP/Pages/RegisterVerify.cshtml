@@ -1,0 +1,175 @@
+@page
+@model BigBakeryERP.Pages.RegisterVerifyModel
+@{
+    Layout = null; // Standalone page
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verify Registration - BigBakeryERP</title>
+    <link rel="stylesheet" href="style.css?v=1.0.4">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Mini Hero -->
+      <section class="hero" style="padding: 40px 8% 100px; min-height: 200px; clip-path: ellipse(150% 100% at 50% 0%);">
+        <h1>Verify Registration</h1>
+        <p>Step 1: Verify your Company & Email</p>
+    </section>
+
+    <!-- Form Section -->
+    <div class="form-section-container" style="max-width: 500px; margin: -80px auto 40px;">
+        <div class="form-header">
+            <img src="/assets/pages/img/bigdbiz.png" alt="BigBakery Logo" style="height: 100px; margin-bottom: 10px;">
+            <h2>Verification</h2>
+            <p>Please verify your details to proceed</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+             <div style="background: #f8d7da; color: #721c24; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                @Model.ErrorMessage
+            </div>
+        }
+
+        <form method="post" asp-page-handler="Proceed" asp-route-plan="@Model.Plan">
+            <input type="hidden" name="Plan" value="@Model.Plan" />
+            
+             <div class="form-group">
+                <label style="font-weight:600; margin-bottom:5px; display:block;">Company Name</label>
+                <input asp-for="CompanyName" id="CompanyName" class="form-control" placeholder="Enter Company Name" required />
+            </div>
+
+             <div class="form-group">
+                <label style="font-weight:600; margin-bottom:5px; display:block;">Mobile Number</label>
+                <input asp-for="MobileNo" id="MobileNo" class="form-control" placeholder="Enter Mobile Number" required />
+            </div>
+
+            <div class="form-group">
+                <label style="font-weight:600; margin-bottom:5px; display:block;">Email Address</label>
+                <div style="display: flex; gap: 10px;">
+                    <input asp-for="Email" id="Email" class="form-control" placeholder="Enter Email Address" required />
+                    <button type="button" class="btn btn-primary" style="padding: 10px 15px; font-size: 14px; background: #6222cc; color: white; border: none;" onclick="sendOtp()" id="btnSendOtp">Send OTP</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label style="font-weight:600; margin-bottom:5px; display:block;">City</label>
+                <input asp-for="City" class="form-control" placeholder="Enter City" required />
+            </div>
+
+            <div class="form-group">
+                <label style="font-weight:600; margin-bottom:5px; display:block;">No. of Branches</label>
+                <input asp-for="NoOfBranches" type="number" class="form-control" placeholder="Enter Number of Branches" required min="1" />
+            </div>
+
+            <div class="otp-section" id="otpSection" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; display:none;">
+                 <div class="form-group">
+                    <label style="font-weight:600; margin-bottom:5px; display:block;">Enter OTP</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input asp-for="EnteredOtp" type="text" id="EnteredOtp" class="form-control" placeholder="6-digit OTP" maxlength="6" />
+                        <button type="button" class="btn btn-success" style="padding: 10px 15px;" onclick="verifyOtp()" id="btnVerifyOtp">Verify</button>
+                    </div>
+                    <small class="text-muted" id="otpMessage" style="display:block; margin-top:5px;"></small>
+                </div>
+            </div>
+
+            <div style="margin-top: 30px;">
+                <button type="submit" class="btn-submit" id="btnProceed" disabled>
+                     Proceed to Register
+                </button>
+            </div>
+
+            <div class="form-footer">
+                <a href="index.html"><i class="fa fa-arrow-left"></i> Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- CSRF Token -->
+    @Html.AntiForgeryToken()
+
+    <!-- Core Scripts -->
+    <script src="/assets/global/plugins/jquery.min.js" type="text/javascript"></script>
+    <script src="/assets/global/plugins/bootstrap/js/bootstrap.min.js" type="text/javascript"></script>
+
+    <script>
+        function sendOtp() {
+            var email = $('#Email').val();
+            var company = $('#CompanyName').val();
+
+            if (!email || !company) {
+                alert("Please enter Company Name and Email first.");
+                return;
+            }
+
+            $('#btnSendOtp').prop('disabled', true).text('Sending...');
+
+            $.ajax({
+                type: "POST",
+                url: "/RegisterVerify?handler=SendOtp",
+                data: { 
+                    email: email, 
+                    companyName: company,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val() 
+                },
+                success: function (response) {
+                    if (response.success) {
+                        $('#otpSection').slideDown();
+                        $('#otpMessage').text(response.message).css('color', 'green');
+                        alert("OTP Sent! Check your email.");
+                    } else {
+                        $('#btnSendOtp').prop('disabled', false).text('Send OTP');
+                        alert(response.message);
+                    }
+                },
+                error: function () {
+                    $('#btnSendOtp').prop('disabled', false).text('Send OTP');
+                    alert("Error sending OTP.");
+                }
+            });
+        }
+
+        function verifyOtp() {
+            var otp = $('#EnteredOtp').val();
+
+            if (!otp) {
+                alert("Please enter OTP.");
+                return;
+            }
+
+            $.ajax({
+                type: "POST",
+                url: "/RegisterVerify?handler=VerifyOtp",
+                data: { 
+                    otp: otp,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (response) {
+                    if (response.success) {
+                        $('#otpMessage').text("Verified!").css('color', 'green');
+                        $('#EnteredOtp').prop('disabled', true);
+                        $('#btnVerifyOtp').prop('disabled', true).text('Verified');
+                        $('#btnProceed').prop('disabled', false); // Enable Proceed Button
+                        
+                        // Disable input fields
+                        $('#CompanyName').prop('readonly', true);
+                        $('#MobileNo').prop('readonly', true);
+                        $('#Email').prop('readonly', true);
+                        $('#btnSendOtp').prop('disabled', true);
+                    } else {
+                        $('#otpMessage').text(response.message).css('color', 'red');
+                    }
+                },
+                error: function () {
+                    alert("Error verifying OTP.");
+                }
+            });
+        }
+    </script>
+</body>
+</html>

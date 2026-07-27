@@ -1,0 +1,1444 @@
+@page
+@model BigBakeryERP.Pages.KOTBillingModel
+@{
+    ViewData["Title"] = "KOT Billing";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        .portlet.box.red {
+            border-top: 3px solid #e7505a;
+        }
+        .portlet-title {
+            padding: 10px;
+            background: #e7505a;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .portlet-body {
+            background-color: white;
+            padding: 15px;
+            height: 85vh; /* Adjusted for full screen feel */
+        }
+        
+        /* Category Section */
+        .category-list {
+            height: 100%;
+            overflow-y: auto;
+            border-right: 1px solid #ddd;
+            padding-right: 10px;
+        }
+        .category-btn {
+            width: 100%;
+            text-align: left;
+            margin-bottom: 5px;
+            white-space: normal;
+            border-radius: 0;
+        }
+        
+        /* Item Section */
+        .item-grid {
+            height: 100%;
+            overflow-y: auto;
+            padding: 0 15px;
+            background-color: #f9f9f9;
+        }
+        .item-card {
+            border: 1px solid #ddd;
+            background: #fff;
+            border-top: 3px solid #3598dc; /* Blue top border */
+            padding: 10px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            text-align: center;
+            height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+        .item-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+        }
+        .item-name {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 5px;
+            color: #333;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        .item-price {
+            color: #e7505a;
+            font-weight: bold;
+        }
+
+        /* Billing Section */
+        .billing-section {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid #ddd;
+            padding-left: 10px;
+        }
+        
+        /* Tabs */
+        .nav-tabs {
+            border-bottom: 2px solid #ddd;
+        }
+        .nav-tabs > li > a {
+            border: none;
+            background-color: #f5f5f5;
+            margin-right: 2px;
+            color: #555;
+            font-weight: 600;
+            border-radius: 4px 4px 0 0;
+            padding: 8px 15px;
+        }
+        .nav-tabs > li.active > a, 
+        .nav-tabs > li.active > a:hover, 
+        .nav-tabs > li.active > a:focus {
+            color: #333;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-bottom-color: transparent;
+        }
+        
+        .tab-content {
+            flex-grow: 1;
+            /* Flex Column to allow child to fill height */
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-top: none;
+            padding: 0;
+            background: #fff;
+        }
+        
+        /* Hide Bootstrap 3/4 clearfix pseudo-elements in flex container */
+        .tab-content::before,
+        .tab-content::after {
+            display: none !important;
+        }
+
+        /* New tab container styles */
+        .tab-container {
+            border: 1px solid #ddd;
+            border-top: none;
+            background: #fff;
+            overflow-y: auto;
+        }
+
+        .tab-content-wrapper {
+            /* Wrapper for tab content */
+        }
+
+        .summary-table th {
+            background-color: #eee;
+            font-size: 12px;
+        }
+        .summary-table td {
+            font-size: 12px;
+            vertical-align: middle;
+        }
+        
+        .qty-input {
+            width: 45px;
+            text-align: center;
+            padding: 2px;
+            height: 24px;
+        }
+
+        .tab-pane {
+            /* Fill available space */
+            flex: 1;
+            width: 100%;
+            padding: 10px;
+        }
+    </style>
+}
+
+<div class="row">
+    @Html.AntiForgeryToken()
+    <div class="col-md-12">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-cutlery"></i> KOT BILLING - @Model.TableName (KOT.NO: <span id="headerKotNo">1</span>)
+                </div>
+                <div class="actions">
+                     <span class="badge badge-default" style="background:white; color:red;">@Model.OrderDate</span>
+                </div>
+            </div>
+            <div class="portlet-body" style="height: calc(100vh - 140px); overflow: hidden; padding: 0;">
+                <div class="row" style="display: flex; flex-wrap: wrap; height: 100%; margin: 0;">
+                    
+                    <!-- Left: Categories -->
+                    <div class="category-list" style="width: 20%;">
+                        <button type="button" class="btn btn-default category-btn" onclick="filterItems('all')">
+                            <i class="fa fa-th-large"></i> All Categories
+                        </button>
+                        @foreach (var cat in Model.Categories)
+                        {
+                            <button type="button" class="btn btn-default category-btn" onclick="filterItems(@cat.CategoryId)">
+                               <i class="fa fa-caret-right"></i> @cat.CategoryName
+                            </button>
+                        }
+                    </div>
+
+                    <!-- Middle: Items -->
+                    <div class="item-grid" style="width: 40%;">
+                         <div class="row" id="itemsContainer" style="padding-top:10px;">
+                             <!-- Items populated by JS -->
+                         </div>
+                    </div>
+
+                    <!-- Right: Billing & Tabs -->
+                    <div class="billing-section" style="width: 40%;">
+                        <!-- Tabs -->
+                        <ul class="nav nav-tabs" id="billingTabs" role="tablist">
+                            <li class="nav-item active">
+                                <a class="nav-link active" id="summary-tab" href="#" onclick="switchToTab('summary'); return false;">
+                                    Order Summary <span class="badge badge-info" id="summaryCount">0</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" id="total-tab" href="#" onclick="switchToTab('total'); return false;">
+                                    Total Items
+                                </a>
+                            </li>
+                        </ul>
+
+                        <!-- Container 1: Order Summary -->
+                        <div id="summaryContainer" class="tab-container" style="display: block;">
+                            <div class="tab-content-wrapper" style="padding: 10px;">
+                                <!-- Attender Select -->
+                                <input type="hidden" id="setting_PosAttenderCheck" value="@Model.PosAttenderCheck" />
+                                <div class="mb-2">
+                                    <label class="small fw-bold">Select Attender @(Model.PosAttenderCheck == "Yes" ? "*" : "")</label>
+                                    <select class="form-control input-sm" id="attenderSelect" asp-items="Model.Employees" style="@(Model.PosAttenderCheck == "Yes" ? "border: 1px solid #d9534f;" : "")">
+                                        <option value="">-- Select --</option>
+                                    </select>
+                                </div>
+                                <hr />
+                                <!-- Table with fixed height -->
+                                <div style="height: 350px; overflow-y: auto; border: 1px solid #ddd;">
+                                    <table class="table table-bordered table-hover summary-table" style="margin-bottom: 0;">
+                                        <thead>
+                                            <tr>
+                                                <th>Item</th>
+                                                <th style="width:50px;">Qty</th>
+                                                <th style="width:60px;">Rate</th>
+                                                <th style="width:60px;">Amt</th>
+                                                <th style="width:30px;"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="cartTableBody">
+                                            <!-- Cart Items -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Footer for Order Summary -->
+                            <div class="mt-3 border-top pt-2" id="summaryFooter">
+                                <div class="d-flex justify-content-between mb-2 fs-5">
+                                    <strong>Cart Total:</strong>
+                                    <strong class="text-danger" id="cartTotal">0.00</strong>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-block btn-lg w-100" onclick="printKOT()">
+                                    <i class="fa fa-print"></i> Print KOT
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Container 2: Total Items -->
+                        <div id="totalContainer" class="tab-container" style="display: none;">
+                            <div class="tab-content-wrapper" style="padding: 0;">
+                                <div style="display:flex; flex-direction:column; gap:5px; height:100%; max-height:100%; overflow:hidden; justify-content:flex-start;">
+                                    
+                                    <!-- GROUP 1: Customer & Bill Info -->
+                                    <div style="border:1px solid #ccc; padding:5px; background:#ffffff;">
+                                        <!-- Row 1: Bill Date, Mobile, Customer Name -->
+                                        <div class="row" style="margin-bottom:5px;">
+                                            <div class="col-md-3" style="display:none;">
+                                                <label style="font-size:11px; font-weight:bold;">Bill/Kot No</label>
+                                                <input type="text" value="@Model.TableId" class="form-control input-sm" style="background-color: #e9ecef;" readonly />
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label style="font-size:11px; font-weight:bold;">Bill Date</label>
+                                                <input type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control input-sm" />
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label style="font-size:11px; font-weight:bold;">Mobile #</label>
+                                                <input type="text" id="txtMobileNo" class="form-control input-sm" placeholder="Mobile No" onchange="fetchCustomerName()">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label style="font-size:11px; font-weight:bold;">Customer Name</label>
+                                                <input type="text" id="txtCustomerName" class="form-control input-sm" placeholder="Customer Name">
+                                            </div>
+                                            <div class="col-md-3" style="display:none;">
+                                                <label style="font-size:11px; font-weight:bold;">Given By</label>
+                                                <input type="text" class="form-control input-sm">
+                                            </div>
+                                        </div>
+
+                                        <!-- Row 2: Amount, Attender, Sales Type, Payment Mode -->
+                                        <div class="row">
+                                            <div class="col-md-3">
+                                                <label style="font-size:11px; font-weight:bold;">Amount</label>
+                                                <div style="font-weight:bold; font-size:16px; color:#205081;" id="headerTotalAmount">0.00</div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label style="font-size:11px; font-weight:bold;">Attender Name @(Model.PosAttenderCheck == "Yes" ? "*" : "")</label>
+                                                <select id="selAttender" class="form-control input-sm" asp-items="Model.Employees" style="@(Model.PosAttenderCheck == "Yes" ? "border: 1px solid #d9534f;" : "")">
+                                                    <option value="">-- Select --</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label style="font-size:11px; font-weight:bold;">Sales Type</label>
+                                                <select id="selSalesType" class="form-control input-sm" asp-items="Model.SalesTypes"></select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label style="font-size:11px; font-weight:bold;">Payment Mode</label>
+                                                <select id="selPayMode" class="form-control input-sm" asp-items="Model.PaymentModes"></select>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Row 3: Settlement Button -->
+                                        <div class="row" style="margin-top:10px;">
+                                            <div class="col-md-12 text-right">
+                                                <button class="btn btn-primary btn-sm btn-block" style="background:#205081;" onclick="handleSettlement()">Settlement</button>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Split Payment Checkbox -->
+                                        <div class="row mt-2">
+                                            <div class="col-md-12">
+                                                <div class="form-check">
+                                                    <input type="checkbox" class="form-check-input" id="chkSplitPayment" onchange="toggleSplitPayment()">
+                                                    <label class="form-check-label" for="chkSplitPayment" style="font-size:11px; font-weight:bold; margin-left:5px;">Split Payment (Multi-Mode)</label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Split Payment Section -->
+                                        <div id="divSplitPayment" style="display:none; background-color: #f8f9fa; padding: 5px; border: 1px solid #ddd; margin-bottom: 5px; margin-top:5px;">
+                                            <div class="row">
+                                                <div class="col-md-5">
+                                                    <label style="font-size:10px;">Mode</label>
+                                                    <select id="selSplitMode" class="form-control input-sm" asp-items="Model.PaymentModes"></select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label style="font-size:10px;">Amount</label>
+                                                    <input type="number" id="txtSplitAmount" class="form-control input-sm" placeholder="0.00" />
+                                                </div>
+                                                <div class="col-md-3" style="padding-top: 20px;">
+                                                    <button type="button" class="btn btn-xs btn-success" onclick="addSplitPayment()">Add</button>
+                                                </div>
+                                            </div>
+                                            <div class="table-responsive mt-1">
+                                                <table class="table table-bordered table-sm mb-0" id="tblSplitPayments" style="font-size:11px;">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Mode</th>
+                                                            <th>Amount</th>
+                                                            <th>X</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody></tbody>
+                                                    <tfoot>
+                                                        <tr>
+                                                            <td>Total</td>
+                                                            <td><strong id="lblSplitTotal">0.00</strong></td>
+                                                            <td></td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>Bal</td>
+                                                            <td><strong id="lblSplitBalance" class="text-danger">0.00</strong></td>
+                                                            <td></td>
+                                                        </tr>
+                                                    </tfoot>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- GROUP 2: Order Items Table -->
+                                     <div style="border:1px solid #205081; flex-grow:1; overflow-y:auto; background:#ffffff; position:relative; padding:0;">
+                                        <table style="width:100%; border-collapse:collapse; text-align:center; table-layout: fixed;">
+                                            <thead style="background:#205081; color:white; position:sticky; top:0; z-index:5;">
+                                                <tr style="height:30px;">
+                                                    <th style="width:30px; border:1px solid #ccc; font-size:11px; padding:2px;">S.No</th>
+                                                    <th style="border:1px solid #ccc; font-size:11px; padding:2px;">Item</th>
+                                                    <th style="width:50px; border:1px solid #ccc; font-size:11px; padding:2px;">Stock</th>
+                                                    <th style="width:50px; border:1px solid #ccc; font-size:11px; padding:2px;">Qty</th>
+                                                    <th style="width:60px; border:1px solid #ccc; font-size:11px; padding:2px;">Rate</th>
+                                                    <th style="width:70px; border:1px solid #ccc; font-size:11px; padding:2px;">Amount</th>
+                                                    <th style="width:30px; border:1px solid #ccc; font-size:11px; padding:2px;"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="kotRunningOrderBody" style="vertical-align: top;">
+                                                <!-- Populated by JS -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- GROUP 3: Footer Totals -->
+                                    <div style="border:1px solid #ccc; padding:5px; background:#ffffff;">
+                                        <div class="row">
+                                            <!-- Left Side: Tax Breakdown -->
+                                            <div class="col-md-6">
+                                                <div style="font-size:11px; margin-bottom:5px;"><strong>Total Qty:</strong> <span id="footerTotalQty">0</span></div>
+                                                <div class="row" style="font-size:11px; margin-bottom:5px;">
+                                                    <div class="col-md-6"><strong>CGST: </strong> <span id="valCGST">0.00</span></div>
+                                                    <div class="col-md-6"><strong>SGST: </strong> <span id="valSGST">0.00</span></div>
+                                                </div>
+                                                <div style="font-size:11px;"><strong>CESS: </strong> <span id="valCESS">0.00</span></div>
+                                            </div>
+                                            
+                                            <!-- Right Side: Totals -->
+                                            <div class="col-md-6" style="text-align:right;">
+                                                <div style="font-size:11px; margin-bottom:3px;">Item Total: <span id="valItemTotal">0.00</span></div>
+                                                <div style="font-size:11px; margin-bottom:3px; display:flex; justify-content:flex-end; align-items:center gap:5px;">
+                                                    Tax: <input type="text" style="width:60px; text-align:right; font-size:11px; height:20px; border:1px solid #ccc;" value="0" readonly />
+                                                </div>
+                                                <div style="font-size:11px; margin-bottom:3px;">Sub Total: <span id="valSubTotal">0.00</span></div>
+                                                <div style="font-size:13px; font-weight:bold; color:#205081;">TOTAL: <span id="valGrandTotal">0.00</span></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Bottom Row: Discount -->
+                                        <div class="row" style="margin-top:5px; border-top:1px solid #eee; padding-top:5px; align-items:center;">
+                                            <div class="col-md-12" style="display:flex; gap:5px; align-items:center; font-size:11px;">
+                                                <div style="display:flex; align-items:center;">
+                                                    <strong>Disc. Check</strong> <input type="checkbox" style="margin-left:5px;">
+                                                </div>
+                                                <input type="text" placeholder="Enter OTP" style="width:100px; height:22px; font-size:10px; border:1px solid #ccc;">
+                                                <select style="height:22px; font-size:10px; border:1px solid #ccc;">
+                                                    <option>Select Disc-Att</option>
+                                                </select>
+                                                <strong>Disc %</strong> <input type="text" value="0" style="width:40px; height:22px; font-size:10px; border:1px solid #ccc;">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var allItems = @Html.Raw(Model.ItemsJson);
+        var cart = [];
+        var runningOrder = []; // "Total Items" repository
+        var currentKotNo = 1; // Simulated KOT Number Counter
+        var tableId = '@Model.TableId'; // Current table ID
+        var tableName = '@Model.TableName'; // Current table name
+
+        // Load KOT items from Redis on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if server-side Model has ID (from URL param or otherwise)
+            // If 0 or empty, try to get from localStorage
+            if (tableId === '0' || tableId === '') {
+                var storedTableId = localStorage.getItem('selectedTableId');
+                var storedTableName = localStorage.getItem('selectedTableName');
+                
+                if (storedTableId && storedTableName) {
+                    tableId = storedTableId;
+                    tableName = storedTableName; // Update global tableName variable
+                    
+                    // Update UI with table name
+                    var headerTitle = document.querySelector('.portlet-title .caption');
+                    if(headerTitle) {
+                         // Simplify header update - finding the text node or replacing innerHTML carefully
+                         // Currently: <i class="fa fa-cutlery"></i> KOT BILLING - @Model.TableName (KOT.NO: <span id="headerKotNo">1</span>)
+                         // We reconstruct it
+                         headerTitle.innerHTML = `<i class="fa fa-cutlery"></i> KOT BILLING - ${storedTableName} (KOT.NO: <span id="headerKotNo">1</span>)`;
+                    }
+                    
+                    // Also update the read-only input for 'Bill/Kot No' which used table Id
+                    var billNoInput = document.querySelector('input[value="@Model.TableId"]'); 
+                    // Note: The original code used @Model.TableId as value. We need to find it differently or update it by selector if specific ID missing
+                    // Best effort:
+                    if(document.querySelectorAll('.form-control[readonly]').length > 0) {
+                         // The first readonly input in billing section is Bill/Kot No
+                         // But safer to just look for inputs in that area
+                    }
+                    
+                } else {
+                    // No table info found, redirect back
+                    alert("No Table Selected! Redirecting to Sales.");
+                    window.location.href = '/KOT_Sales';
+                    return;
+                }
+            }
+            
+            // Now load data
+            loadKOTFromRedis();
+            
+            filterItems('all');
+            
+            // Handle Deep Linking (e.g. #total)
+            var hash = window.location.hash;
+            if (hash) {
+                $('.nav-tabs a[href="' + hash + '"]').tab('show');
+            }
+        });
+
+        // Load KOT items from Redis
+        async function loadKOTFromRedis() {
+            try {
+                const response = await fetch(`/Api/KOTApi?handler=LoadKOT&tableId=${tableId}`);
+                const data = await response.json();
+                
+                if (data.success && data.items && data.items.length > 0) {
+                    runningOrder = data.items;
+                    
+                    // Update currentKotNo to be max + 1
+                    const maxKotNo = Math.max(...data.items.map(item => item.kotNo || 0));
+                    currentKotNo = maxKotNo + 1;
+                    document.getElementById('headerKotNo').innerText = currentKotNo;
+                    
+                    renderRunningOrder();
+                    
+                    // Auto-switch to Total Items tab if there are existing orders
+                    switchToTab('total');
+                    
+                    console.log(`Loaded ${data.items.length} items from Redis`);
+                }
+            } catch (error) {
+                console.error('Error loading KOT from Redis:', error);
+            }
+        }
+
+        // Save KOT items to Redis
+        async function saveKOTToRedis(items) {
+            try {
+                console.log('Saving to Redis - Table ID:', tableId, 'Items:', items);
+                
+                const response = await fetch('/Api/KOTApi?handler=SaveKOT', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        tableId: tableId,
+                        items: items
+                    })
+                });
+                
+                console.log('Save response status:', response.status);
+                const data = await response.json();
+                console.log('Save response data:', data);
+                
+                if (data.success) {
+                    console.log(`Saved ${items.length} items to Redis`);
+                } else {
+                    console.error('Failed to save to Redis:', data.message);
+                }
+            } catch (error) {
+                console.error('Error saving KOT to Redis:', error);
+            }
+        }
+
+        // Clear KOT items from Redis (after settlement)
+        async function clearKOTFromRedis() {
+            try {
+                const response = await fetch('/Api/KOTApi?handler=ClearKOT', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        tableId: tableId
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    console.log('Cleared KOT from Redis');
+                }
+            } catch (error) {
+                console.error('Error clearing KOT from Redis:', error);
+            }
+        }
+
+        // Tab Switching Function for separate containers
+        function switchToTab(tabName) {
+            // Hide all containers
+            document.getElementById('summaryContainer').style.display = 'none';
+            document.getElementById('totalContainer').style.display = 'none';
+            
+            // Remove active class from all tabs
+            document.getElementById('summary-tab').classList.remove('active');
+            document.getElementById('total-tab').classList.remove('active');
+            document.getElementById('summary-tab').parentElement.classList.remove('active');
+            document.getElementById('total-tab').parentElement.classList.remove('active');
+            
+            // Show selected container and activate tab
+            if (tabName === 'summary') {
+                document.getElementById('summaryContainer').style.display = 'block';
+                document.getElementById('summary-tab').classList.add('active');
+                document.getElementById('summary-tab').parentElement.classList.add('active');
+            } else if (tabName === 'total') {
+                document.getElementById('totalContainer').style.display = 'block';
+                document.getElementById('total-tab').classList.add('active');
+                document.getElementById('total-tab').parentElement.classList.add('active');
+            }
+        }
+
+
+        function filterItems(categoryId) {
+            var container = document.getElementById('itemsContainer');
+            container.innerHTML = '';
+            
+            var filtered = allItems;
+            if (categoryId !== 'all') {
+                filtered = allItems.filter(i => i.CategoryId === categoryId);
+            }
+
+            filtered.forEach(item => {
+                var div = document.createElement('div');
+                div.className = 'col-6 col-md-4 col-sm-6';
+                div.innerHTML = `
+                    <div class="item-card" onclick="addToCart(${item.ItemId})">
+                        <div class="item-name" title="${item.ItemName}">${item.ItemName}</div>
+                        <div class="item-price">₹${item.Price.toFixed(2)}</div>
+                        <div style="font-size:10px; color:${item.Stock > 0 ? 'green' : 'red'}; font-weight:bold;">Stock: ${item.Stock}</div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function addToCart(itemId) {
+            var item = allItems.find(i => i.ItemId === itemId);
+            if (!item) return;
+
+            var existing = cart.find(c => c.ItemId === itemId);
+            if (existing) {
+                existing.Qty++;
+            } else {
+                cart.push({
+                    ItemId: item.ItemId,
+                    ItemName: item.ItemName,
+                    Price: item.Price,
+                    CategoryId: item.CategoryId,
+                    Qty: 1
+                });
+            }
+            renderCart();
+            
+            // Automatically switch to Order Summary tab
+            if (typeof switchToTab === 'function') {
+                switchToTab('summary');
+            } else {
+                var summaryTab = document.getElementById('summary-tab');
+                if (summaryTab) summaryTab.click();
+            }
+        }
+
+        function updateQty(itemId, newQty) {
+            var item = cart.find(c => c.ItemId === itemId);
+            if(!item) return;
+            item.Qty = parseFloat(newQty) || 0;
+            if(item.Qty <= 0) {
+                // optional: remove logic
+            }
+            renderCart();
+        }
+
+        function removeFromCart(itemId) {
+            cart = cart.filter(c => c.ItemId !== itemId);
+            renderCart();
+        }
+
+        function updateInstruction(itemId, instruction) {
+            var item = cart.find(c => c.ItemId === itemId);
+            if(!item) return;
+            item.Instruction = instruction;
+        }
+
+        function renderCart() {
+            var tbody = document.getElementById('cartTableBody');
+            tbody.innerHTML = '';
+            
+            var totalAmt = 0;
+
+            cart.forEach((item, index) => {
+                var amount = item.Qty * item.Price;
+                totalAmt += amount;
+
+                var tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.ItemName} <br><input type="text" class="form-control" style="font-size:10px; height:20px;" placeholder="Instr." value="${item.Instruction || ''}" onchange="updateInstruction(${item.ItemId}, this.value)"></td>
+                    <td><input type="number" class="qty-input" value="${item.Qty}" onchange="updateQty(${item.ItemId}, this.value)"></td>
+                    <td>${item.Price.toFixed(2)}</td>
+                    <td>${amount.toFixed(2)}</td>
+                    <td><a href="javascript:void(0)" class="text-danger" onclick="removeFromCart(${item.ItemId})"><i class="fa fa-trash"></i></a></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('summaryCount').innerText = cart.length;
+            document.getElementById('cartTotal').innerText = totalAmt.toFixed(2);
+        }
+
+
+        async function printKOT() {
+            if (cart.length === 0) {
+                alert("Order Summary is empty!");
+                return;
+            }
+
+            // Assign simulated KOT No
+            var thisKotNo = currentKotNo;
+            currentKotNo++;
+            
+            // Update Header KOT No
+            document.getElementById('headerKotNo').innerText = currentKotNo;
+
+            // Prepare items to save
+            var itemsForPrint = [];
+            
+            // Move items from Cart to Running Order
+            cart.forEach(cItem => {
+                var kotItem = { 
+                    itemId: cItem.ItemId,
+                    itemName: cItem.ItemName,
+                    qty: cItem.Qty,
+                    price: cItem.Price,
+                    amount: cItem.Qty * cItem.Price,
+                    categoryId: cItem.CategoryId,
+                    kotNo: thisKotNo,
+                    cookingInstruction: cItem.Instruction || '',
+                    isCancelled: false  // New items are not cancelled
+                };
+                runningOrder.push(kotItem);
+                
+                // Add to print list
+                itemsForPrint.push({
+                    itemName: cItem.ItemName,
+                    qty: cItem.Qty,
+                    instruction: cItem.Instruction || '',
+                    isCancelled: false
+                });
+            });
+
+            // Clear Cart
+            cart = [];
+            renderCart();
+            renderRunningOrder();
+
+            // Save ENTIRE runningOrder to Redis (including old items and cancelled items)
+            await saveKOTToRedis(runningOrder);
+
+            // Store items for Print Page (only new items for this KOT)
+            localStorage.setItem('kotPrintItems', JSON.stringify(itemsForPrint));
+
+            // Open Print Page in new window
+            var tableNameEncoded = encodeURIComponent(tableName);
+            var attenderSelect = document.getElementById('selAttender');
+            var attenderName = "";
+            if (attenderSelect && attenderSelect.selectedIndex >= 0) {
+                attenderName = attenderSelect.options[attenderSelect.selectedIndex].text;
+                if (attenderName.includes("-- Select")) {
+                    attenderName = "";
+                }
+            }
+            var attenderEncoded = encodeURIComponent(attenderName);
+            var printUrl = `/PrintKOT?TableId=${tableId}&TableName=${tableNameEncoded}&KOTNo=${thisKotNo}&Attender=${attenderEncoded}`;
+            window.open(printUrl, '_blank', 'width=800,height=600');
+
+            // Notify
+            // alert("KOT " + thisKotNo + " Printed and Saved!");
+            
+            // Redirect back to KOT Sales page after a short delay
+            setTimeout(function() {
+                window.location.href = '/KOT_Sales';
+            }, 500);
+        }
+
+        function renderRunningOrder() {
+            var tbody = document.getElementById('kotRunningOrderBody');
+            tbody.innerHTML = '';
+            
+            // Initialize totals
+            var totalQty = 0;
+            var totalAmount = 0;
+            
+            // Early return if empty
+            if (!runningOrder || runningOrder.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No confirmed orders yet.</td></tr>';
+                document.getElementById('footerTotalQty').innerText = "0";
+                document.getElementById('headerTotalAmount').innerText = "0.00";
+                document.getElementById('valItemTotal').innerText = "0.00";
+                document.getElementById('valSubTotal').innerText = "0.00";
+                document.getElementById('valGrandTotal').innerText = "0.00";
+                document.getElementById('valCGST').innerText = "0.00";
+                document.getElementById('valSGST').innerText = "0.00";
+                return;
+            }
+
+            // Group items by KOT number
+            var kotGroups = {};
+            runningOrder.forEach(item => {
+                const kotNo = item.kotNo || item.KotNo || 0;
+                if (!kotGroups[kotNo]) {
+                    kotGroups[kotNo] = [];
+                }
+                kotGroups[kotNo].push(item);
+            });
+
+            // Sort KOT numbers
+            var kotNumbers = Object.keys(kotGroups).sort((a, b) => parseInt(a) - parseInt(b));
+            
+            var globalIndex = 0;
+            
+            // Render each KOT section
+            kotNumbers.forEach(kotNo => {
+                var items = kotGroups[kotNo];
+                
+                // Add KOT Section Header
+                var headerRow = document.createElement('tr');
+                headerRow.style.backgroundColor = '#f0f0f0';
+                headerRow.style.borderTop = '2px solid #205081';
+                headerRow.innerHTML = `
+                    <td colspan="7" style="padding:8px; font-weight:bold; font-size:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="color:#205081;">
+                                <i class="fa fa-file-text-o"></i> KOT ${kotNo}
+                            </span>
+                            <div style="display:flex; gap:5px;">
+                                <button type="button" class="btn btn-xs btn-info kot-reprint-btn" data-kot-no="${kotNo}" onclick="reprintKOT(${kotNo})" title="Reprint this KOT">
+                                    <i class="fa fa-print"></i> Reprint
+                                </button>
+                                <button type="button" class="btn btn-xs btn-warning kot-edit-btn" data-kot-no="${kotNo}" onclick="editKOT(${kotNo})" title="Edit items in this KOT">
+                                    <i class="fa fa-edit"></i> Edit
+                                </button>
+                                <button type="button" class="btn btn-xs btn-danger kot-cancel-btn" data-kot-no="${kotNo}" onclick="cancelKOT(${kotNo})" title="Cancel this KOT">
+                                    <i class="fa fa-times"></i> Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(headerRow);
+                
+                // Render items in this KOT section
+                items.forEach((item) => {
+                    // Handle both camelCase (from Redis) and PascalCase (from local)
+                    const itemId = item.itemId || item.ItemId;
+                    const itemName = item.itemName || item.ItemName;
+                    const qty = item.qty || item.Qty || 0;
+                    const price = item.price || item.Price || 0;
+                    const amount = item.amount || item.Amount || (qty * price);
+                    const instruction = item.cookingInstruction || item.CookingInstruction || '';
+                    const isCancelled = item.isCancelled || item.IsCancelled || false;
+                    
+                    // Only add to totals if not cancelled
+                    if (!isCancelled) {
+                        totalQty += parseFloat(qty);
+                        totalAmount += parseFloat(amount);
+                    }
+
+                    var tr = document.createElement('tr');
+                    tr.setAttribute('data-kot-no', kotNo);
+                    tr.setAttribute('data-global-index', globalIndex);
+                    
+                    // Apply cancelled styling
+                    var rowStyle = isCancelled ? 'opacity:0.6; background-color:#ffe6e6;' : '';
+                    var textStyle = isCancelled ? 'text-decoration:line-through; color:#d9534f;' : '';
+                    var cancelledBadge = isCancelled ? '<span class="badge badge-danger" style="font-size:9px; margin-left:5px;">CANCELLED</span>' : '';
+                    
+                    tr.innerHTML = `
+                        <td style="font-size:11px; vertical-align:middle; width:30px; padding-left:15px; ${rowStyle}">${globalIndex + 1}</td>
+                        <td style="font-size:11px; text-align:left; padding:2px; ${rowStyle}">
+                            <span style="${textStyle}">${itemName}${cancelledBadge}</span>
+                            <textarea class="form-control kot-instruction" data-global-index="${globalIndex}" style="font-size:10px; height:25px; resize:none; margin-top:2px;" placeholder="Add Cooking Instruction" ${isCancelled ? 'readonly' : ''}>${instruction}</textarea>
+                        </td>
+                        <td style="font-size:11px; vertical-align:middle; width:50px; ${rowStyle} ${textStyle}">${item.stock || '0'}</td>
+                        <td style="font-size:11px; vertical-align:middle; width:50px; ${rowStyle}">
+                            <input type="number" class="kot-qty" data-global-index="${globalIndex}" value="${qty}" style="width:100%; height:20px; font-size:10px; text-align:center; border:1px solid #ddd; ${textStyle}" readonly />
+                        </td>
+                        <td style="font-size:11px; vertical-align:middle; width:60px; ${rowStyle} ${textStyle}">${parseFloat(price).toFixed(2)}</td>
+                        <td style="font-size:11px; vertical-align:middle; width:70px; ${rowStyle}"><input type="text" value="${parseFloat(amount).toFixed(2)}" style="width:100%; height:20px; text-align:right; font-size:10px; border:1px solid #ddd; ${textStyle}" readonly /></td>
+                        <td style="font-size:11px; vertical-align:middle; width:30px; ${rowStyle}">
+                             ${isCancelled ? '<i class="fa fa-ban text-danger"></i>' : '<input type="checkbox" class="settle-check" data-index="' + globalIndex + '" onchange="updateSplitCalculations()" />'}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                    globalIndex++;
+                });
+            });
+
+            // Update Totals
+            document.getElementById('footerTotalQty').innerText = totalQty.toFixed(3);
+            document.getElementById('headerTotalAmount').innerText = totalAmount.toFixed(2);
+            document.getElementById('valItemTotal').innerText = totalAmount.toFixed(2);
+            document.getElementById('valSubTotal').innerText = totalAmount.toFixed(2);
+            document.getElementById('valGrandTotal').innerText = totalAmount.toFixed(2);
+            
+            // Mock Taxes
+            var cgst = totalAmount * 0.025; // Example 2.5%
+            var sgst = totalAmount * 0.025;
+            document.getElementById('valCGST').innerText = cgst.toFixed(2);
+            document.getElementById('valSGST').innerText = sgst.toFixed(2);
+            
+            // Sync Split Payment if active
+            if (document.getElementById('chkSplitPayment') && document.getElementById('chkSplitPayment').checked) {
+                updateSplitCalculations();
+            }
+        }
+
+        // Cancel a specific KOT
+        async function cancelKOT(kotNo) {
+            if (!confirm(`Are you sure you want to cancel KOT ${kotNo}? This will remove all items from this KOT.`)) {
+                return;
+            }
+            
+            // Remove items with this KOT number
+            runningOrder = runningOrder.filter(item => {
+                const itemKotNo = item.kotNo || item.KotNo || 0;
+                return itemKotNo !== kotNo;
+            });
+            
+            // Update Redis
+            await saveKOTToRedis(runningOrder);
+            
+            // Re-render
+            renderRunningOrder();
+            
+            alert(`KOT ${kotNo} has been cancelled.`);
+        }
+
+        // Edit a specific KOT
+        async function editKOT(kotNo) {
+            // Find all rows for this KOT
+            var rows = document.querySelectorAll(`tr[data-kot-no="${kotNo}"]`);
+            
+            if (rows.length === 0) {
+                alert('No items found for this KOT.');
+                return;
+            }
+            
+            // Find the buttons for this KOT
+            var editButton = document.querySelector(`.kot-edit-btn[data-kot-no="${kotNo}"]`);
+            var reprintButton = document.querySelector(`.kot-reprint-btn[data-kot-no="${kotNo}"]`);
+            var cancelButton = document.querySelector(`.kot-cancel-btn[data-kot-no="${kotNo}"]`);
+            
+            // Check if already in edit mode
+            var firstQtyInput = rows[0].querySelector('.kot-qty');
+            var isEditMode = !firstQtyInput.hasAttribute('readonly');
+            
+            if (isEditMode) {
+                // Save changes
+                rows.forEach(row => {
+                    var globalIndex = parseInt(row.getAttribute('data-global-index'));
+                    var qtyInput = row.querySelector('.kot-qty');
+                    var instructionInput = row.querySelector('.kot-instruction');
+                    var deleteBtn = row.querySelector('.kot-delete-btn');
+                    
+                    // Check if marked for deletion
+                    if (deleteBtn && deleteBtn.getAttribute('data-marked-delete') === 'true') {
+                        // Mark as cancelled instead of removing
+                        if (runningOrder[globalIndex]) {
+                            runningOrder[globalIndex].isCancelled = true;
+                            runningOrder[globalIndex].cancelledAt = new Date().toISOString();
+                        }
+                    } else if (runningOrder[globalIndex]) {
+                        var newQty = parseFloat(qtyInput.value) || 0;
+                        var newInstruction = instructionInput.value || '';
+                        
+                        // Update runningOrder
+                        if (runningOrder[globalIndex].qty !== undefined) {
+                            runningOrder[globalIndex].qty = newQty;
+                        } else {
+                            runningOrder[globalIndex].Qty = newQty;
+                        }
+                        
+                        if (runningOrder[globalIndex].cookingInstruction !== undefined) {
+                            runningOrder[globalIndex].cookingInstruction = newInstruction;
+                        } else {
+                            runningOrder[globalIndex].CookingInstruction = newInstruction;
+                        }
+                        
+                        // Recalculate amount
+                        var price = runningOrder[globalIndex].price || runningOrder[globalIndex].Price || 0;
+                        var amount = newQty * price;
+                        if (runningOrder[globalIndex].amount !== undefined) {
+                            runningOrder[globalIndex].amount = amount;
+                        } else {
+                            runningOrder[globalIndex].Amount = amount;
+                        }
+                    }
+                });
+                
+                // Save to Redis
+                await saveKOTToRedis(runningOrder);
+                
+                // Restore buttons to normal mode
+                if (editButton) {
+                    editButton.innerHTML = '<i class="fa fa-edit"></i> Edit';
+                }
+                if (reprintButton) {
+                    reprintButton.style.display = '';
+                }
+                if (cancelButton) {
+                    cancelButton.innerHTML = '<i class="fa fa-times"></i> Cancel';
+                    cancelButton.setAttribute('onclick', `cancelKOT(${kotNo})`);
+                    cancelButton.setAttribute('title', 'Cancel this KOT');
+                }
+                
+                // Re-render to update amounts and show cancelled items
+                renderRunningOrder();
+                
+                var cancelledCount = runningOrder.filter(item => item.isCancelled || item.IsCancelled).length;
+                alert(`Changes to KOT ${kotNo} have been saved.${cancelledCount > 0 ? ` ${cancelledCount} item(s) marked as cancelled.` : ''}`);
+            } else {
+                // Enable edit mode
+                rows.forEach(row => {
+                    var qtyInput = row.querySelector('.kot-qty');
+                    var instructionInput = row.querySelector('.kot-instruction');
+                    var checkboxCell = row.querySelector('td:last-child');
+                    
+                    qtyInput.removeAttribute('readonly');
+                    instructionInput.removeAttribute('readonly');
+                    qtyInput.style.backgroundColor = '#ffffcc';
+                    instructionInput.style.backgroundColor = '#ffffcc';
+                    
+                    // Add delete button
+                    checkboxCell.innerHTML = `
+                        <button type="button" class="btn btn-xs btn-danger kot-delete-btn" onclick="toggleDeleteItem(this)" title="Mark for cancellation">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    `;
+                });
+                
+                // Change buttons for edit mode
+                if (editButton) {
+                    editButton.innerHTML = '<i class="fa fa-save"></i> Save';
+                }
+                if (reprintButton) {
+                    reprintButton.style.display = 'none';  // Hide reprint in edit mode
+                }
+                if (cancelButton) {
+                    cancelButton.innerHTML = '<i class="fa fa-undo"></i> Undo';
+                    cancelButton.setAttribute('onclick', `undoEditKOT(${kotNo})`);
+                    cancelButton.setAttribute('title', 'Cancel editing and revert changes');
+                }
+                
+                alert(`Edit mode enabled for KOT ${kotNo}. Click Save to apply changes or Undo to cancel.`);
+            }
+        }
+
+        // Undo edit mode without saving
+        function undoEditKOT(kotNo) {
+            if (!confirm('Are you sure you want to cancel editing? All unsaved changes will be lost.')) {
+                return;
+            }
+            
+            // Simply re-render to restore original state
+            renderRunningOrder();
+            
+            alert(`Edit cancelled for KOT ${kotNo}. Changes were not saved.`);
+        }
+
+        // Toggle item deletion mark
+        function toggleDeleteItem(btn) {
+            var row = btn.closest('tr');
+            var isMarked = btn.getAttribute('data-marked-delete') === 'true';
+            
+            if (isMarked) {
+                // Unmark
+                btn.setAttribute('data-marked-delete', 'false');
+                btn.classList.remove('btn-danger');
+                btn.classList.add('btn-warning');
+                btn.innerHTML = '<i class="fa fa-trash"></i>';
+                row.style.opacity = '1';
+                row.style.textDecoration = 'none';
+            } else {
+                // Mark for deletion
+                btn.setAttribute('data-marked-delete', 'true');
+                btn.classList.remove('btn-warning');
+                btn.classList.add('btn-danger');
+                btn.innerHTML = '<i class="fa fa-undo"></i>';
+                row.style.opacity = '0.5';
+                row.style.textDecoration = 'line-through';
+            }
+        }
+
+        // Reprint a specific KOT
+        function reprintKOT(kotNo) {
+            // Get items for this KOT
+            var kotItems = runningOrder.filter(item => {
+                const itemKotNo = item.kotNo || item.KotNo || 0;
+                return itemKotNo === kotNo;
+            });
+            
+            if (kotItems.length === 0) {
+                alert('No items found for this KOT.');
+                return;
+            }
+            
+            // Prepare items for print (including cancelled items)
+            var itemsForPrint = kotItems.map(item => ({
+                itemName: item.itemName || item.ItemName,
+                qty: item.qty || item.Qty || 0,
+                instruction: item.cookingInstruction || item.CookingInstruction || '',
+                isCancelled: item.isCancelled || item.IsCancelled || false
+            }));
+            
+            // Store items for Print Page
+            localStorage.setItem('kotPrintItems', JSON.stringify(itemsForPrint));
+            
+            // Open Print Page in new window
+            var tableNameEncoded = encodeURIComponent(tableName);
+            var attenderSelect = document.getElementById('selAttender');
+            var attenderName = "";
+            if (attenderSelect && attenderSelect.selectedIndex >= 0) {
+                attenderName = attenderSelect.options[attenderSelect.selectedIndex].text;
+                if (attenderName.includes("-- Select")) {
+                    attenderName = "";
+                }
+            }
+            var attenderEncoded = encodeURIComponent(attenderName);
+            var printUrl = `/PrintKOT?TableId=${tableId}&TableName=${tableNameEncoded}&KOTNo=${kotNo}&Attender=${attenderEncoded}`;
+            window.open(printUrl, '_blank', 'width=800,height=600');
+            
+            alert(`Reprinting KOT ${kotNo}...`);
+        }
+
+        // Settlement function
+        async function handleSettlement() {
+            var posAttenderCheck = $("#setting_PosAttenderCheck").val();
+            var attId1 = parseInt($("#selAttender").val()) || 0;
+            var attId2 = parseInt($("#attenderSelect").val()) || 0;
+            var selectedAttenderId = attId1 || attId2;
+
+            if (posAttenderCheck === "Yes" && selectedAttenderId === 0) {
+                alert("Attender Selection is required.");
+                return;
+            }
+
+            if (runningOrder.length === 0) {
+                alert('No items to settle!');
+                return;
+            }
+            
+            // 1. Identify Items to Settle
+            var checkBoxes = document.querySelectorAll('.settle-check:checked');
+            var isPartial = checkBoxes.length > 0 && checkBoxes.length < runningOrder.length;
+            
+            var itemsToSettle = [];
+            var itemsRemaining = [];
+
+            if (checkBoxes.length > 0) {
+                // Partial or Full Selection via checks
+                runningOrder.forEach((item, index) => {
+                     // Skip cancelled items
+                     var isCancelled = item.isCancelled || false;
+                     if (isCancelled) {
+                         itemsRemaining.push(item);
+                         return;
+                     }
+                     
+                     // Check if this index was checked
+                     var checkbox = document.querySelector(`.settle-check[data-index="${index}"]`);
+                     if (checkbox && checkbox.checked) {
+                         itemsToSettle.push(item);
+                     } else {
+                         itemsRemaining.push(item);
+                     }
+                });
+            } else {
+                // No checks -> Settle All (but exclude cancelled items)
+                runningOrder.forEach(item => {
+                    var isCancelled = item.isCancelled || item.IsCancelled || false;
+                    if (isCancelled) {
+                        itemsRemaining.push(item);
+                    } else {
+                        itemsToSettle.push(item);
+                    }
+                });
+            }
+            
+            if (itemsToSettle.length === 0) {
+                alert("Please select items to settle.");
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to settle ${itemsToSettle.length} items? ${isPartial ? '(Partial Settlement)' : ''}`)) {
+                return;
+            }
+
+            var btn = document.querySelector('button[onclick="handleSettlement()"]');
+            btn.disabled = true;
+            btn.innerText = "Processing...";
+
+            var isSplit = document.getElementById('chkSplitPayment').checked;
+            var splitData = [];
+            var paymentModeId = parseInt(document.getElementById('selPayMode').value) || null;
+
+            if (isSplit) {
+                var totalSplit = splitPayments.reduce((sum, item) => sum + item.amount, 0);
+                var totalBill = itemsToSettle.reduce((sum, i) => sum + (parseFloat(i.amount || i.Amount)), 0);
+
+                // Floating point tolerance
+                if (Math.abs(totalSplit - totalBill) > 0.01) {
+                    alert(`Split amount (${totalSplit.toFixed(2)}) must match Bill Total (${totalBill.toFixed(2)})`);
+                    btn.disabled = false;
+                    btn.innerText = "Settlement";
+                    return;
+                }
+                
+                if (splitPayments.length === 0) {
+                    alert("Please add at least one payment method.");
+                    btn.disabled = false;
+                    btn.innerText = "Settlement";
+                    return;
+                }
+
+                splitData = splitPayments.map(s => ({
+                    PaymentModeId: s.paymentModeId,
+                    Amount: s.amount
+                }));
+                
+                // Use the first split mode as the primary mode for the main sales table (or a default like 'Multi')
+                paymentModeId = splitData[0].PaymentModeId; 
+            }
+
+            var settlementData = {
+                CustomerName: document.getElementById('txtCustomerName').value || "",
+                MobileNo: document.getElementById('txtMobileNo').value || "",
+                AttenderName: document.getElementById('selAttender').options[document.getElementById('selAttender').selectedIndex].text,
+                AttenderId: parseInt(document.getElementById('selAttender').value) || null,
+                SalesTypeId: parseInt(document.getElementById('selSalesType').value) || null,
+                PaymentModeId: paymentModeId,
+                Discount: 0,
+                TableName: tableName, // Added TableName
+                Items: itemsToSettle.map(i => ({
+                    ItemId: parseInt(i.itemId ?? i.ItemId ?? 0),
+                    ItemName: i.itemName ?? i.ItemName ?? "",
+                    Qty: parseFloat(i.qty ?? i.Qty ?? 0),
+                    Price: parseFloat(i.price ?? i.Price ?? 0),
+                    Amount: parseFloat(i.amount ?? i.Amount ?? 0),
+                    CategoryId: parseInt(i.categoryId ?? i.CategoryId ?? 0) || null,
+                    KotNo: parseInt(i.kotNo ?? i.KotNo ?? 0) // Added KotNo
+                })),
+                SplitPayments: splitData
+            };
+
+            try {
+                const response = await fetch('/KOT_Billing?handler=Settlement', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: JSON.stringify(settlementData)
+                });
+
+                const data = await response.json();
+                
+                if(data.success) {
+                     alert(`Settlement successful! Bill No: ${data.billNo}`);
+
+                     // OPEN PRINT PREVIEW
+                     if(data.salesId) {
+                        window.open(`/PrintPreview?BillId=${data.salesId}`, '_blank', 'width=800,height=600');
+                     }
+                     
+                     // 1. Always Clear existing Redis Key
+                     await clearKOTFromRedis();
+
+                     // 2. If Partial, Save Remaining Items back to Redis (excluding cancelled items)
+                     if (itemsRemaining.length > 0) {
+                         // Filter out cancelled items from remaining items
+                         var itemsToKeep = itemsRemaining.filter(item => {
+                             var isCancelled = item.isCancelled || false;
+                             return !isCancelled;  // Keep only non-cancelled items
+                         });
+                         
+                         if (itemsToKeep.length > 0) {
+                             await saveKOTToRedis(itemsToKeep);
+                         }
+                     }
+
+                     runningOrder = [];
+                     cart = [];
+                     
+                     // Slight delay to allow popup to open before redirecting
+                     setTimeout(function() {
+                        window.location.href = '/KOT_Sales';
+                     }, 1000);
+                } else {
+                    alert('Settlement failed: ' + data.message);
+                    btn.disabled = false;
+                    btn.innerText = "Settlement";
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred during settlement.');
+                btn.disabled = false;
+                btn.innerText = "Settlement";
+            }
+        }
+
+
+        var splitPayments = [];
+
+        function toggleSplitPayment() {
+            var isSplit = document.getElementById('chkSplitPayment').checked;
+            document.getElementById('divSplitPayment').style.display = isSplit ? 'block' : 'none';
+            document.getElementById('selPayMode').disabled = isSplit;
+            if (isSplit) {
+                updateSplitCalculations();
+            } else {
+                splitPayments = [];
+                renderSplitTable();
+            }
+        }
+
+        function addSplitPayment() {
+            var modeSelect = document.getElementById('selSplitMode');
+            var amountInput = document.getElementById('txtSplitAmount');
+            var modeId = modeSelect.value;
+            var modeName = modeSelect.options[modeSelect.selectedIndex].text;
+            var amount = parseFloat(amountInput.value);
+
+            if (!amount || amount <= 0) {
+                alert("Please enter a valid amount.");
+                return;
+            }
+
+            // Check if mode already added
+            // Allow multiple entries of same mode? Maybe ok, but usually handled by user aggregating.
+            // Let's allow for now.
+
+            splitPayments.push({
+                paymentModeId: parseInt(modeId),
+                paymentModeName: modeName,
+                amount: amount
+            });
+
+            amountInput.value = '';
+            renderSplitTable();
+            updateSplitCalculations();
+        }
+
+        function removeSplitPayment(index) {
+            splitPayments.splice(index, 1);
+            renderSplitTable();
+            updateSplitCalculations();
+        }
+
+        function renderSplitTable() {
+            var tbody = document.querySelector('#tblSplitPayments tbody');
+            tbody.innerHTML = '';
+            splitPayments.forEach((item, index) => {
+                var row = `<tr>
+                    <td>${item.paymentModeName}</td>
+                    <td>${item.amount.toFixed(2)}</td>
+                    <td><button type="button" class="btn btn-xs btn-danger" onclick="removeSplitPayment(${index})">X</button></td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function updateSplitCalculations() {
+            var totalSplit = splitPayments.reduce((sum, item) => sum + item.amount, 0);
+            document.getElementById('lblSplitTotal').innerText = totalSplit.toFixed(2);
+            
+            var currentTotal = 0;
+            var checkBoxes = document.querySelectorAll('.settle-check:checked');
+            
+            if (checkBoxes.length > 0) {
+                // Sum only checked items
+                checkBoxes.forEach(cb => {
+                    var index = parseInt(cb.getAttribute('data-index'));
+                    var item = runningOrder[index];
+                    if (item) {
+                        var isCancelled = item.isCancelled || item.IsCancelled || false;
+                        if (!isCancelled) {
+                            var q = parseFloat(item.qty ?? item.Qty ?? 0);
+                            var p = parseFloat(item.price ?? item.Price ?? 0);
+                            var amt = parseFloat(item.amount ?? item.Amount ?? (q * p));
+                            currentTotal += amt;
+                        }
+                    }
+                });
+            } else {
+                // If no checks, assume Full Total (excluding cancelled)
+                currentTotal = runningOrder.reduce((sum, i) => {
+                    var isCancelled = i.isCancelled || i.IsCancelled || false;
+                    if (isCancelled) return sum;
+                    
+                    var q = parseFloat(i.qty ?? i.Qty ?? 0);
+                    var p = parseFloat(i.price ?? i.Price ?? 0);
+                    var amt = parseFloat(i.amount ?? i.Amount ?? (q * p));
+                    return sum + amt;
+                }, 0);
+            }
+            
+            var balance = currentTotal - totalSplit;
+            var lblBalance = document.getElementById('lblSplitBalance');
+            lblBalance.innerText = balance.toFixed(2);
+            
+            if (Math.abs(balance) < 0.01) lblBalance.className = "text-success";
+            else if (balance > 0) lblBalance.className = "text-danger";
+            else lblBalance.className = "text-primary"; // Overpaid
+        }
+
+
+
+        async function fetchCustomerName() {
+            var mobile = document.getElementById('txtMobileNo').value;
+            if(mobile.length < 10) return;
+
+            try {
+                const response = await fetch(`/KOT_Billing?handler=CustomerDetails&mobileNo=${mobile}`);
+                const data = await response.json();
+                if(data.success) {
+                    document.getElementById('txtCustomerName').value = data.customerName;
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // Sync attender dropdowns
+        document.addEventListener('DOMContentLoaded', function() {
+            var attSelect = document.getElementById('attenderSelect');
+            var selAtt = document.getElementById('selAttender');
+            if (attSelect && selAtt) {
+                attSelect.addEventListener('change', function() {
+                    selAtt.value = this.value;
+                });
+                selAtt.addEventListener('change', function() {
+                    attSelect.value = this.value;
+                });
+            }
+        });
+    </script>
+}
+

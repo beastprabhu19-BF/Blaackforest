@@ -1,0 +1,465 @@
+﻿@page
+@model BigBakeryERP.Pages.OverallReportModel
+@{
+    ViewData["Title"] = "Overall Report";
+}
+
+<style>
+    .portlet {
+        background-color: #fff;
+        border: 1px solid #e7ecf1;
+        margin-bottom: 20px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+        .portlet.box.red > .portlet-title {
+            background-color: #e7505a;
+            color: #fff;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+        }
+
+    .caption {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .portlet-body {
+        padding: 15px;
+    }
+
+    /* --- Form & Table --- */
+    .form-label {
+        font-weight: bold;
+        font-size: 1.3rem;
+        color: #333;
+        margin-bottom: 0.3rem;
+    }
+
+    .form-control-sm {
+        font-size: 1.3rem;
+        border-radius: 2px;
+    }
+
+    .table thead th {
+        background-color: #f8f9fa;
+        color: #333;
+        font-weight: 700;
+        font-size: 1.3rem;
+        border: 1px solid #dee2e6;
+        vertical-align: middle;
+        text-align: center;
+        padding: 10px;
+    }
+
+    .table tbody td {
+        font-size: 1.3rem;
+        vertical-align: middle;
+        border: 1px solid #e7ecf1;
+        padding: 8px;
+        text-align: right;
+    }
+
+        .table tbody td:first-child {
+            text-align: left;
+            font-weight: 600;
+        }
+
+    .text-end {
+        text-align: right !important;
+    }
+
+    /* --- Buttons --- */
+    .btn {
+        font-weight: 500;
+        font-size: 0.9rem;
+        border-radius: 2px;
+    }
+
+    .btn-primary {
+        background-color: #337ab7;
+        border-color: #2e6da4;
+        color: #fff;
+    }
+
+    .btn-success {
+        background-color: #5cb85c;
+        border-color: #4cae4c;
+        color: #fff;
+    }
+
+    .btn-default {
+        background-color: #fff;
+        border-color: #ccc;
+        color: #333;
+    }
+
+    /* --- Print --- */
+    @@media print {
+        .no-print {
+            display: none !important;
+        }
+
+        .portlet {
+            border: none;
+            box-shadow: none;
+        }
+    }
+</style>
+
+<div class="container" style="width: 1300px; max-width: 95vw; margin-top: 15px;">
+
+    <div class="portlet box red no-print">
+        <div class="portlet-title">
+            <div class="caption"><i class="fa fa-filter"></i> Report Filters</div>
+        </div>
+        <div class="portlet-body">
+            <form method="post">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">From Date</label>
+                        <input type="date" class="form-control form-control-sm" asp-for="FromDate"
+                               value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">To Date</label>
+                        <input type="date" class="form-control form-control-sm" asp-for="ToDate"
+                               value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                </div>
+                <hr />
+
+                <div class="row mt-2">
+                    <div class="col-md-12 ">
+                        <button type="submit" class="btn btn-primary btn-sm me-2 px-4">Get Report</button>
+                        <button type="button" class="btn btn-default btn-sm me-2 px-3" onclick="window.print()">Print</button>
+                        <button type="submit" class="btn btn-success btn-sm px-3" asp-page-handler="ExportExcel">Export-Excel</button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+    <div class="portlet box red">
+        <div class="portlet-title">
+            <div class="caption"><i class="fa fa-table"></i> Overall Branch Report</div>
+        </div>
+        <div class="portlet-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th rowspan="2" style="width: 12%;">Branch</th>
+                            <th colspan="2">Sales</th>
+                            <th colspan="2">Cake Order</th>
+                            <th rowspan="2" style="width: 11%;">Stock Value</th>
+                            <th rowspan="2" style="width: 11%;">Store Stock Value</th>
+                            <th rowspan="2" style="width: 11%;">Received Stock</th>
+                            <th rowspan="2" style="width: 11%;">Recieved Store Stock</th>
+                            <th rowspan="2" style="width: 11%;">Expenses</th>
+                            <th rowspan="2" style="width: 11%;">Returned Stock</th>
+                        </tr>
+                        <tr>
+                            <th>Count</th>
+                            <th>Amount</th>
+                            <th>Count</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.ReportList)
+                        {
+                            <tr>
+                                <td>@item.BranchName</td>
+                                <td>@item.SalesCount.ToString("N0")</td>
+                                <td>@item.SalesAmount.ToString("N2")</td>
+                                <td>@item.CakeOrderCount.ToString("N0")</td>
+                                <td>@item.CakeOrderAmount.ToString("N2")</td>
+                                <td>@item.StockValue.ToString("N2")</td>
+                                <td>@item.StoreStockValue.ToString("N2")</td>
+                                <td>
+                                    <span class="clickable-amount"
+                                          data-tenantid="@item.TenantId"
+                                          data-branchname="@item.BranchName"
+                                          style="color: #337ab7; text-decoration: underline; cursor: pointer;">
+                                        @item.ReceivedStock.ToString("N2")
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="clickable-store-amount"
+                                          data-tenantid="@item.TenantId"
+                                          data-branchname="@item.BranchName"
+                                          style="color: #337ab7; text-decoration: underline; cursor: pointer;">
+                                        @item.ReceivedStoreStock.ToString("N2")
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="clickable-expense-amount"
+                                          data-tenantid="@item.TenantId"
+                                          data-branchname="@item.BranchName"
+                                          style="color: #337ab7; text-decoration: underline; cursor: pointer;">
+                                        @item.Expenses.ToString("N2")
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="clickable-return-amount"
+                                          data-tenantid="@item.TenantId"
+                                          data-branchname="@item.BranchName"
+                                          style="color: #337ab7; text-decoration: underline; cursor: pointer;">
+                                        @item.ReturnedStockValue.ToString("N2")
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.ReportList.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="11" class="text-center py-4">No records found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal for Breakdown -->
+<div id="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 9998;"></div>
+<div id="breakdown-modal" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 9999; width: 90%; max-width: 900px; max-height: 80vh; overflow: hidden;">
+    <div style="background-color: #e7505a; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center;">
+        <h5 id="modal-title" style="margin: 0; font-size: 16px; font-weight: 600;">Breakdown</h5>
+        <button id="close-modal" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+    </div>
+    <div style="padding: 20px; overflow-y: auto; max-height: calc(80vh - 70px);">
+        <table class="table table-bordered table-hover mb-0">
+            <thead id="breakdown-table-head">
+                <!-- Headers will be populated dynamically -->
+            </thead>
+            <tbody id="breakdown-table-body">
+                <tr><td colspan="7" class="text-center">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            var fromDate = '@Model.FromDate.ToString("yyyy-MM-dd")';
+            var toDate = '@Model.ToDate.ToString("yyyy-MM-dd")';
+
+            function showModal(title, headers, loadDataCallback) {
+                $('#modal-title').text(title);
+
+                // Build headers
+                var headerHtml = '<tr>';
+                $.each(headers, function(i, h) {
+                    headerHtml += '<th style="' + (h.style || '') + '">' + h.text + '</th>';
+                });
+                headerHtml += '</tr>';
+                $('#breakdown-table-head').html(headerHtml);
+
+                $('#modal-overlay, #breakdown-modal').show();
+                $('#breakdown-table-body').html('<tr><td colspan="' + headers.length + '" class="text-center">Loading...</td></tr>');
+
+                loadDataCallback();
+            }
+
+            // Received Stock (Both Types)
+            function handleReceivedStockClick(element, isStoreStock) {
+                var tenantId = $(element).data('tenantid');
+                var branchName = $(element).data('branchname');
+                var typeLabel = isStoreStock ? 'Received Store Stock' : 'Received Stock';
+                var handler = isStoreStock ? 'ReceivedStoreStockBreakdown' : 'ReceivedStockBreakdown';
+
+                var headers = [
+                    { text: 'S.No', style: 'width: 8%;' },
+                    { text: 'DC No', style: 'width: 15%;' },
+                    { text: 'DC Date', style: 'width: 15%;' },
+                    { text: 'Item Name', style: 'width: 32%;' },
+                    { text: 'Received Qty', style: 'width: 12%;' },
+                    { text: 'Rate', style: 'width: 12%;' },
+                    { text: 'Total Value', style: 'width: 12%;' }
+                ];
+
+                showModal(typeLabel + ' Breakdown - ' + branchName + ' (' + fromDate + ' to ' + toDate + ')', headers, function() {
+                    $.ajax({
+                        type: 'GET',
+                        url: `?handler=${handler}&tenantId=${tenantId}&fromDate=${fromDate}&toDate=${toDate}`,
+                        success: function(response) {
+                            var $tableBody = $('#breakdown-table-body');
+                            if (response.success) {
+                                $tableBody.empty();
+                                if (response.breakdown.length > 0) {
+                                    var groupedByDate = {};
+                                    $.each(response.breakdown, function(index, item) {
+                                        var dcDate = new Date(item.dcDate);
+                                        var dateKey = dcDate.toLocaleDateString('en-GB');
+                                        if (!groupedByDate[dateKey]) groupedByDate[dateKey] = [];
+                                        groupedByDate[dateKey].push(item);
+                                    });
+
+                                    var overallIndex = 1;
+                                    $.each(groupedByDate, function(dateKey, items) {
+                                        $tableBody.append(`<tr style="background-color: #f9f9f9;"><td colspan="7" style="font-weight: bold; text-align: left;">${dateKey}</td></tr>`);
+                                        $.each(items, function(i, item) {
+                                            $tableBody.append(`<tr>
+                                                <td>${overallIndex}</td>
+                                                <td>${item.dcNo}</td>
+                                                <td>${dateKey}</td>
+                                                <td style="text-align: left;">${item.itemName}</td>
+                                                <td style="text-align: right;">${item.receivedQty.toFixed(2)}</td>
+                                                <td style="text-align: right;">${item.rate.toFixed(2)}</td>
+                                                <td style="text-align: right;">${item.totalValue.toFixed(2)}</td>
+                                            </tr>`);
+                                            overallIndex++;
+                                        });
+                                    });
+                                } else {
+                                    $tableBody.html('<tr><td colspan="7" class="text-center">No records found.</td></tr>');
+                                }
+                            } else {
+                                $tableBody.html('<tr><td colspan="7" class="text-center text-danger">Error: ' + response.message + '</td></tr>');
+                            }
+                        },
+                        error: function() {
+                            $('#breakdown-table-body').html('<tr><td colspan="7" class="text-center text-danger">Failed to load data.</td></tr>');
+                        }
+                    });
+                });
+            }
+
+            $('.clickable-amount').on('click', function() { handleReceivedStockClick(this, false); });
+            $('.clickable-store-amount').on('click', function() { handleReceivedStockClick(this, true); });
+
+            // Expenses Breakdown
+            $('.clickable-expense-amount').on('click', function() {
+                var tenantId = $(this).data('tenantid');
+                var branchName = $(this).data('branchname');
+
+                var headers = [
+                    { text: 'S.No', style: 'width: 10%;' },
+                    { text: 'Date', style: 'width: 15%;' },
+                    { text: 'Expense Name', style: 'width: 30%;' },
+                    { text: 'Description', style: 'width: 30%;' },
+                    { text: 'Amount', style: 'width: 15%;' }
+                ];
+
+                showModal('Expense Breakdown - ' + branchName + ' (' + fromDate + ' to ' + toDate + ')', headers, function() {
+                    $.ajax({
+                        type: 'GET',
+                        url: `?handler=ExpenseBreakdown&tenantId=${tenantId}&fromDate=${fromDate}&toDate=${toDate}`,
+                        success: function(response) {
+                            var $tableBody = $('#breakdown-table-body');
+                            if (response.success) {
+                                $tableBody.empty();
+                                if (response.breakdown.length > 0) {
+                                    var groupedByDate = {};
+                                    $.each(response.breakdown, function(index, item) {
+                                        var date = new Date(item.date);
+                                        var dateKey = date.toLocaleDateString('en-GB');
+                                        if (!groupedByDate[dateKey]) groupedByDate[dateKey] = [];
+                                        groupedByDate[dateKey].push(item);
+                                    });
+
+                                    var overallIndex = 1;
+                                    $.each(groupedByDate, function(dateKey, items) {
+                                        $tableBody.append(`<tr style="background-color: #f9f9f9;"><td colspan="5" style="font-weight: bold; text-align: left;">${dateKey}</td></tr>`);
+                                        $.each(items, function(i, item) {
+                                            $tableBody.append(`<tr>
+                                                <td>${overallIndex}</td>
+                                                <td>${dateKey}</td>
+                                                <td style="text-align: left;">${item.expenseName}</td>
+                                                <td style="text-align: left;">${item.description}</td>
+                                                <td style="text-align: right;">${item.amount.toFixed(2)}</td>
+                                            </tr>`);
+                                            overallIndex++;
+                                        });
+                                    });
+                                } else {
+                                    $tableBody.html('<tr><td colspan="5" class="text-center">No records found.</td></tr>');
+                                }
+                            } else {
+                                $tableBody.html('<tr><td colspan="5" class="text-center text-danger">Error: ' + response.message + '</td></tr>');
+                            }
+                        },
+                        error: function() {
+                            $('#breakdown-table-body').html('<tr><td colspan="5" class="text-center text-danger">Failed to load data.</td></tr>');
+                        }
+                    });
+                });
+            });
+
+            // Returned Stock Breakdown
+            $('.clickable-return-amount').on('click', function() {
+                var tenantId = $(this).data('tenantid');
+                var branchName = $(this).data('branchname');
+
+                var headers = [
+                    { text: 'S.No', style: 'width: 10%;' },
+                    { text: 'Ret No', style: 'width: 10%;' },
+                    { text: 'Date', style: 'width: 15%;' },
+                    { text: 'Reason', style: 'width: 25%;' },
+                    { text: 'Person Name', style: 'width: 25%;' },
+                    { text: 'Total Value', style: 'width: 15%;' }
+                ];
+
+                showModal('Returned Stock Breakdown - ' + branchName + ' (' + fromDate + ' to ' + toDate + ')', headers, function() {
+                    $.ajax({
+                        type: 'GET',
+                        url: `?handler=ReturnedStockBreakdown&tenantId=${tenantId}&fromDate=${fromDate}&toDate=${toDate}`,
+                        success: function(response) {
+                            var $tableBody = $('#breakdown-table-body');
+                            if (response.success) {
+                                $tableBody.empty();
+                                if (response.breakdown.length > 0) {
+                                    var groupedByDate = {};
+                                    $.each(response.breakdown, function(index, item) {
+                                        var date = new Date(item.retDate);
+                                        var dateKey = date.toLocaleDateString('en-GB');
+                                        if (!groupedByDate[dateKey]) groupedByDate[dateKey] = [];
+                                        groupedByDate[dateKey].push(item);
+                                    });
+
+                                    var overallIndex = 1;
+                                    $.each(groupedByDate, function(dateKey, items) {
+                                        $tableBody.append(`<tr style="background-color: #f9f9f9;"><td colspan="6" style="font-weight: bold; text-align: left;">${dateKey}</td></tr>`);
+                                        $.each(items, function(i, item) {
+                                            $tableBody.append(`<tr>
+                                                <td>${overallIndex}</td>
+                                                <td>${item.retNo}</td>
+                                                <td>${dateKey}</td>
+                                                <td style="text-align: left;">${item.reason}</td>
+                                                <td style="text-align: left;">${item.personName}</td>
+                                                <td style="text-align: right;">${item.total.toFixed(2)}</td>
+                                            </tr>`);
+                                            overallIndex++;
+                                        });
+                                    });
+                                } else {
+                                    $tableBody.html('<tr><td colspan="6" class="text-center">No records found.</td></tr>');
+                                }
+                            } else {
+                                $tableBody.html('<tr><td colspan="6" class="text-center text-danger">Error: ' + response.message + '</td></tr>');
+                            }
+                        },
+                        error: function() {
+                            $('#breakdown-table-body').html('<tr><td colspan="6" class="text-center text-danger">Failed to load data.</td></tr>');
+                        }
+                    });
+                });
+            });
+
+            // Close modal
+            $('#close-modal, #modal-overlay').on('click', function() {
+                $('#modal-overlay, #breakdown-modal').hide();
+            });
+        });
+    </script>
+}

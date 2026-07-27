@@ -1,0 +1,230 @@
+@page
+@model BigBakeryERP.Pages.MarginSetting_MasterModel
+@{
+    ViewData["Title"] = "Margin Setting Master";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card" style="border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: none;">
+            <div class="card-header" style="background-color: #f8f9fa; border-bottom: 1px solid #e9ecef; border-radius: 10px 10px 0 0; padding: 15px 20px;">
+                <h4 class="card-title" style="margin: 0; color: #333; font-weight: 600;">
+                    <i class="fa fa-percent text-primary"></i> Category Margin Settings
+                </h4>
+            </div>
+            <div class="card-body" style="padding: 25px;">
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label" style="font-weight: 600;">Select Branch Type <span class="text-danger">*</span></label>
+                        <select id="branchTypeSelect" class="form-control" onchange="loadBranchesByType()">
+                            <option value="">-- Select Branch Type --</option>
+                            <option value="Own Branch">Own Branch</option>
+                            <option value="Franchise">Franchise</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" style="font-weight: 600;">Select Branch <span class="text-danger">*</span></label>
+                        <select id="branchSelect" class="form-control" onchange="loadCategories()" disabled>
+                            <option value="">-- Select Branch --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="loadingIndicator" style="display:none; padding:20px; text-align:center; color:#6c757d;">
+                    <i class="fa fa-spinner fa-spin fa-2x"></i>
+                    <p class="mt-2">Loading Categories...</p>
+                </div>
+
+                <div id="categoryContainer" style="display:none;">
+                    <div class="row mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label" style="font-weight: 600;">Apply Margin to All Categories (%)</label>
+                            <div class="input-group">
+                                <input type="number" id="globalMarginInput" class="form-control" placeholder="e.g. 15" min="0" max="100" step="0.01" />
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-primary" onclick="applyMarginToAll()">Apply to All</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6;">
+                        <table class="table table-bordered table-hover mb-0" id="categoryTable">
+                            <thead style="background-color: #f1f3f5; position: sticky; top: 0; z-index: 1;">
+                                <tr>
+                                    <th style="width: 70%;">Category Name</th>
+                                    <th style="width: 30%;">Margin (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="categoryTableBody">
+                                <!-- Loaded via AJAX -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-end mt-3">
+                        <button type="button" class="btn btn-success" onclick="saveMargins()" style="padding: 8px 20px; font-weight: 600;">
+                            <i class="fa fa-save"></i> Save Margins
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function loadBranchesByType() {
+            var branchType = document.getElementById('branchTypeSelect').value;
+            var branchSelect = document.getElementById('branchSelect');
+            var container = document.getElementById('categoryContainer');
+            
+            // Reset state
+            branchSelect.innerHTML = '<option value="">-- Select Branch --</option>';
+            branchSelect.disabled = true;
+            container.style.display = 'none';
+
+            if (!branchType) return;
+
+            fetch('?handler=BranchesByType&branchType=' + encodeURIComponent(branchType))
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        data.forEach(item => {
+                            var option = document.createElement('option');
+                            option.value = item.tenantId;
+                            option.text = item.branchName;
+                            branchSelect.appendChild(option);
+                        });
+                        branchSelect.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching branches:', error);
+                    alert('Failed to load branches.');
+                });
+        }
+
+        function loadCategories() {
+            var tenantId = document.getElementById('branchSelect').value;
+            var container = document.getElementById('categoryContainer');
+            var loading = document.getElementById('loadingIndicator');
+            var tbody = document.getElementById('categoryTableBody');
+
+            if (!tenantId) {
+                container.style.display = 'none';
+                return;
+            }
+
+            container.style.display = 'none';
+            loading.style.display = 'block';
+            tbody.innerHTML = '';
+
+            fetch('?handler=Categories&tenantId=' + tenantId)
+                .then(response => response.json())
+                .then(data => {
+                    loading.style.display = 'none';
+                    if (data && data.length > 0) {
+                        data.forEach(item => {
+                            var tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td style="vertical-align: middle; font-weight: 500;">${item.categoryName}</td>
+                                <td>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control margin-input" 
+                                               data-category-id="${item.categoryId}" 
+                                               value="${item.marginPercent}" 
+                                               min="0" max="100" step="0.01" />
+                                        <span class="input-group-text"><i class="fa fa-percent"></i></span>
+                                    </div>
+                                </td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                        container.style.display = 'block';
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted">No categories found.</td></tr>';
+                        container.style.display = 'block';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching categories:', error);
+                    loading.style.display = 'none';
+                    alert('Failed to load categories.');
+                });
+        }
+
+        function applyMarginToAll() {
+            var globalVal = document.getElementById('globalMarginInput').value;
+            if (globalVal === '') {
+                alert('Please enter a margin percentage to apply.');
+                return;
+            }
+            var inputs = document.querySelectorAll('.margin-input');
+            if (inputs.length === 0) {
+                alert('No categories available to update.');
+                return;
+            }
+            inputs.forEach(input => {
+                input.value = globalVal;
+            });
+            
+            // Clear the input box
+            document.getElementById('globalMarginInput').value = '';
+        }
+
+        function saveMargins() {
+            var tenantId = document.getElementById('branchSelect').value;
+            if (!tenantId) {
+                alert('Please select a branch first.');
+                return;
+            }
+
+            var inputs = document.querySelectorAll('.margin-input');
+            var margins = [];
+            
+            inputs.forEach(input => {
+                margins.push({
+                    TenantId: tenantId,
+                    CategoryId: parseInt(input.getAttribute('data-category-id')),
+                    MarginPercent: parseFloat(input.value) || 0
+                });
+            });
+
+            if (margins.length === 0) {
+                alert('No categories to save.');
+                return;
+            }
+
+            var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+            fetch('?handler=SaveMargins', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify(margins)
+            })
+            .then(async response => {
+                if (!response.ok) {
+                    var txt = await response.text();
+                    throw new Error(txt || response.statusText);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    alert('Margins saved successfully!');
+                } else {
+                    alert(data.message || 'Failed to save margins.');
+                }
+            })
+            .catch(error => {
+                console.error('Error saving margins:', error);
+                alert('An error occurred while saving: ' + error.message);
+            });
+        }
+    </script>
+}

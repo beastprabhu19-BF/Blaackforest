@@ -1,0 +1,114 @@
+@page
+@model BigBakeryERP.Pages.OCP_ProductionPlan_ListModel
+@{
+    ViewData["Title"] = "OCP Production Plans";
+}
+
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li>
+            <a href="/">Home</a>
+            <i class="fa fa-circle"></i>
+        </li>
+        <li>
+            <span>Production</span>
+            <i class="fa fa-circle"></i>
+        </li>
+        <li>
+            <span>OCP Production Plans</span>
+        </li>
+    </ul>
+</div>
+
+<h3 class="page-title">
+    OCP Production Plan History
+    <small>Manage and View Material Requirements</small>
+</h3>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-layers font-blue"></i>
+                    <span class="caption-subject font-blue bold uppercase">Generated Plans</span>
+                </div>
+                <div class="actions">
+                    <form method="get" class="form-inline" style="display: inline-block; margin-right: 15px;">
+                        <div class="form-group" style="display: inline-block;">
+                            <label>From Date:</label>
+                            <input type="date" asp-for="FromDate" class="form-control input-sm" style="width: auto; display: inline-block;" />
+                        </div>
+                        <div class="form-group" style="display: inline-block; margin-left: 10px;">
+                            <label>To Date:</label>
+                            <input type="date" asp-for="ToDate" class="form-control input-sm" style="width: auto; display: inline-block;" />
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-default" style="margin-left: 10px;">Search</button>
+                    </form>
+                    <a asp-page="/OCP_StockAvailability" class="btn btn-circle btn-primary">
+                        <i class="fa fa-plus"></i> New Plan 
+                    </a>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="table-scrollable">
+                    <table class="table table-striped table-hover table-bordered">
+                        <thead>
+                            <tr>
+                                <th> Plan ID </th>
+                                <th> Plan Date </th>
+                                <th> Delivery Date </th>
+                                <th> Production Unit </th>
+                                <th> Items </th>
+                                <th> Status </th>
+                                <th class="text-center"> Actions </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Plans != null && Model.Plans.Any())
+                            {
+                                foreach (var plan in Model.Plans)
+                                {
+                                    <tr>
+                                        <td> <span class="bold">PLAN-@plan.PlanId.ToString().PadLeft(5, '0')</span> </td>
+                                        <td> @plan.PlanDate.ToString("dd-MMM-yyyy") </td>
+                                        <td> @plan.DeliveryDate.ToString("dd-MMM-yyyy") </td>
+                                        <td> <span class="bold font-blue-soft"> @plan.ProductionName </span> </td>
+                                        <td> <span class="label label-sm label-info"> @plan.ItemCount Items </span> </td>
+                                        <td>
+                                            @if (plan.Status == "Planned")
+                                            {
+                                                <span class="label label-sm label-warning"> @plan.Status </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="label label-sm label-success"> @plan.Status </span>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <a asp-page="/OCP_MaterialRequirement" asp-route-planId="@plan.PlanId" class="btn btn-xs btn-outline blue">
+                                                <i class="fa fa-search"></i> View Materials
+                                            </a>
+                                            <a asp-page="/OCP_StockAvailability" asp-page-handler="DownloadPlan" asp-route-planId="@plan.PlanId" class="btn btn-xs btn-outline green">
+                                                <i class="fa fa-file-excel-o"></i> Excel
+                                            </a>
+                                            <a asp-page="/OCPProductionPlanPrint" asp-route-planId="@plan.PlanId" target="_blank" class="btn btn-xs btn-outline dark" title="Print Production Plan">
+                                                <i class="fa fa-print"></i> Print
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="7" class="text-center"> No production plans found. </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

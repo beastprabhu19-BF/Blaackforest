@@ -1,0 +1,197 @@
+@{
+    ViewData["Title"] = "Complete Payment";
+    var planName = ViewBag.PlanName;
+    var amount = ViewBag.Amount;
+    var period = ViewBag.Period;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] - BigBakery ERP</title>
+    <link rel="stylesheet" href="~/css/pricing.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        .payment-container {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 30px;
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .order-summary {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+        .order-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+        .total-row {
+            border-top: 2px solid #ddd;
+            padding-top: 10px;
+            font-weight: bold;
+            font-size: 1.3rem;
+            color: #2c3e50;
+        }
+        .qr-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 20px 0;
+        }
+        #qrcode {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 5px;
+        }
+        .upi-instructions {
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .verify-btn {
+            background: #27ae60;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .verify-btn:hover {
+            background: #219150;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.3);
+            color: white;
+        }
+        .back-link {
+            display: block;
+            margin-top: 20px;
+            color: #7f8c8d;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="payment-container">
+            <h2 class="mb-4">Complete Payment</h2>
+            
+            <div class="order-summary">
+                <div class="order-row">
+                    <span>Plan:</span>
+                    <strong>@planName Plan</strong>
+                </div>
+                <div class="order-row">
+                    <span>Billing Cycle:</span>
+                    <span>@period</span>
+                </div>
+                <div class="total-row order-row">
+                    <span>Total Amount:</span>
+                    <span>₹@amount</span>
+                </div>
+            </div>
+
+            <div class="qr-section">
+                <h4>Scan to Pay</h4>
+                <div id="timer-container" class="mb-2 text-danger font-weight-bold">
+                    Expires in: <span id="countdown">05:00</span>
+                </div>
+                
+                <p class="upi-instructions">Scan this QR code using any UPI app (GPay, PhonePe, Paytm, etc)</p>
+
+                <div id="qrcode"></div>
+                <div id="qr-expired-msg" style="display:none; color: red; margin-top: 10px;">
+                    <i class="fa fa-exclamation-circle"></i> QR Code Expired. Please refresh to regenerate.
+                </div>
+                <p class="small text-muted mt-2">Merchant: BigBakery (pratheep.kumar@okaxis)</p>
+            </div>
+
+            <a href="/Payment/ConfirmPayment?regId=@ViewBag.RegId&period=@period" class="verify-btn" onclick="return confirm('Are you sure you have completed the payment?');">
+                <i class="fa fa-check-circle"></i> I Have Paid
+            </a>
+            
+            <a href="/PricingPlans/Index" class="back-link">
+                <i class="fa fa-arrow-left"></i> Back to Pricing
+            </a>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        // Generate UPI URI
+        // Format: upi://pay?pa=payee@upi&pn=Payee Name&am=AMOUNT&cu=INR
+        var upiId = "pratheep.kumar@okaxis"; // Updated ID
+        var payeeName = "BigBakery Cloud App";
+        var amount = "@amount";
+        var note = "Payment for @planName Plan";
+        
+        // Encode URI components
+        var upiUri = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=${encodeURIComponent(note)}`;
+        
+        // Generate QR Code
+        var qrcode = new QRCode(document.getElementById("qrcode"), {
+            text: upiUri,
+            width: 200,
+            height: 200,
+            colorDark : "#000000",
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.H
+        });
+
+        // Countdown Timer
+        var timeLeft = 300; // 5 minutes in seconds
+        var countdownEl = document.getElementById("countdown");
+        var qrExpiredMsg = document.getElementById("qr-expired-msg");
+        var qrcodeDiv = document.getElementById("qrcode");
+        var verifyBtn = document.querySelector(".verify-btn");
+
+        var timerId = setInterval(function() {
+            if (timeLeft <= 0) {
+                clearInterval(timerId);
+                countdownEl.innerHTML = "00:00";
+                
+                // Handle Expiry
+                qrcodeDiv.style.opacity = "0.2";
+                qrExpiredMsg.style.display = "block";
+                verifyBtn.classList.add("disabled");
+                verifyBtn.style.pointerEvents = "none";
+                verifyBtn.style.background = "#ccc";
+            } else {
+                var minutes = Math.floor(timeLeft / 60);
+                var seconds = timeLeft % 60;
+                
+                // Pad with leading zeros
+                minutes = minutes < 10 ? "0" + minutes : minutes;
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+                
+                countdownEl.innerHTML = minutes + ":" + seconds;
+                timeLeft--;
+            }
+        }, 1000);
+
+        function confirmPayment() {
+            // In a real app, we might verify transaction status here
+            alert("Payment recorded! Redirecting to plans...");
+            return true;
+        }
+    </script>
+</body>
+</html>

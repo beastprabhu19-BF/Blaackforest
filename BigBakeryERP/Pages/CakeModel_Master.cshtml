@@ -1,0 +1,173 @@
+﻿@page
+@model BigBakeryERP.Pages.CakeModelMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Cake Model Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/CakeModel_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/CakeModel_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/CakeModel_Master");
+}
+
+@section Styles {
+    <style>
+        .portlet.box.red {
+            border: 1px solid #d9534f;
+            border-radius: 6px;
+        }
+
+        .portlet-title {
+            background: #d9534f;
+            color: #fff;
+            padding: 8px 12px;
+            font-weight: bold;
+        }
+
+        .portlet-body {
+            background: #fff;
+            padding: 15px;
+        }
+
+        .table th, .table td {
+            vertical-align: middle !important;
+            text-align: center;
+        }
+
+        .form-actions button {
+            font-weight: 600;
+        }
+
+        .img-preview {
+            width: 50px;
+            height: 50px;
+            border-radius: 5px;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Cake Model List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption text-uppercase"><i class="fa fa-list"></i> Cake Model Master</div>
+                </div>
+                <div class="portlet-body">
+                    @if (!string.IsNullOrEmpty(Model.Message))
+                    {
+                        <div class="alert alert-success">@Model.Message</div>
+                    }
+
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Model No</th>
+                                    <th>Model Name</th>
+                                    <th>Model Image</th>
+                                    <th>Edit</th>
+                                    <th>Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.CakeModels)
+                                {
+                                    <tr>
+                                        <td>@item.ModelCode</td>
+                                        <td>@item.ModelName</td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(item.ModelImagePath))
+                                            {
+                                                <img src="@item.ModelImagePath" alt="Cake Image" class="img-preview" />
+                                            }
+                                            else
+                                            {
+                                                <span>-</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (canEdit)
+                                            {
+                                                <a asp-page-handler="Edit" asp-route-editId="@item.ModelId">
+                                                    <i class="fa fa-pencil text-primary"></i>
+                                                </a>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (canDelete)
+                                            {
+                                                <a asp-page-handler="Delete" asp-route-id="@item.ModelId"
+                                                   onclick="return confirm('Delete this model?');">
+                                                    <i class="fa fa-trash text-danger"></i>
+                                                </a>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption text-uppercase">
+                        <i class="fa fa-plus-circle"></i>
+                        @(Model.Form.ModelId > 0 ? "Edit Cake Model" : "Add Cake Model")
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <form method="post" enctype="multipart/form-data">
+                        <input type="hidden" asp-for="Form.ModelId" />
+
+                        <div class="form-group mb-3">
+                            <label>Model Code</label>
+                            <input asp-for="Form.ModelCode" class="form-control" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Model Name</label>
+                            <input asp-for="Form.ModelName" class="form-control" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Upload Image</label>
+                            <input asp-for="Form.ModelImage" type="file" class="form-control" accept="image/*" />
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(Model.Form.ModelImagePath))
+                        {
+                            <div class="mb-3">
+                                <label>Current Image:</label><br />
+                                <img src="@Model.Form.ModelImagePath" class="img-preview" />
+                            </div>
+                        }
+
+                        <div class="form-actions d-flex">
+                            @{
+                                bool isEditMode = Model.Form.ModelId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <button type="button" onclick="location.href='@Url.Page("CakeModelMaster")'" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

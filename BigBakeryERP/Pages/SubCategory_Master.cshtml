@@ -1,0 +1,192 @@
+@page
+@model BigBakeryERP.Pages.SubCategoryMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Sub Category Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/SubCategory_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/SubCategory_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/SubCategory_Master");
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+            gap: 0.5rem;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- SubCategory List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase"><i class="fa fa-list"></i>Sub-Category Master </div>
+                    <div class="actions" style="float: right;">
+                        <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#uploadModal">
+                            <i class="fa fa-file-excel-o"></i> Bulk Upload
+                        </button>
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <!-- Search Row -->
+                    <div class="d-flex mb-3" style="width: 60%;">
+                        <input type="text" id="subCatSearch" class="form-control form-control-sm" placeholder="Search SubCategory..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+                    <!-- SubCategory Table -->
+                    <div class="table-responsive">
+                        <table id="subCatTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Category Name</th>
+                                    <th>Sub Category Name</th>
+                                    <th style="width: 70px;">Edit</th>
+                                    <th style="width: 70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var sub in Model.SubCategories)
+                                {
+                                    <tr>
+                                        <td>@Model.Categories.FirstOrDefault(c => c.Value == sub.CategoryId.ToString())?.Text</td>
+                                        <td>@sub.SubCategoryName</td>
+                                        <td>
+                                            @if (canEdit)
+                                            {
+                                                <form method="post" asp-page-handler="Edit" style="display:inline;">
+                                                    <input type="hidden" name="id" value="@sub.SubCategoryId" />
+                                                    <button type="submit" class="btn btn-sm btn-warning">
+                                                        <i class="fa fa-pencil-square-o"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (canDelete)
+                                            {
+                                                <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Are you sure?');" style="display:inline;">
+                                                    <input type="hidden" name="id" value="@sub.SubCategoryId" />
+                                                    <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> 
+                        @(Model.Form.SubCategoryId > 0 ? "Edit Sub-Category" : "Add Sub-Category")
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <form method="post">
+                        <input type="hidden" asp-for="Form.SubCategoryId" value="@Model.Form.SubCategoryId" />
+
+                        <div class="form-group mb-3">
+                            <label>Select Category</label>
+                            <select class="form-control" asp-for="SelectedCategoryId" asp-items="Model.Categories" required>
+                                <option value="">-- Select Category --</option>
+                            </select>
+                            <span asp-validation-for="SelectedCategoryId" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Sub Category Name</label>
+                            <input type="text" class="form-control" asp-for="Form.SubCategoryName" value="@Model.Form.SubCategoryName" placeholder="Enter Sub Category" required />
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" asp-for="Form.IsActive" />
+                            <label class="form-check-label">Is Active</label>
+                        </div>
+
+                        <div class="form-actions">
+                            @{
+                                bool isEditMode = Model.Form.SubCategoryId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50" asp-page-handler="Save"><i class="fa fa-check"></i> Save</button>
+                            }
+                            <button type="reset" class="btn btn-secondary w-50"><i class="fa fa-times"></i> Cancel</button>
+                        </div>
+                    </form>
+
+                    @if (TempData["Message"] != null)
+                    {
+                        <div class="alert alert-success mt-3">@TempData["Message"]</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Upload Modal -->
+    <div class="modal fade" id="uploadModal" tabindex="-1" role="dialog" aria-labelledby="uploadModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="uploadModalLabel">Bulk Upload Sub-Categories</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <form method="post" enctype="multipart/form-data" asp-page-handler="Upload">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label>Choose Excel File</label>
+                            <input type="file" name="ExcelFile" class="form-control" accept=".xlsx" required />
+                        </div>
+                        <div class="alert alert-info mt-2">
+                            <strong>Note:</strong> The Excel file should have headers: <strong>Category Name</strong>, <strong>Sub Category Name</strong>.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <a asp-page-handler="DownloadTemplate" class="btn btn-info" style="color:white;">Download Sample</a>
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Upload</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Basic search functionality
+        const searchInput = document.getElementById("subCatSearch");
+        const table = document.getElementById("subCatTable").getElementsByTagName("tbody")[0];
+        const resetBtn = document.getElementById("resetSearch");
+
+        searchInput.addEventListener("keyup", function () {
+            const filter = searchInput.value.toLowerCase();
+            for (let row of table.rows) {
+                row.style.display = row.cells[0].innerText.toLowerCase().includes(filter) ||
+                                    row.cells[1].innerText.toLowerCase().includes(filter) ? "" : "none";
+            }
+        });
+
+        resetBtn.addEventListener("click", function () {
+            searchInput.value = "";
+            for (let row of table.rows) row.style.display = "";
+        });
+    </script>
+}

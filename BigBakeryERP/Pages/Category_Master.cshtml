@@ -1,0 +1,218 @@
+@page
+@model BigBakeryERP.Pages.CategorymasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Category Master";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Category_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Category_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Category_Master");
+}
+<style>
+    .fixed-table-container {
+        max-height: 550px; /* adjust height as needed */
+        overflow-y: auto; /* vertical scroll */
+        overflow-x: auto; /* horizontal scroll if table is wide */
+    }
+</style>
+
+
+
+<div class="row">
+
+    <!-- Left: Master Category List -->
+    <div class="col-lg-8 col-md-12 mb-3">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-globe"></i> Category Master List
+                </div>
+                 <div class="actions" style="float: right;">
+                        <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#uploadModal">
+                        <i class="fa fa-file-excel-o"></i> Bulk Upload
+                    </button>
+                </div>
+            </div>
+            <div class="portlet-body p-3">
+                <div class="table-responsive fixed-table-container">
+                    <table class="table table-striped table-bordered table-hover text-center align-middle">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Category Name</th>
+                                <th>Print Category Name</th>
+                                <th>Type</th>
+                                <th>Active</th>
+                                <th>Edit</th>
+                                <th>Delete</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var cat in Model.Categories)
+                            {
+                                <tr>
+                                    <td>@cat.Category</td>
+                                    <td>@cat.PrintCategory</td>
+                                    <td>@cat.CatType</td>
+                                    <td>
+                                        @if (cat.IsActive == "Y")
+                                        {
+                                            <span class="label label-sm label-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="label label-sm label-default">Inactive</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (canEdit)
+                                        {
+                                            <form method="post" asp-page-handler="Edit" style="display:inline;">
+                                                <input type="hidden" name="id" value="@cat.Categoryid" />
+                                                <button type="submit" class="btn btn-sm btn-primary">Edit</button>
+                                            </form>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (canDelete)
+                                        {
+                                            <form method="post" asp-page-handler="Delete">
+                                                <input type="hidden" name="id" value="@cat.Categoryid" />
+                                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure?');">Delete</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Add/Edit Form -->
+    <div class="col-lg-4 col-md-12 mb-3">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-plus-circle"></i> @(Model.Form.Categoryid == 0 ? "Add Category" : "Edit Category")
+                </div>
+            </div>
+            <div class="portlet-body form">
+                <form method="post" enctype="multipart/form-data" asp-page-handler="Save">
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden" asp-for="Form.Categoryid" />
+                    <input type="hidden" asp-for="Form.ExistingImagePath" />
+
+                    <div class="form-body p-3">
+                        <div class="form-group mb-3">
+                            <label>Category Code</label>
+                            <input asp-for="Form.CategoryCode" class="form-control" placeholder="Enter Category Code" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label>Category Name</label>
+                            <input asp-for="Form.Category" class="form-control" placeholder="Enter Category Name" required>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label>Print Category Name</label>
+                            <input asp-for="Form.PrintCategory" class="form-control" placeholder="Enter Print Name" required>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Category Type</label>
+                            <select asp-for="Form.CatType" class="form-control">
+                                <option value="N">General Category</option>
+                                <option value="A">Addon Category</option>
+                                <option value="B">Birthday Accessories</option>
+                                <option value="P">Packing Accessories</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Production / Icing</label><br>
+                            <input class="form-check-input" type="radio" asp-for="Form.ProductionType" value="P"> Production
+                            <input class="form-check-input ms-2" type="radio" asp-for="Form.ProductionType" value="I"> Icing
+                            <input class="form-check-input ms-2" type="radio" asp-for="Form.ProductionType" value="S"> Store Item
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <input asp-for="Form.RequestCheck" class="form-check-input" type="checkbox"> Show Request/Production
+                            <br />
+                            <input asp-for="Form.ManualGrnCheck" class="form-check-input" type="checkbox"> Show Manual GRN
+                            <br />
+                            <input asp-for="Form.IsActiveCheck" class="form-check-input" type="checkbox"> Is Active
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Printer Settings</label>
+                            <select asp-for="Form.PrinterId" asp-items="Model.Printers" class="form-control">
+                                <option value="">Select Printer</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Image Upload</label>
+                            <input asp-for="Form.ImageUpload" type="file" class="form-control">
+                            @if (!string.IsNullOrEmpty(Model.Form?.ExistingImagePath))
+                            {
+                                <img src="@Model.Form.ExistingImagePath" style="width: 80px; margin-top:10px;" />
+                            }
+                        </div>
+
+                        <div class="form-actions right d-grid gap-2">
+                            @{
+                                bool isEditMode = Model.Form.Categoryid > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success">Save</button>
+                            }
+                            <a asp-page="./Category_Master" class="btn btn-secondary">Clear</a>
+                        </div>
+
+  <!-- Modal moved to bottom -->
+
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Bulk Upload Modal (Moved) -->
+<div class="modal fade" id="uploadModal" tabindex="-1" role="dialog" aria-labelledby="uploadModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="post" enctype="multipart/form-data" asp-page-handler="Upload">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="uploadModalLabel">Bulk Upload Categories</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Select Excel File (.xlsx)</label>
+                        <input type="file" name="ExcelFile" class="form-control" accept=".xlsx" required />
+                    </div>
+                    <div class="alert alert-info mt-3">
+                        <strong>Format:</strong><br />
+                        Col 1: Category Code<br />
+                        Col 2: Category Name<br />
+                        Col 3: Print Name<br />
+                        Col 4: Type (N, A, B, P)
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <a asp-page-handler="DownloadTemplate" class="btn btn-info" style="color:white;">Download Sample</a>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,349 @@
+@page
+@model BigBakeryERP.Pages.StockIn_ConfirmationModel
+@{
+    ViewData["Title"] = "Branch Stock In Confirmation";
+}
+
+@section Styles {
+    <style>
+        .page-content-wrapper .page-content { padding-top: 10px; }
+        .portlet.light { margin-bottom: 15px; }
+        .dashboard-stat { border-radius: 8px; margin-bottom: 10px; }
+        .dashboard-stat .details .number { font-size: 28px; font-weight: 600; padding-top: 15px; }
+        .dashboard-stat .details .desc { font-size: 14px; opacity: 0.8; }
+        
+        /* Grid Styles */
+        .table-stock-in thead th { background: #f1f4f7; font-size: 11px; text-transform: uppercase; font-weight: 700; color: #333; }
+        .table-stock-in td { vertical-align: middle !important; font-size: 13px; }
+        .received-qty-input { width: 90px; font-weight: 700; text-align: right; border-color: #c2cad8; }
+        
+        /* Validation Highlights */
+        .row-match { background-color: rgba(46, 204, 113, 0.05) !important; }
+        .row-short { background-color: rgba(241, 196, 15, 0.08) !important; }
+        .row-excess { background-color: rgba(231, 76, 60, 0.08) !important; }
+        
+        .diff-qty { font-weight: 700; }
+        .diff-qty.short { color: #e67e22; }
+        .diff-qty.match { color: #27ae60; }
+        .diff-qty.excess { color: #c0392b; }
+
+        .form-control-static { padding: 5px 0; font-weight: 600; color: #555; display: block; }
+        .panel-summary-card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); text-align: center; }
+        .panel-summary-card .val { font-size: 24px; font-weight: 700; display: block; margin-bottom: 5px; }
+        .panel-summary-card .lab { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Timeline Styles */
+        .journey-list { list-style: none; padding: 0; margin: 15px 0; }
+        .journey-list li { position: relative; padding-left: 25px; margin-bottom: 20px; border-left: 2px solid #e1e5ec; }
+        .journey-list li::before { content: ''; position: absolute; left: -7px; top: 0; width: 12px; height: 12px; border-radius: 50%; background: #36c6d3; border: 2px solid #fff; }
+        .journey-list li.pending::before { background: #cbd4e0; }
+        .journey-list .j-time { font-size: 11px; color: #999; }
+        .journey-list .j-desc { font-weight: 600; color: #333; font-size: 13px; }
+        .journey-list .j-user { font-size: 11px; color: #777; font-style: italic; }
+    </style>
+}
+
+<div class="row">
+    <div class="col-md-9">
+        
+        <!-- 1️⃣ DISPATCH REFERENCE HEADER -->
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-share font-blue-hoki"></i>
+                    <span class="caption-subject font-blue-hoki bold uppercase">Dispatch Reference Loader</span>
+                </div>
+                <div class="actions">
+                    @if (!string.IsNullOrEmpty(Model.DispatchHeader.Status))
+                    {
+                        var badgeClass = Model.DispatchHeader.Status == "Dispatched" ? "label-info" : 
+                                        Model.DispatchHeader.Status == "Received" ? "label-success" : "label-warning";
+                        <span class="label @badgeClass">@Model.DispatchHeader.Status</span>
+                    }
+                </div>
+            </div>
+            <div class="portlet-body form">
+                <form method="get" id="dispatchForm" class="form-horizontal">
+                    <div class="form-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Branch Name</label>
+                                    <div class="col-md-8">
+                                        <span class="form-control-static">@Model.DispatchHeader.BranchName</span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Select Dispatch <span class="required">*</span></label>
+                                    <div class="col-md-8">
+                                        <select asp-for="SelectedDispatchId" asp-items="Model.PendingDispatches" class="form-control select2" onchange="this.form.submit()">
+                                            <option value="">--- Select Pending Dispatch ---</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Dispatch Date</label>
+                                    <div class="col-md-8">
+                                        <span class="form-control-static">@(Model.SelectedDispatchId > 0 ? Model.DispatchHeader.DispatchDate.ToString("dd-MMM-yyyy HH:mm") : "-")</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Vehicle & Driver</label>
+                                    <div class="col-md-8">
+                                        <span class="form-control-static text-primary">@Model.DispatchHeader.VehicleNo | @Model.DispatchHeader.DriverName</span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Indent Reference</label>
+                                    <div class="col-md-8">
+                                        <span class="form-control-static">@Model.DispatchHeader.IndentNo</span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Logistics Status</label>
+                                    <div class="col-md-8">
+                                        <span class="text-muted"><i class="fa fa-truck"></i> In Transit (Auto-tracked)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @if (Model.SelectedDispatchId > 0)
+        {
+            <!-- 2️⃣ DISPATCH ITEM GRID -->
+            <div class="portlet light bordered" style="min-height: 400px;">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="icon-list font-green-sharp"></i>
+                        <span class="caption-subject font-green-sharp bold uppercase">Consignment Item Validation</span>
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <form method="post" asp-page-handler="Confirm" id="confirmForm">
+                        <input type="hidden" name="dispatchId" value="@Model.SelectedDispatchId" />
+                        <div class="table-responsive">
+                            <table class="table table-hover table-stock-in" id="stockGrid">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Product Name</th>
+                                        <th style="text-align:center;">UOM</th>
+                                        <th style="text-align:right;">Dispatched</th>
+                                        <th style="text-align:center;">Received Qty</th>
+                                        <th style="text-align:right;">Diff</th>
+                                        <th>Reason for Difference</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < Model.Items.Count; i++)
+                                    {
+                                        var item = Model.Items[i];
+                                        <tr class="stock-row" id="row-@item.ItemId">
+                                            <td class="text-muted">
+                                                @item.Category
+                                                <input type="hidden" name="items[@i].ItemId" value="@item.ItemId" />
+                                                <input type="hidden" name="items[@i].DispatchedQty" value="@item.DispatchedQty" class="dispatched-val-hidden" />
+                                            </td>
+                                            <td><strong>@item.Name</strong></td>
+                                            <td align="center">@item.Uom</td>
+                                            <td align="right" class="dispatched-val">@item.DispatchedQty</td>
+                                            <td align="center">
+                                                <input type="number" step="0.01" name="items[@i].ReceivedQty" class="form-control input-sm received-qty-input" 
+                                                       value="@item.ReceivedQty" 
+                                                       oninput="calculateDiff(this, @item.DispatchedQty)" 
+                                                       max="@item.DispatchedQty" min="0"
+                                                       readonly="@(Model.DispatchHeader.Status == "Received" ? "readonly" : null)">
+                                            </td>
+                                            <td align="right">
+                                                <span class="diff-qty match">0</span>
+                                            </td>
+                                            <td>
+                                                <select name="items[@i].Reason" class="form-control input-sm reason-select" disabled>
+                                                    <option value="">-- No Diff --</option>
+                                                    <option value="Short">Short Received</option>
+                                                    <option value="Damaged">Damaged in Transit</option>
+                                                    <option value="Missing">Missing Items</option>
+                                                    <option value="ExcessReturn">Excess Returned</option>
+                                                    <option value="Other">Other</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="text" name="items[@i].Remarks" class="form-control input-sm" placeholder="...">
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr class="active bold">
+                                        <td colspan="3" align="right">Consignment Totals</td>
+                                        <td align="right" id="totalDisp">@Model.Items.Sum(x => x.DispatchedQty)</td>
+                                        <td align="right" id="totalRecv" class="font-blue">@Model.Items.Sum(x => x.DispatchedQty)</td>
+                                        <td align="right" id="totalDiff" class="font-red">0</td>
+                                        <td colspan="2"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.SelectedDispatchId > 0)
+    {
+        <div class="col-md-3">
+            <!-- 3️⃣ DISCREPANCY & VALIDATION PANEL -->
+            <div class="portlet light bordered">
+                <div class="portlet-title">
+                    <div class="caption"><span class="caption-subject bold uppercase font-yellow-gold">Validation Summary</span></div>
+                </div>
+                <div class="portlet-body">
+                    <div class="panel-summary-card">
+                        <span class="val font-green-jungle" id="summaryTotalRecv">@Model.Items.Sum(x => x.DispatchedQty)</span>
+                        <span class="lab">Total Received</span>
+                    </div>
+                    <div style="margin-top:10px;" class="panel-summary-card">
+                        <span class="val font-red-soft" id="summaryShortage">0</span>
+                        <span class="lab">Detected Shortage</span>
+                    </div>
+
+                    <div id="discrepancyAlert" style="display:none; margin-top:15px;" class="alert alert-warning">
+                        <i class="fa fa-warning"></i> <strong>Discrepancy Detected!</strong> Please select reasons for all short quantities.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4️⃣ CONFIRMATION & FINALIZATION PANEL -->
+            <div class="portlet light bordered">
+                <div class="portlet-body">
+                    <button class="btn btn-success btn-block uppercase bold" type="button" onclick="confirmReceipt()">
+                        <i class="fa fa-check"></i> Confirm Receipt
+                    </button>
+                    <button class="btn btn-default btn-block" type="button" onclick="document.getElementById('confirmForm').submit()">
+                        <i class="fa fa-save"></i> Save as Draft
+                    </button>
+                    <hr>
+                    <button class="btn btn-outline red-mint btn-block btn-sm" type="button" onclick="alert('Raising discrepancy report to Logistics Manager...')">
+                        <i class="fa fa-bullhorn"></i> Raise Discrepancy
+                    </button>
+                </div>
+            </div>
+
+            <!-- 🔹 DISPATCH TIMELINE PANEL -->
+            <div class="portlet light bordered">
+                <div class="portlet-title">
+                    <div class="caption"><span class="caption-subject bold uppercase text-muted">Dispatch Journey</span></div>
+                </div>
+                <div class="portlet-body">
+                    <ul class="journey-list">
+                        <li>
+                            <div class="j-time">@Model.DispatchHeader.DispatchDate.ToString("HH:mm")</div>
+                            <div class="j-desc">Consignment Dispatched</div>
+                            <div class="j-user">Warehouse Team</div>
+                        </li>
+                        <li>
+                            <div class="j-desc">In Transit</div>
+                            <div class="j-user">Vehicle: @Model.DispatchHeader.VehicleNo</div>
+                        </li>
+                        <li class="pending">
+                            <div class="j-desc">Arrival Confirmed</div>
+                            <div class="j-user">Pending Entry</div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="col-md-3">
+             <div class="note note-info">
+                 <h4 class="block">Instructions</h4>
+                 <p>Select a pending Dispatch from the dropdown to start the stock-in confirmation process.</p>
+             </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function calculateDiff(input, dispQty) {
+            let recvQty = parseFloat(input.value) || 0;
+            let row = $(input).closest('tr');
+            let diffSpan = row.find('.diff-qty');
+            let reasonSelect = row.find('.reason-select');
+            
+            // Validation: Cannot exceed dispatched
+            if (recvQty > dispQty) {
+                alert("Received quantity cannot exceed dispatched quantity!");
+                input.value = dispQty;
+                recvQty = dispQty;
+            }
+
+            let diff = dispQty - recvQty;
+            diffSpan.text(diff.toFixed(2));
+
+            // Visual feedback
+            row.removeClass('row-match row-short row-excess');
+            diffSpan.removeClass('match short excess');
+
+            if (diff === 0) {
+                row.addClass('row-match');
+                diffSpan.addClass('match');
+                reasonSelect.val("").attr('disabled', true);
+            } else {
+                row.addClass('row-short');
+                diffSpan.addClass('short');
+                reasonSelect.removeAttr('disabled');
+                if (reasonSelect.val() === "") reasonSelect.val("Short");
+            }
+
+            updateGrandTotals();
+        }
+
+        function updateGrandTotals() {
+            let totalRecv = 0;
+            let totalDiff = 0;
+            let hasDiscrepancy = false;
+
+            $('.received-qty-input').each(function() {
+                let r = parseFloat($(this).val()) || 0;
+                let d = parseFloat($(this).closest('tr').find('.dispatched-val').text()) || 0;
+                totalRecv += r;
+                totalDiff += (d - r);
+                if (d - r > 0) hasDiscrepancy = true;
+            });
+
+            $('#totalRecv, #summaryTotalRecv').text(totalRecv.toFixed(2));
+            $('#totalDiff, #summaryShortage').text(totalDiff.toFixed(2));
+            
+            if (hasDiscrepancy) {
+                $('#discrepancyAlert').fadeIn();
+            } else {
+                $('#discrepancyAlert').fadeOut();
+            }
+        }
+
+        function confirmReceipt() {
+            let msg = "Confirm receipt of dispatched goods? This action will update branch inventory and cannot be undone.";
+            if (confirm(msg)) {
+                // Enable reason selects so they are posted
+                $('.reason-select').removeAttr('disabled');
+                document.getElementById('confirmForm').submit();
+            }
+        }
+
+        $(document).ready(function() {
+            // Initialize totals on load
+            updateGrandTotals();
+        });
+    </script>
+}

@@ -1,0 +1,180 @@
+@page
+@model BigBakeryERP.Pages.ThemeMasterModel
+@{
+    ViewData["Title"] = "Theme Master";
+}
+
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li>
+            <a href="/">Home</a>
+            <i class="fa fa-circle"></i>
+        </li>
+        <li>
+            <span>Theme Master</span>
+        </li>
+    </ul>
+</div>
+
+<h1 class="page-title"> Theme Master
+    <small>Customize your Sidebar Appearance</small>
+</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption font-red-sunglo">
+                    <i class="icon-settings font-red-sunglo"></i>
+                    <span class="caption-subject bold uppercase"> Sidebar Theme Settings</span>
+                </div>
+            </div>
+            <div class="portlet-body form">
+                <form method="post">
+                    <input type="hidden" asp-for="Theme.ThemeId" />
+                    <input type="hidden" asp-for="Theme.CompanyId" />
+
+                    <div class="form-body">
+                        @if (TempData["SuccessMessage"] != null)
+                        {
+                            <div class="alert alert-success">
+                                @TempData["SuccessMessage"]
+                            </div>
+                        }
+                        @if (TempData["ErrorMessage"] != null)
+                        {
+                            <div class="alert alert-danger">
+                                @TempData["ErrorMessage"]
+                            </div>
+                        }
+
+                        <div class="form-group">
+                            <label class="control-label">Sidebar Background Color</label>
+                            <div class="input-group">
+                                <span class="input-group-addon">
+                                    <i class="fa fa-paint-brush"></i>
+                                </span>
+                                <input type="color" id="color_bg" value="@Model.Theme.SidebarBgColor" class="form-control color-sync" style="width: 60px; padding: 2px; height: 34px; float: left;" />
+                                <input type="text" asp-for="Theme.SidebarBgColor" id="hex_bg" class="form-control hex-sync" placeholder="#000000" style="width: calc(100% - 60px);" />
+                            </div>
+                            <span class="help-block"> Main background color of the sidebar. </span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="control-label">Sidebar Text Color</label>
+                            <div class="input-group">
+                                <span class="input-group-addon">
+                                    <i class="fa fa-font"></i>
+                                </span>
+                                <input type="color" id="color_text" value="@Model.Theme.SidebarTextColor" class="form-control color-sync" style="width: 60px; padding: 2px; height: 34px; float: left;" />
+                                <input type="text" asp-for="Theme.SidebarTextColor" id="hex_text" class="form-control hex-sync" placeholder="#FFFFFF" style="width: calc(100% - 60px);" />
+                            </div>
+                            <span class="help-block"> Color of the menu item text and icons. </span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="control-label">Sidebar Hover Color</label>
+                            <div class="input-group">
+                                <span class="input-group-addon">
+                                    <i class="fa fa-mouse-pointer"></i>
+                                </span>
+                                <input type="color" id="color_hover" value="@Model.Theme.SidebarHoverColor" class="form-control color-sync" style="width: 60px; padding: 2px; height: 34px; float: left;" />
+                                <input type="text" asp-for="Theme.SidebarHoverColor" id="hex_hover" class="form-control hex-sync" placeholder="#000000" style="width: calc(100% - 60px);" />
+                            </div>
+                            <span class="help-block"> Background color when hovering over a menu item. </span>
+                        </div>
+
+                         <div class="form-group">
+                            <label class="control-label">Sidebar Active Color</label>
+                            <div class="input-group">
+                                <span class="input-group-addon">
+                                    <i class="fa fa-check-circle"></i>
+                                </span>
+                                <input type="color" id="color_active" value="@Model.Theme.SidebarActiveColor" class="form-control color-sync" style="width: 60px; padding: 2px; height: 34px; float: left;" />
+                                <input type="text" asp-for="Theme.SidebarActiveColor" id="hex_active" class="form-control hex-sync" placeholder="#000000" style="width: calc(100% - 60px);" />
+                            </div>
+                            <span class="help-block"> Background color for the currently active menu item. </span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="mt-checkbox mt-checkbox-outline">
+                                <input type="checkbox" asp-for="Theme.IsActive" /> Apply Theme Settings
+                                <span></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn blue">Save Changes</button>
+                        <button type="reset" class="btn default">Reset</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption font-blue">
+                    <i class="icon-eye font-blue"></i>
+                    <span class="caption-subject bold uppercase"> Preview</span>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div id="sidebar-preview" style="width: 150px; min-height: 300px; border: 1px solid #ddd; border-radius: 4px; overflow: hidden;">
+                    <div id="preview-logo" style="padding: 15px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <div style="width: 40px; height: 40px; background: #eee; border-radius: 50%; margin: 0 auto;"></div>
+                    </div>
+                    <div class="preview-item active" style="padding: 12px 15px; display: flex; align-items: center;">
+                        <i class="fa fa-home" style="margin-right: 10px;"></i> Dashboard
+                    </div>
+                    <div class="preview-item" style="padding: 12px 15px; display: flex; align-items: center;">
+                        <i class="fa fa-cube" style="margin-right: 10px;"></i> Master
+                    </div>
+                     <div class="preview-item hover-state" style="padding: 12px 15px; display: flex; align-items: center;">
+                        <i class="fa fa-shopping-cart" style="margin-right: 10px;"></i> Sales
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function updatePreview() {
+            var bgColor = $('#hex_bg').val();
+            var textColor = $('#hex_text').val();
+            var hoverColor = $('#hex_hover').val();
+            var activeColor = $('#hex_active').val();
+
+            $('#sidebar-preview').css('background-color', bgColor);
+            $('.preview-item').css('color', textColor);
+            $('.preview-item.active').css('background-color', activeColor);
+            $('.preview-item.hover-state').css('background-color', hoverColor);
+            
+            var borderColor = 'rgba(255,255,255,0.1)';
+            $('#preview-logo').css('border-bottom', '1px solid ' + borderColor);
+        }
+
+        $(document).ready(function() {
+            // Sync Color Picker -> Hex Text
+            $('.color-sync').on('input', function() {
+                var hexInput = $(this).next('.hex-sync');
+                hexInput.val($(this).val().toUpperCase());
+                updatePreview();
+            });
+
+            // Sync Hex Text -> Color Picker
+            $('.hex-sync').on('input', function() {
+                var hex = $(this).val();
+                if (/^#[0-9A-F]{6}$/i.test(hex)) {
+                    $(this).prev('.color-sync').val(hex);
+                    updatePreview();
+                }
+            });
+
+            updatePreview();
+        });
+    </script>
+}

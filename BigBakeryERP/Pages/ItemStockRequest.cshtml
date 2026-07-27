@@ -1,0 +1,175 @@
+﻿@page
+@model BigBakeryERP.Pages.ItemStockRequestModel
+@{
+    ViewData["Title"] = "Daily Stock Request";
+}
+
+<div class="container-fluid">
+
+    <!-- ========================= Block 1: Header & Form Fields ========================= -->
+    <div class="portlet box red mb-3">
+        <div class="portlet-title d-flex justify-content-between align-items-center">
+            <div class="caption bold uppercase d-flex align-items-center">
+                <i class="fa fa-list"></i>&nbsp; Daily Stock Request
+                <label class="form-label mb-0 small" style="margin-left:15px; font-size:0.9rem;">Entry Date: 16/10/2025, 12:00 PM</label>
+            </div>
+
+        
+
+        </div>
+        <div class="portlet-body p-3">
+            <form id="stockRequestForm">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                      
+                        <label class="form-label">Select ProductionType</label>
+                        <select class="form-control">
+                            <option value="p">P</option>
+                            <option value="q">Q</option>
+                            <option value="r">R</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Order By</label>
+                        <input type="text" placeholder="Mention Employee Name" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Category</label>
+                        <select class="form-control">
+                            <option value="all">All</option>
+                            <option value="sweets">SWEETS</option>
+                            <option value="karam">KARAM</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Req.No</label>
+                        <input type="text" value="10" readonly class="form-control bg-muted" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Req. Date</label>
+                        <input type="date" value="2025-10-16" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Search Item</label>
+                        <input type="text" placeholder="Search..." class="form-control" />
+                    </div>
+                    <div class="d-flex" style="margin-left:-23px;">
+                        <button type="button" class="btn btn-success" style="margin-top:25px; margin-right:5px;">Add to Queue</button>
+                        <button type="submit" class="btn btn-primary" style="margin-top:25px; margin-right:5px;">Send Request</button>
+                        <button type="button" class="btn btn-secondary" style="margin-top:24px;">Exit</button>
+                    </div>
+
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================= Block 2: Tables ========================= -->
+    <div class="row g-3">
+
+        <!-- Left Table - Selected Category Items -->
+        <div class="col-lg-6">
+            <div class="portlet box red mb-3">
+                <div class="portlet-title">
+                    <div class="caption bold uppercase"><i class="fa fa-list-alt"></i> Selected Category Items</div>
+                </div>
+                <div class="portlet-body p-3 table-responsive">
+                    <table class="table table-striped table-bordered table-hover text-center align-middle">
+                        <thead class="bg-light sticky-top">
+                            <tr>
+                                <th>Category</th>
+                                <th>Item</th>
+                                <th>Available Qty</th>
+                                <th>Qty</th>
+                                <th>Unit</th>
+                                <th>Delay Days</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>SWEETS</td>
+                                <td>ACHIMURUKKU</td>
+                                <td>0</td>
+                                <td><input type="number" value="0" min="0" class="form-control form-control-sm" /></td>
+                                <td>Kg</td>
+                                <td>0</td>
+                            </tr>
+                            <tr>
+                                <td>SWEETS</td>
+                                <td>ADHIRASAM</td>
+                                <td>0</td>
+                                <td><input type="number" value="0" min="0" class="form-control form-control-sm" /></td>
+                                <td>Kg</td>
+                                <td>0</td>
+                            </tr>
+                            <tr>
+                                <td>KARAM</td>
+                                <td>ANDHRA MURUKKU</td>
+                                <td>0</td>
+                                <td><input type="number" value="0" min="0" class="form-control form-control-sm" /></td>
+                                <td>Kg</td>
+                                <td>0</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Table - Selected Requested Item List -->
+        <div class="col-lg-6">
+            <div class="portlet box red mb-3">
+                <div class="portlet-title">
+                    <div class="caption bold uppercase"><i class="fa fa-list-alt"></i> Selected Requested Item List</div>
+                </div>
+                <div class="portlet-body p-3 table-responsive">
+                    <table class="table table-striped table-bordered table-hover text-center align-middle">
+                        <thead class="bg-light sticky-top">
+                            <tr>
+                                <th style="width:12%;">Category</th>
+                                <th style="width:25%;">Item</th>
+                                <th style="width:5%;">Available Qty</th>
+                                <th style="width:25%;">Qty</th>
+                                <th style="width:10%;">Unit</th>
+                                <th style="width:6%;">Delay Days</th>
+                                <th style="width:9%;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>SWEETS</td>
+                                <td>ACHIMURUKKU</td>
+                                <td>0</td>
+                                <td>
+                                    <div style="display: inline-flex; align-items: center; border: 1px solid #ffff; border-radius: 4px; overflow: hidden; font-size: 12px;">
+                                        <button type="button" style="border: none; background: #ffff; padding: 2px 6px; cursor: pointer;">+</button>
+                                        <input type="text" value="1" readonly
+                                               style="width: 28px; text-align: center; border: none; outline: none;">
+                                        <button type="button" style="border: none; background: #ffff; padding: 2px 6px; cursor: pointer;">-</button>
+                                    </div>
+
+
+                                </td>
+                                <td>Kg</td>
+                                <td>0</td>
+                                <td>
+                                    <button style="border:none; padding:4px 8px; cursor:pointer; border-radius:3px;">
+                                        <i class="fa fa-trash-o"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

@@ -1,0 +1,1153 @@
+@page
+@model BigBakeryERP.Pages.FinalSettlement_SalesModel
+@{
+    ViewData["Title"] = "Final Settlement Report";
+}
+
+@section Styles {
+    <style>
+        .portlet.light { margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .caption-subject { font-size: 16px !important; }
+        
+        /* Denomination Grid */
+        .table-denom thead th { background: #f8f9fa; font-size: 12px; text-transform: uppercase; font-weight: 700; color: #555; }
+        .denom-input { width: 100px; text-align: right; font-weight: 700; border-radius: 4px; }
+        /* Hide spin buttons / step counters on denomination inputs */
+        .denom-input::-webkit-outer-spin-button,
+        .denom-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .denom-input[type=number] {
+            -moz-appearance: textfield;
+        }
+        .denom-total { font-weight: 700; color: #333; font-size: 15px; }
+
+        /* Summary Cards */
+        .summary-card { background: #fff; border: 1px solid #eef1f5; padding: 20px; border-radius: 12px; transition: all 0.3s ease; height: 100%; }
+        .summary-card:hover { transform: translateY(-3px); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .summary-card .val { display: block; font-size: 24px; font-weight: 800; margin-bottom: 8px; color: #2c3e50; }
+        .summary-card .lab { display: block; font-size: 12px; color: #95a5a6; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; }
+        
+        .bg-online { border-left: 5px solid #3498db; }
+        .bg-sales { border-left: 5px solid #2ecc71; }
+        .bg-order { border-left: 5px solid #f1c40f; }
+        .bg-grand { border-left: 5px solid #e74c3c; background: #fdf2f2; }
+        
+        /* New Metric Styles */
+        .bg-expense { border-left: 5px solid #9b59b6; }
+        .bg-stock { border-left: 5px solid #f39c12; }
+        .bg-orders { border-left: 5px solid #1abc9c; }
+        
+        .metric-sub { font-size: 11px; color: #7f8c8d; font-weight: normal; margin-top: 5px; display: block; }
+        .section-title { font-size: 14px; font-weight: 700; color: #34495e; margin: 20px 0 10px 0; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #eee; padding-bottom: 5px; }
+
+        .date-picker-container { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #eef1f5; }
+        
+        .grand-total-section { margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 10px; border: 1px dashed #ccc; }
+
+        /* PRINT STYLES */
+        @@media print {
+            .page-header, .page-sidebar-wrapper, .page-footer, .no-print, .date-picker-container, 
+            .btn, #submitActionSection, #entryPrompt, .page-logo, .page-top { display: none !important; }
+            /* High specificity overrides to strip layout margins and paddings on print */
+            body, 
+            .page-container, 
+            .page-content-wrapper, 
+            .page-content-wrapper .page-content,
+            body.page-sidebar-closed .page-content-wrapper .page-content,
+            body.page-sidebar-closed-hide-logo .page-content-wrapper .page-content,
+            .page-content {
+                margin: 0 !important;
+                padding: 0 !important;
+                margin-left: 0 !important;
+                padding-left: 0 !important;
+                width: 100% !important;
+                float: none !important;
+                background: #fff !important;
+            }
+            .page-content-wrapper .page-content {
+                padding: 5px !important;
+            }
+            .portlet { border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+            .col-md-3 { width: 50% !important; float: left !important; margin-bottom: 5px !important; }
+            .col-md-6 { width: 100% !important; float: none !important; }
+            .summary-card { border: 1px solid #eee !important; break-inside: avoid; }
+            .print-only { display: block !important; }
+            .denom-input { border: none !important; background: transparent !important; pointer-events: none; }
+            body { font-size: 11px !important; line-height: 1.3 !important; }
+            .row { margin: 0 !important; }
+            #reconciliationPortlet { display: block !important; margin: 0 !important; padding: 0 !important; }
+            
+            /* Print Layout for Reconciliation Wells */
+            .well {
+                padding: 10px !important;
+                margin-bottom: 8px !important;
+                font-size: 11px !important;
+                border-radius: 4px !important;
+            }
+            .well hr {
+                margin: 5px 0 !important;
+            }
+            .step-a-container {
+                width: 49% !important;
+                float: left !important;
+                margin-bottom: 8px !important;
+                box-sizing: border-box !important;
+            }
+            .step-b-container {
+                width: 49% !important;
+                float: right !important;
+                margin-bottom: 8px !important;
+                box-sizing: border-box !important;
+            }
+            .step-c-container {
+                width: 100% !important;
+                clear: both !important;
+                margin-top: 8px !important;
+                box-sizing: border-box !important;
+            }
+            .reconciliation-print-row {
+                width: 100% !important;
+                display: block !important;
+                clear: both !important;
+            }
+            .print-denom-table {
+                border-collapse: collapse !important;
+                border: 1px solid #000 !important;
+                width: 100% !important;
+                margin-bottom: 10px !important;
+            }
+            .print-denom-table th, .print-denom-table td {
+                border: 1px solid #000 !important;
+                padding: 4px !important;
+                font-size: 11px !important;
+                text-align: center !important;
+            }
+            .print-denom-table th:first-child, .print-denom-table td:first-child {
+                text-align: left !important;
+                font-weight: bold !important;
+                background-color: #f9f9f9 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .print-only-denominations {
+                margin-top: 10px !important;
+            }
+            .print-footer {
+                margin-top: 30px !important;
+            }
+            .print-comments-container {
+                margin-top: 5px !important;
+                margin-bottom: 10px !important;
+            }
+
+            /* Responsive print queries for receipt and thermal printers */
+            @@media (max-width: 120mm) {
+                .step-a-container, .step-b-container {
+                    width: 100% !important;
+                    float: none !important;
+                    margin-bottom: 10px !important;
+                }
+                .print-denom-table th, .print-denom-table td {
+                    font-size: 10px !important;
+                    padding: 4px 2px !important;
+                }
+                .col-xs-6 {
+                    width: 100% !important;
+                    float: none !important;
+                    margin-bottom: 25px !important;
+                }
+                .print-footer {
+                    margin-top: 20px !important;
+                }
+            }
+        }
+        .print-only { display: none; }
+    </style>
+}
+
+<div class="page-content-inner">
+    <!-- PRINT HEADER -->
+    <div class="print-only">
+        <div style="text-align:center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 15px;">
+            <h2 style="margin:0; font-weight:900; text-transform:uppercase; letter-spacing:2px; color:#000;">BLAACKFOREST</h2>
+            <h4 style="margin:5px 0 0 0; font-weight:700; color:#555; text-transform:uppercase; letter-spacing:1px;">DAILY FINAL SETTLEMENT REPORT</h4>
+            <div style="margin-top:8px; font-size:13px; font-weight:bold; color:#333; display: flex; justify-content: center; gap: 60px; align-items: center;">
+                <span>Branch: @Model.BranchName</span>
+                <span>Date: @Model.BusinessDate.ToString("dddd, dd MMM yyyy") (@DateTime.Now.ToString("hh:mm tt"))</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- DATE SELECTION -->
+    <!-- DATE SELECTION -->
+    <div class="row no-print">
+        <div class="col-md-12">
+            <div class="date-picker-container">
+                <form method="get" class="form-inline">
+                    <div class="form-group">
+                        <label class="bold uppercase mr-2" style="margin-right:15px; color:#777;">Settlement Date:</label>
+                        <input type="date" asp-for="BusinessDate" class="form-control input-lg" disabled style="width:250px; font-weight:bold;">
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.IsBlockedByTime)
+    {
+        <div class="row no-print">
+            <div class="col-md-12">
+                <div class="alert alert-danger" style="border-left: 5px solid #e74c3c; background: #fdf2f2; margin-top: 15px; padding: 20px;">
+                    <h4 style="margin:0 0 5px 0; font-weight:bold; color:#c0392b;"><i class="fa fa-clock-o"></i> Settlement Blocked</h4>
+                    <p style="margin:0; color:#c0392b; font-size: 15px;">@Model.BlockedMessage</p>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (!Model.IsStockAdjusted && !Model.IsSubmitted)
+        {
+            <div class="row no-print">
+                <div class="col-md-12">
+                    <div class="alert alert-warning" style="border-left: 5px solid #f1c40f; background: #fef9e7; margin-top: 15px;">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h4 style="margin:0; font-weight:bold; color:#7d6608;"><i class="fa fa-exclamation-triangle"></i> Physical Stock Audit Pending</h4>
+                                <p style="margin:5px 0 0 0; color:#9a7d0a;">Please complete the physical stock audit for <b>@Model.BusinessDate.ToString("dd-MM-yyyy")</b> before entering cash denominations.</p>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <a asp-page="/StockAdjustment_Sales" asp-route-adjDate="@Model.BusinessDate.ToString("yyyy-MM-dd")" class="btn btn-warning bold uppercase">
+                                    <i class="fa fa-sliders-h"></i> Go to Stock Adjustment
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (Model.IsStockAdjusted)
+        {
+            <div class="row no-print">
+                <div class="col-md-12">
+                    <div class="alert alert-success" style="border-left: 5px solid #27ae60; background: #e9f7ef; padding: 10px 15px; margin-top: 15px;">
+                        <i class="fa fa-check-circle"></i> Physical Stock Audit Completed for this date.
+                    </div>
+                </div>
+            </div>
+        }
+
+    <!-- SALES SUMMARY REPORT (HIDDEN INITIALLY) -->
+    <div id="resultSection" class="no-print" style="display: none;">
+        <div class="section-title">Financial Summary</div>
+        <div class="row" style="margin-bottom: 25px;">
+            <div class="col-md-3">
+                <div class="summary-card bg-online">
+                    <span class="val">₹ @((Model.Summary.RegularSalesCard + Model.Summary.OrderFormCard + Model.Summary.RegularSalesUpi + Model.Summary.OrderFormUpi).ToString("N2"))</span>
+                    <span class="lab">Online Payments</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="summary-card bg-sales">
+                    <span class="val">₹ @Model.Summary.RegularSalesCash.ToString("N2")</span>
+                    <span class="lab">Sales (Expected Cash)</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="summary-card bg-order">
+                    <span class="val">₹ @Model.Summary.OrderFormCash.ToString("N2")</span>
+                    <span class="lab">OrderForm (Expected Cash)</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="summary-card bg-expense">
+                    <span class="val">₹ @Model.Summary.TotalExpense.ToString("N2")</span>
+                    <span class="lab">Total Expenses</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title">Stock & Order Analytics</div>
+        <div class="row" style="margin-bottom: 25px;">
+            <div class="col-md-3">
+                <div class="summary-card bg-stock">
+                    <span class="val">@Model.Summary.StockRequestQty.ToString("N2")</span>
+                    <span class="lab">Stock Requested</span>
+                    <span class="metric-sub">Value: ₹ @Model.Summary.StockRequestAmt.ToString("N2")</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="summary-card bg-stock">
+                    <span class="val">@Model.Summary.ReceivedQty.ToString("N2")</span>
+                    <span class="lab">Stock Received</span>
+                    <span class="metric-sub">Value: ₹ @Model.Summary.ReceivedAmt.ToString("N2")</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="summary-card bg-orders">
+                    <span class="val">@Model.Summary.TotalOrders</span>
+                    <span class="lab">Total Orders</span>
+                    <span class="metric-sub">Pending: @Model.Summary.PendingOrderQty</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="summary-card bg-orders">
+                    <span class="val">₹ @Model.Summary.DeliveredOrdersAmt.ToString("N2")</span>
+                    <span class="lab">Delivered Amount</span>
+                    <span class="metric-sub">Processed: @Model.Summary.DeliveredOrdersCount</span>
+                </div>
+            </div>
+            <div class="col-md-3" style="margin-top: 15px;">
+                <div class="summary-card bg-expense">
+                    <span class="val">₹ @Model.Summary.StockReturnAmt.ToString("N2")</span>
+                    <span class="lab">Stock Returns</span>
+                    <span class="metric-sub">Qty: @Model.Summary.StockReturnQty.ToString("N2")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- CASH DENOMINATION ENTRY -->
+        <div class="col-md-6 no-print">
+            <div class="portlet light bordered">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="icon-wallet font-blue"></i>
+                        <span class="caption-subject bold uppercase font-blue">Cash Denominations</span>
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    @Html.AntiForgeryToken()
+                    <!-- Nav tabs -->
+                    <ul class="nav nav-tabs" style="margin-bottom:15px;">
+                        <li class="active">
+                            <a href="#tab_total" data-toggle="tab" class="bold uppercase">
+                                <i class="fa fa-wallet font-blue"></i> Total Available Cash
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#tab_closing" data-toggle="tab" class="bold uppercase">
+                                <i class="fa fa-lock font-purple"></i> Closing Cash
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#tab_office" data-toggle="tab" class="bold uppercase">
+                                <i class="fa fa-building font-green"></i> Cash to Office
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <!-- Tab 1: Total Available Cash -->
+                        <div class="tab-pane fade active in" id="tab_total">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-denom" id="denomGridTotal">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:200px;">Currency</th>
+                                            <th style="text-align:center;">Count</th>
+                                            <th style="text-align:right;">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var denom in Model.Denominations)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <input type="hidden" class="denom-val" value="@denom.Value" />
+                                                    <span class="bold" style="font-size:16px;">₹ @denom.Value</span>
+                                                </td>
+                                                <td align="center">
+                                                    <input type="number" class="form-control denom-input denom-input-total" value="@denom.Count" min="0" oninput="calculateTotalGrid(this)" @(Model.IsDenominationsLocked ? "readonly" : "") style="@(Model.IsDenominationsLocked ? "background:#f9f9f9;" : "") width: 100px; text-align: right; font-weight: bold;">
+                                                </td>
+                                                <td align="right">
+                                                    <span class="denom-row-total text-muted">₹ 0.00</span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr style="background: #e8f4f8;">
+                                            <th colspan="2" style="text-align:right; vertical-align:middle; font-size:16px;">TOTAL AVAILABLE CASH</th>
+                                            <th style="text-align:right;">
+                                                <span id="totalPhysical" class="font-blue bold" style="font-size:20px;">₹ 0.00</span>
+                                            </th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: Closing Cash -->
+                        <div class="tab-pane fade" id="tab_closing">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-denom" id="denomGridClosing">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:200px;">Currency</th>
+                                            <th style="text-align:center;">Count</th>
+                                            <th style="text-align:right;">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var denom in Model.DenominationsClosing)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <input type="hidden" class="denom-val" value="@denom.Value" />
+                                                    <span class="bold" style="font-size:16px;">₹ @denom.Value</span>
+                                                </td>
+                                                <td align="center">
+                                                    <input type="number" class="form-control denom-input denom-input-closing" value="@denom.Count" min="0" oninput="calculateClosingGrid(this)" @(Model.IsDenominationsLocked ? "readonly" : "") style="@(Model.IsDenominationsLocked ? "background:#f9f9f9;" : "") width: 100px; text-align: right; font-weight: bold;">
+                                                </td>
+                                                <td align="right">
+                                                    <span class="denom-row-closing text-muted">₹ 0.00</span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr style="background: #fdf5f5;">
+                                            <th colspan="2" style="text-align:right; vertical-align:middle; font-size:16px;">TOTAL CLOSING CASH</th>
+                                            <th style="text-align:right;">
+                                                <span id="lblClosingCashTotal" class="font-purple bold" style="font-size:20px;">₹ 0.00</span>
+                                            </th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 3: Cash to Office -->
+                        <div class="tab-pane fade" id="tab_office">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-denom" id="denomGridOffice">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:200px;">Currency</th>
+                                            <th style="text-align:center;">Count</th>
+                                            <th style="text-align:right;">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var denom in Model.DenominationsOffice)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <input type="hidden" class="denom-val" value="@denom.Value" />
+                                                    <span class="bold" style="font-size:16px;">₹ @denom.Value</span>
+                                                </td>
+                                                <td align="center">
+                                                    <input type="number" class="form-control denom-input denom-input-office" value="@denom.Count" min="0" oninput="calculateOfficeGrid(this)" @(Model.IsDenominationsLocked ? "readonly" : "") style="@(Model.IsDenominationsLocked ? "background:#f9f9f9;" : "") width: 100px; text-align: right; font-weight: bold;">
+                                                </td>
+                                                <td align="right">
+                                                    <span class="denom-row-office text-muted">₹ 0.00</span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr style="background: #f4faf4;">
+                                            <th colspan="2" style="text-align:right; vertical-align:middle; font-size:16px;">TOTAL CASH TO OFFICE</th>
+                                            <th style="text-align:right;">
+                                                <span id="lblOfficeCashTotal" class="font-green bold" style="font-size:20px;">₹ 0.00</span>
+                                            </th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mismatch Warning Banner -->
+                    <div id="mismatchAlert" class="alert alert-danger" style="margin-top: 15px; display: none;">
+                        <h4 style="margin:0 0 5px 0; font-weight:bold;"><i class="fa fa-exclamation-triangle"></i> Cash Mismatch Warning</h4>
+                        <p style="margin:0; font-size:13px;">The sum of **Closing Cash** and **Cash to Office** does not match **Total Available Cash**! Please reconcile: <br/>
+                        <span id="mismatchDetail" class="bold"></span>
+                        </p>
+                    </div>
+                    
+                    <div class="row" id="submitActionSection" style="margin-top:20px;">
+                        <div class="col-md-12">
+                            <button type="button" class="btn btn-lg blue-sharp btn-block bold uppercase" id="btnRevealResults" onclick="revealResults()" disabled>
+                                <i class="fa fa-eye"></i> SUBMIT
+                            </button>
+                            <p class="text-center text-muted mt-2" style="margin-top:10px; font-size:12px;">
+                                <i class="fa fa-info-circle"></i> This will calculate the difference between your count and the system.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FINAL SETTLEMENT RESULT (HIDDEN INITIALLY) -->
+        <div class="col-md-6">
+            <div class="portlet light bordered" id="reconciliationPortlet" style="min-height: 400px; display: none;">
+                <div class="portlet-title no-print">
+                    <div class="caption">
+                        <i class="icon-speedometer font-red"></i>
+                        <span class="caption-subject bold uppercase font-red">3-Step Reconciliation</span>
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <!-- STEP A -->
+                    <div class="form-group no-print" style="display: none !important;">
+                        <input type="hidden" id="txtCashToOffice" value="0">
+                    </div>
+
+                    <!-- STEP A & B PRINT ROW -->
+                    <div class="reconciliation-print-row">
+                        <!-- STEP A -->
+                        <div class="well step-a-container" style="padding:15px; font-size:13px; background:#e8f4f8; border: 1px solid #bce8f1; margin-bottom: 15px;">
+                            <span class="text-primary uppercase bold" style="display:block; margin-bottom:10px; border-bottom:2px solid #bce8f1; padding-bottom:5px;">Net Collection</span>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Cash to Office:</div>
+                                <div class="col-xs-4 text-right bold" id="recPhysical">₹ 0.00</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">(+) Closing Cash:</div>
+                                <div class="col-xs-4 text-right text-success" id="recClosingCash">₹ 0.00</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Card (POS + Orders):</div>
+                                <div class="col-xs-4 text-right">₹ @((Model.Summary.RegularSalesCard + Model.Summary.OrderFormCard).ToString("N2"))</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">UPI (POS + Orders):</div>
+                                <div class="col-xs-4 text-right">₹ @((Model.Summary.RegularSalesUpi + Model.Summary.OrderFormUpi).ToString("N2"))</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Online Payment:</div>
+                                <div class="col-xs-4 text-right">₹ @((Model.Summary.OnlineSales + Model.Summary.SwiggySales + Model.Summary.ZomatoSales).ToString("N2"))</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Staff Credit:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.StaffCredit.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Expenses:</div>
+                                <div class="col-xs-4 text-right text-danger">₹ @Model.Summary.TotalExpense.ToString("N2")</div>
+                            </div>
+                            <hr style="margin:5px 0; border-top:1px solid #bce8f1;">
+                            <div class="row" style="margin-bottom:5px; font-weight:bold;">
+                                <div class="col-xs-8">Total Collection:</div>
+                                <div class="col-xs-4 text-right" id="recTotalCollection">₹ 0.00</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">(-) Opening Cash:</div>
+                                <div class="col-xs-4 text-right text-danger">₹ @Model.Summary.OpeningCash.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="background:#d9edf7; padding:8px 0; font-weight:900; font-size:15px; border-radius:4px; margin-top:5px;">
+                                <div class="col-xs-8 text-primary">Net Collection:</div>
+                                <div class="col-xs-4 text-right text-primary" id="recNetCollection">₹ 0.00</div>
+                            </div>
+                        </div>
+
+                        <!-- STEP B -->
+                        <div class="well step-b-container" style="padding:15px; font-size:13px; background:#fcf8e3; border: 1px solid #faebcc; margin-bottom: 15px;">
+                            <span class="text-warning uppercase bold" style="display:block; margin-bottom:10px; border-bottom:2px solid #faebcc; padding-bottom:5px;">Store Sales</span>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Customer Cash:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.RegularSalesCash.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Customer Card:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.RegularSalesCard.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Customer UPI:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.RegularSalesUpi.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Orderform Cash:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.OrderFormCash.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Orderform Card:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.OrderFormCard.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Orderform UPI:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.OrderFormUpi.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Website / App:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.OnlineSales.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Swiggy:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.SwiggySales.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Zomato:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.ZomatoSales.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="margin-bottom:5px;">
+                                <div class="col-xs-8">Staff Credit:</div>
+                                <div class="col-xs-4 text-right">₹ @Model.Summary.StaffCredit.ToString("N2")</div>
+                            </div>
+                            <div class="row" style="background:#fcf8e3; padding:8px 0; font-weight:900; font-size:15px; border-radius:4px; margin-top:5px; border-top:2px solid #faebcc;">
+                                <div class="col-xs-8 text-warning">Total Store Sales:</div>
+                                <div class="col-xs-4 text-right text-warning" id="recStoreSales">₹ @((Model.Summary.RegularSalesCash + Model.Summary.RegularSalesCard + Model.Summary.RegularSalesUpi + Model.Summary.OrderFormCash + Model.Summary.OrderFormCard + Model.Summary.OrderFormUpi + Model.Summary.OnlineSales + Model.Summary.SwiggySales + Model.Summary.ZomatoSales + Model.Summary.StaffCredit).ToString("N2"))</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP C -->
+                    <div class="well step-c-container" style="padding:15px; font-size:15px; background:#f9f2f4; border: 1px solid #ebccd1;">
+                        <span class="text-danger uppercase bold" style="display:block; margin-bottom:10px; border-bottom:2px solid #ebccd1; padding-bottom:5px;">Reconciliation (Discrepancy)</span>
+                        <div class="row" style="margin-bottom:5px;">
+                            <div class="col-xs-8">Net Collection:</div>
+                            <div class="col-xs-4 text-right" id="recDiffNet">₹ 0.00</div>
+                        </div>
+                        <div class="row" style="margin-bottom:5px;">
+                            <div class="col-xs-8">(-) Store Sales:</div>
+                            <div class="col-xs-4 text-right">₹ @((Model.Summary.RegularSalesCash + Model.Summary.RegularSalesCard + Model.Summary.RegularSalesUpi + Model.Summary.OrderFormCash + Model.Summary.OrderFormCard + Model.Summary.OrderFormUpi + Model.Summary.OnlineSales + Model.Summary.SwiggySales + Model.Summary.ZomatoSales + Model.Summary.StaffCredit).ToString("N2"))</div>
+                        </div>
+                        <div class="row" style="margin-top:10px;">
+                            <div class="col-xs-8" id="diffLabel" style="font-weight:900; font-size: 18px;">Variance:</div>
+                            <div class="col-xs-4 text-right" id="recDiff" style="font-weight:900; font-size: 20px;">₹ 0.00</div>
+                        </div>
+                    </div>
+
+                    <!-- PRINT ONLY DENOMINATIONS -->
+                    <div class="print-only print-only-denominations" style="margin-top: 25px; clear: both; width: 100%;">
+                        <span class="bold uppercase" style="display:block; margin-bottom:10px; border-bottom:2px solid #333; padding-bottom:5px; font-size:14px;">Cash Denominations Summary</span>
+                        <table class="table table-bordered text-center print-denom-table" style="width: 100%; border: 1px solid #ddd; font-size: 12px; margin-bottom: 20px;">
+                            <thead>
+                                <tr style="background-color: #f9f9f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                                    <th rowspan="2" style="text-align: left; font-weight: bold; padding: 6px; vertical-align: middle;">Denomination</th>
+                                    <th colspan="2" style="text-align: center; font-weight: bold; padding: 6px;">Total Available Cash</th>
+                                    <th colspan="2" style="text-align: center; font-weight: bold; padding: 6px;">Closing Cash</th>
+                                    <th colspan="2" style="text-align: center; font-weight: bold; padding: 6px;">Cash to Office</th>
+                                </tr>
+                                <tr style="background-color: #f9f9f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                                    <th style="text-align: center; font-weight: bold; padding: 6px;">Count</th>
+                                    <th style="text-align: right; font-weight: bold; padding: 6px;">Amount</th>
+                                    <th style="text-align: center; font-weight: bold; padding: 6px;">Count</th>
+                                    <th style="text-align: right; font-weight: bold; padding: 6px;">Amount</th>
+                                    <th style="text-align: center; font-weight: bold; padding: 6px;">Count</th>
+                                    <th style="text-align: right; font-weight: bold; padding: 6px;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var val in new[] { 500, 200, 100, 50, 20, 10, 5, 2, 1 })
+                                {
+                                    var denomTotal = Model.Denominations.FirstOrDefault(x => x.Value == val);
+                                    var denomClosing = Model.DenominationsClosing.FirstOrDefault(x => x.Value == val);
+                                    var denomOffice = Model.DenominationsOffice.FirstOrDefault(x => x.Value == val);
+                                    <tr>
+                                        <td style="text-align: left; font-weight: bold; padding: 6px; background-color: #f9f9f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;">₹ @val</td>
+                                        <td style="padding: 6px;"><span class="print-denom-total-@val">@(denomTotal?.Count ?? 0)</span></td>
+                                        <td style="padding: 6px; text-align: right;"><span class="print-denom-total-amt-@val">₹ @(((denomTotal?.Count ?? 0) * val).ToString("N2"))</span></td>
+                                        <td style="padding: 6px;"><span class="print-denom-closing-@val">@(denomClosing?.Count ?? 0)</span></td>
+                                        <td style="padding: 6px; text-align: right;"><span class="print-denom-closing-amt-@val">₹ @(((denomClosing?.Count ?? 0) * val).ToString("N2"))</span></td>
+                                        <td style="padding: 6px;"><span class="print-denom-office-@val">@(denomOffice?.Count ?? 0)</span></td>
+                                        <td style="padding: 6px; text-align: right;"><span class="print-denom-office-amt-@val">₹ @(((denomOffice?.Count ?? 0) * val).ToString("N2"))</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr style="font-weight: bold; background-color: #f5f5f5;">
+                                    <td style="text-align: left; padding: 6px;">Total</td>
+                                    <td style="text-align: center; padding: 6px;"><span id="print-denom-total-sum-count">@Model.Denominations.Sum(x => x.Count)</span></td>
+                                    <td style="text-align: right; padding: 6px;"><span id="print-denom-total-sum-amt">₹ @Model.Denominations.Sum(x => x.Count * x.Value).ToString("N2")</span></td>
+                                    <td style="text-align: center; padding: 6px;"><span id="print-denom-closing-sum-count">@Model.DenominationsClosing.Sum(x => x.Count)</span></td>
+                                    <td style="text-align: right; padding: 6px;"><span id="print-denom-closing-sum-amt">₹ @Model.DenominationsClosing.Sum(x => x.Count * x.Value).ToString("N2")</span></td>
+                                    <td style="text-align: center; padding: 6px;"><span id="print-denom-office-sum-count">@Model.DenominationsOffice.Sum(x => x.Count)</span></td>
+                                    <td style="text-align: right; padding: 6px;"><span id="print-denom-office-sum-amt">₹ @Model.DenominationsOffice.Sum(x => x.Count * x.Value).ToString("N2")</span></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- COMMENTS SECTION -->
+                    <div id="commentsSection" style="margin-top:10px;">
+                        <label class="bold uppercase no-print" style="color:#777; font-size:11px;">Closing Remarks / Discrepancy Notes:</label>
+                        <textarea id="txtComments" class="form-control no-print" rows="3" placeholder="Enter reason for variance if any..." @(Model.IsSubmitted ? "readonly" : "")>@Model.SavedComments</textarea>
+                        <div id="commentWarning" style="color:#e74c3c; font-size:12px; font-weight:bold; margin-top:5px; display:none;">
+                            <i class="fa fa-warning"></i> Comments are mandatory for non-zero variance!
+                        </div>
+                        <div class="print-only print-comments-container" style="border-bottom: 1px dashed #999; padding-bottom: 5px; min-height: 25px; font-size: 11px; margin-top: 5px;">
+                            <span class="bold uppercase" style="font-size: 10px; color: #555; display: block; margin-bottom: 2px;">Closing Remarks / Discrepancy Notes:</span>
+                            <span id="printComments">@Model.SavedComments</span>
+                        </div>
+                    </div>
+
+                    <div class="text-center no-print" style="margin-top:20px;">
+                        <button type="button" class="btn btn-lg green-jungle btn-block bold uppercase" id="btnFinalSave" onclick="saveSettlement()">
+                            <i class="fa fa-check-circle"></i> Confirm & Final Day Close
+                        </button>
+                        <button class="btn btn-sm btn-default btn-block" onclick="window.print()" style="margin-top:10px;">
+                            <i class="fa fa-print"></i> Print Reporting Layout
+                        </button>
+                    </div>
+
+                    <!-- PRINT FOOTER -->
+                    <div class="print-only print-footer" style="margin-top: 30px;">
+                        <div class="row">
+                            <div class="col-xs-6" style="text-align:center;">
+                                <div style="width: 200px; margin: 0 auto;">
+                                    <hr style="border-top: 1px solid #000 !important; margin-top: 0; margin-bottom: 5px; border-bottom: none; border-left: none; border-right: none;" />
+                                    <p class="bold" style="font-size: 11px; margin: 0;">Manager Signature</p>
+                                </div>
+                            </div>
+                            <div class="col-xs-6" style="text-align:center;">
+                                <div style="width: 200px; margin: 0 auto;">
+                                    <hr style="border-top: 1px solid #000 !important; margin-top: 0; margin-bottom: 5px; border-bottom: none; border-left: none; border-right: none;" />
+                                    <p class="bold" style="font-size: 11px; margin: 0;">Accounts / Auditor Signature</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="text-align:center; margin-top:40px; font-size:10px; color:#888;">
+                            Report Printed on: @DateTime.Now.ToString("dd-MMM-yyyy HH:mm:ss")
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROMPT TO ENTER DENOMINATIONS -->
+            <div id="entryPrompt" class="text-center" style="padding: 100px 20px; border: 2px dashed #ddd; border-radius: 8px; background: #fafafa;">
+                <i class="icon-pencil font-grey-cascade" style="font-size: 48px; display: block; margin-bottom: 20px;"></i>
+                <h4 class="font-grey-cascade uppercase bold">Enter Physical Cash Counts</h4>
+                <p class="text-muted">Click "Submit" to reveal system totals and finalize the report.</p>
+            </div>
+        </div>
+    </div>
+}
+
+</div>
+
+@section Scripts {
+    <script>
+        const onlineTotal = @(Model.Summary.OnlineSales + Model.Summary.SwiggySales + Model.Summary.ZomatoSales);
+        const storeSales = @(Model.Summary.RegularSalesCash + Model.Summary.RegularSalesCard + Model.Summary.RegularSalesUpi + Model.Summary.OrderFormCash + Model.Summary.OrderFormCard + Model.Summary.OrderFormUpi + Model.Summary.OnlineSales + Model.Summary.SwiggySales + Model.Summary.ZomatoSales + Model.Summary.StaffCredit);
+        const expenses = @Model.Summary.TotalExpense;
+        const openingCash = @Model.Summary.OpeningCash;
+        const cardTotal = @(Model.Summary.RegularSalesCard + Model.Summary.OrderFormCard);
+        const upiTotal = @(Model.Summary.RegularSalesUpi + Model.Summary.OrderFormUpi);
+        const swiggyTotal = @Model.Summary.SwiggySales;
+        const zomatoTotal = @Model.Summary.ZomatoSales;
+        let isSubmitted = @(Model.IsSubmitted.ToString().ToLower());
+
+        $(document).ready(function() {
+            $('#printComments').text($('#txtComments').val());
+            // Populate total grid row amounts
+            $('.denom-input-total').each(function() {
+                let row = $(this).closest('tr');
+                let val = parseFloat(row.find('.denom-val').val());
+                let count = parseInt($(this).val()) || 0;
+                row.find('.denom-row-total').text("₹ " + (val * count).toLocaleString(undefined, {minimumFractionDigits: 2}));
+                $(`.print-denom-total-${val}`).text(count);
+                $(`.print-denom-total-amt-${val}`).text("₹ " + (val * count).toLocaleString(undefined, {minimumFractionDigits: 2}));
+            });
+
+            // Populate closing grid row amounts
+            $('.denom-input-closing').each(function() {
+                let row = $(this).closest('tr');
+                let val = parseFloat(row.find('.denom-val').val());
+                let count = parseInt($(this).val()) || 0;
+                row.find('.denom-row-closing').text("₹ " + (val * count).toLocaleString(undefined, {minimumFractionDigits: 2}));
+                $(`.print-denom-closing-${val}`).text(count);
+                $(`.print-denom-closing-amt-${val}`).text("₹ " + (val * count).toLocaleString(undefined, {minimumFractionDigits: 2}));
+            });
+
+            // Populate office grid row amounts
+            $('.denom-input-office').each(function() {
+                let row = $(this).closest('tr');
+                let val = parseFloat(row.find('.denom-val').val());
+                let count = parseInt($(this).val()) || 0;
+                row.find('.denom-row-office').text("₹ " + (val * count).toLocaleString(undefined, {minimumFractionDigits: 2}));
+                $(`.print-denom-office-${val}`).text(count);
+                $(`.print-denom-office-amt-${val}`).text("₹ " + (val * count).toLocaleString(undefined, {minimumFractionDigits: 2}));
+            });
+                
+            @if (Model.IsDenominationsLocked)
+            {
+                <text>
+                let savedPhys = @Model.SavedPhysicalCash;
+                let savedCashToOffice = @Model.SavedCashToOffice;
+                let savedClosingCash = 0;
+                $('.denom-input-closing').each(function() {
+                    let v = parseFloat($(this).closest('tr').find('.denom-val').val());
+                    let c = parseInt($(this).val()) || 0;
+                    savedClosingCash += (v * c);
+                });
+
+                $('#totalPhysical').text("₹ " + savedPhys.toLocaleString(undefined, {minimumFractionDigits: 2}));
+                $('#lblClosingCashTotal').text("₹ " + savedClosingCash.toLocaleString(undefined, {minimumFractionDigits: 2}));
+                $('#lblOfficeCashTotal').text("₹ " + savedCashToOffice.toLocaleString(undefined, {minimumFractionDigits: 2}));
+                $('#txtCashToOffice').val(savedCashToOffice);
+                $('#recClosingCash').text("₹ " + savedClosingCash.toLocaleString(undefined, {minimumFractionDigits: 2}));
+
+                $('#btnRevealResults').hide();
+                $('#resultSection, #reconciliationPortlet').show();
+                $('#entryPrompt').hide();
+                </text>
+            }
+
+            @if (Model.IsSubmitted)
+            {
+                <text>
+                let savedPhys = @Model.SavedPhysicalCash;
+                let savedCashToOffice = @Model.SavedCashToOffice;
+                let savedClosingCash = 0;
+                $('.denom-input-closing').each(function() {
+                    let v = parseFloat($(this).closest('tr').find('.denom-val').val());
+                    let c = parseInt($(this).val()) || 0;
+                    savedClosingCash += (v * c);
+                });
+
+                $('#txtCashToOffice').val(savedCashToOffice);
+                $('#recPhysical').text("₹ " + savedCashToOffice.toLocaleString(undefined, {minimumFractionDigits: 2}));
+                $('#recClosingCash').text("₹ " + savedClosingCash.toLocaleString(undefined, {minimumFractionDigits: 2}));
+                $('#submitActionSection').html('<div class="alert alert-success text-center"><b><i class="fa fa-lock"></i> BUSINESS DAY CLOSED & LOCKED</b></div>');
+                $('#btnRevealResults').hide();
+                $('#resultSection, #reconciliationPortlet').show();
+                $('#entryPrompt').hide();
+                calculateFinalResults(savedPhys, savedClosingCash, savedCashToOffice);
+                </text>
+            }
+            calculateCurrentTotal();
+
+            // Check URL for print trigger
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('print') === 'true') {
+                // Force reveal report sections
+                $('#btnRevealResults').hide();
+                $('#resultSection, #reconciliationPortlet').show();
+                $('#entryPrompt').hide();
+                
+                setTimeout(function() {
+                    window.print();
+                }, 600);
+            }
+        });
+
+        function calculateTotalGrid(input) {
+            if (isSubmitted) return;
+            let row = $(input).closest('tr');
+            let val = parseFloat(row.find('.denom-val').val());
+            let count = parseInt(input.value) || 0;
+            let total = val * count;
+            row.find('.denom-row-total').text("₹ " + total.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            $(`.print-denom-total-${val}`).text(count);
+            $(`.print-denom-total-amt-${val}`).text("₹ " + total.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            calculateCurrentTotal();
+        }
+
+        function calculateClosingGrid(input) {
+            if (isSubmitted) return;
+            let row = $(input).closest('tr');
+            let val = parseFloat(row.find('.denom-val').val());
+            let count = parseInt(input.value) || 0;
+            let total = val * count;
+            row.find('.denom-row-closing').text("₹ " + total.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            $(`.print-denom-closing-${val}`).text(count);
+            $(`.print-denom-closing-amt-${val}`).text("₹ " + total.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            calculateCurrentTotal();
+        }
+
+        function calculateOfficeGrid(input) {
+            if (isSubmitted) return;
+            let row = $(input).closest('tr');
+            let val = parseFloat(row.find('.denom-val').val());
+            let count = parseInt(input.value) || 0;
+            let total = val * count;
+            row.find('.denom-row-office').text("₹ " + total.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            $(`.print-denom-office-${val}`).text(count);
+            $(`.print-denom-office-amt-${val}`).text("₹ " + total.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            calculateCurrentTotal();
+        }
+
+        function calculateCurrentTotal() {
+            let totalPhys = 0;
+            let sumTotalCount = 0;
+            $('.denom-input-total').each(function() {
+                let v = parseFloat($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalPhys += (v * c);
+                sumTotalCount += c;
+            });
+            $('#totalPhysical').text("₹ " + totalPhys.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            $('#print-denom-total-sum-count').text(sumTotalCount);
+            $('#print-denom-total-sum-amt').text("₹ " + totalPhys.toLocaleString(undefined, {minimumFractionDigits: 2}));
+
+            let totalClosing = 0;
+            let sumClosingCount = 0;
+            $('.denom-input-closing').each(function() {
+                let v = parseFloat($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalClosing += (v * c);
+                sumClosingCount += c;
+            });
+            $('#lblClosingCashTotal').text("₹ " + totalClosing.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            $('#recClosingCash').text("₹ " + totalClosing.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            $('#print-denom-closing-sum-count').text(sumClosingCount);
+            $('#print-denom-closing-sum-amt').text("₹ " + totalClosing.toLocaleString(undefined, {minimumFractionDigits: 2}));
+
+            let totalOffice = 0;
+            let sumOfficeCount = 0;
+            $('.denom-input-office').each(function() {
+                let v = parseFloat($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalOffice += (v * c);
+                sumOfficeCount += c;
+            });
+            $('#lblOfficeCashTotal').text("₹ " + totalOffice.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            $('#txtCashToOffice').val(totalOffice);
+            $('#print-denom-office-sum-count').text(sumOfficeCount);
+            $('#print-denom-office-sum-amt').text("₹ " + totalOffice.toLocaleString(undefined, {minimumFractionDigits: 2}));
+
+            // Validation Rule: Total Available Cash must equal Closing Cash + Cash to Office (Removed)
+            $('#mismatchAlert').hide();
+            if (totalPhys > 0 && totalClosing > 0 && totalOffice > 0) {
+                $('#btnRevealResults').prop('disabled', false);
+            } else {
+                $('#btnRevealResults').prop('disabled', true);
+            }
+            $('#btnFinalSave').prop('disabled', false);
+
+            if ($('#reconciliationPortlet').is(':visible')) {
+                calculateFinalResults(totalPhys, totalClosing, totalOffice);
+            }
+        }
+
+        function calculateFinalResults(totalPhys, totalClosing, totalOffice) {
+            let cashToOffice = totalOffice;
+            let closingCash = totalClosing;
+            
+            let openingCash = parseFloat('@Model.Summary.OpeningCash') || 0;
+            let cardTotal = parseFloat('@(Model.Summary.RegularSalesCard + Model.Summary.OrderFormCard)') || 0;
+            let upiTotal = parseFloat('@(Model.Summary.RegularSalesUpi + Model.Summary.OrderFormUpi)') || 0;
+            let onlineTotal = parseFloat('@Model.Summary.OnlineSales') || 0;
+            let swiggyTotal = parseFloat('@Model.Summary.SwiggySales') || 0;
+            let zomatoTotal = parseFloat('@Model.Summary.ZomatoSales') || 0;
+            let expenses = parseFloat('@Model.Summary.TotalExpense') || 0;
+            let staffCredit = parseFloat('@Model.Summary.StaffCredit') || 0;
+            let storeSales = parseFloat('@(Model.Summary.RegularSalesCash + Model.Summary.RegularSalesCard + Model.Summary.RegularSalesUpi + Model.Summary.OrderFormCash + Model.Summary.OrderFormCard + Model.Summary.OrderFormUpi + Model.Summary.OnlineSales + Model.Summary.SwiggySales + Model.Summary.ZomatoSales + Model.Summary.StaffCredit)') || 0;
+            
+            $('#recPhysical').text("₹ " + cashToOffice.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            
+            let totalCollection = cashToOffice + closingCash + cardTotal + upiTotal + onlineTotal + swiggyTotal + zomatoTotal + expenses + staffCredit;
+            $('#recTotalCollection').text("₹ " + totalCollection.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            
+            let netCollection = totalCollection - openingCash;
+            $('#recNetCollection').text("₹ " + netCollection.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            $('#recDiffNet').text("₹ " + netCollection.toLocaleString(undefined, {minimumFractionDigits: 2}));
+
+            let diff = netCollection - storeSales;
+            let diffElem = $('#recDiff');
+            
+            diffElem.text("₹ " + Math.abs(diff).toLocaleString(undefined, {minimumFractionDigits: 2}));
+
+            if (Math.abs(diff) < 0.01) {
+                diffElem.css('color', '#2ecc71');
+                $('#diffLabel').text('Balanced:');
+                $('#commentWarning').fadeOut();
+            } else {
+                if (diff < 0) {
+                    diffElem.css('color', '#e74c3c');
+                    $('#diffLabel').text('Shortage:');
+                } else {
+                    diffElem.css('color', '#f39c12');
+                    $('#diffLabel').text('Surplus:');
+                }
+                
+                if ($('#txtComments').val().trim() === "") {
+                    $('#commentWarning').fadeIn();
+                } else {
+                    $('#commentWarning').fadeOut();
+                }
+            }
+        }
+
+        $('#txtComments').on('input', function() {
+            $('#printComments').text($(this).val());
+            calculateCurrentTotal(); // recalculate to check warning status
+        });
+
+        function revealResults() {
+            if (isSubmitted) return;
+
+            let totalPhys = 0;
+            let denoms = [];
+            $('.denom-input-total').each(function() {
+                let v = parseFloat($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalPhys += (v * c);
+                denoms.push({ Value: v, Count: c });
+            });
+
+            let totalClosing = 0;
+            let denomsClosing = [];
+            $('.denom-input-closing').each(function() {
+                let v = parseFloat($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalClosing += (v * c);
+                denomsClosing.push({ Value: v, Count: c });
+            });
+
+            let totalOffice = 0;
+            let denomsOffice = [];
+            $('.denom-input-office').each(function() {
+                let v = parseFloat($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalOffice += (v * c);
+                denomsOffice.push({ Value: v, Count: c });
+            });
+            let pettyCash = parseFloat('@Model.Summary.PettyCash') || 0;
+            if (pettyCash > 0) {
+                let minAllowed = pettyCash - 500;
+                let maxAllowed = pettyCash + 500;
+                if (totalClosing < minAllowed || totalClosing > maxAllowed) {
+                    alert("Validation Error: Total Closing Cash must be within ±₹500 of the branch's configured Petty Cash amount (₹" + pettyCash.toLocaleString(undefined, {minimumFractionDigits: 2}) + "). Allowed range: ₹" + minAllowed.toLocaleString(undefined, {minimumFractionDigits: 2}) + " to ₹" + maxAllowed.toLocaleString(undefined, {minimumFractionDigits: 2}) + ". Current Closing Cash: ₹" + totalClosing.toLocaleString(undefined, {minimumFractionDigits: 2}));
+                    return;
+                }
+            }
+
+            let data = {
+                Date: "@Model.BusinessDate.ToString("yyyy-MM-dd")",
+                PhysicalCash: totalPhys,
+                ClosingCash: totalClosing,
+                CashToOffice: totalOffice,
+                Denominations: denoms,
+                DenominationsClosing: denomsClosing,
+                DenominationsOffice: denomsOffice
+            };
+            
+            $('#btnRevealResults').html('<i class="fa fa-spinner fa-spin"></i> SAVING...').prop('disabled', true);
+            
+            $.ajax({
+                type: "POST",
+                url: "?handler=SaveDenominations",
+                contentType: "application/json",
+                headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val() },
+                data: JSON.stringify(data),
+                success: function (res) {
+                    if (res.success) {
+                        $('.denom-input').prop('readonly', true).css('background', '#f9f9f9');
+                        $('#btnRevealResults').hide();
+                        
+                        $('#recPhysical').text("₹ " + totalOffice.toLocaleString(undefined, {minimumFractionDigits: 2}));
+                        $('#resultSection, #reconciliationPortlet').fadeIn(function() {
+                            calculateCurrentTotal();
+                        });
+                        $('#entryPrompt').hide();
+                    } else {
+                        alert(res.message);
+                        $('#btnRevealResults').html('<i class="fa fa-eye"></i> SUBMIT').prop('disabled', false);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert("An error occurred while saving denominations: " + (xhr.responseText || error));
+                    $('#btnRevealResults').html('<i class="fa fa-eye"></i> SUBMIT').prop('disabled', false);
+                }
+            });
+        }
+
+        function saveSettlement() {
+            let denoms = [];
+            let totalPhys = 0;
+            $('.denom-input-total').each(function() {
+                let v = parseInt($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalPhys += (v * c);
+                denoms.push({ Value: v, Count: c });
+            });
+
+            let totalClosing = 0;
+            let denomsClosing = [];
+            $('.denom-input-closing').each(function() {
+                let v = parseInt($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalClosing += (v * c);
+                denomsClosing.push({ Value: v, Count: c });
+            });
+
+            let totalOffice = 0;
+            let denomsOffice = [];
+            $('.denom-input-office').each(function() {
+                let v = parseInt($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalOffice += (v * c);
+                denomsOffice.push({ Value: v, Count: c });
+            });
+
+            let cashToOffice = totalOffice;
+            let closingCash = totalClosing;
+            let totalCollection = cashToOffice + closingCash + cardTotal + upiTotal + onlineTotal + expenses;
+            let netCollection = totalCollection - openingCash;
+            let diff = netCollection - storeSales;
+ 
+            let pettyCash = parseFloat('@Model.Summary.PettyCash') || 0;
+            if (pettyCash > 0) {
+                let minAllowed = pettyCash - 500;
+                let maxAllowed = pettyCash + 500;
+                if (closingCash < minAllowed || closingCash > maxAllowed) {
+                    alert("Validation Error: Total Closing Cash must be within ±₹500 of the branch's configured Petty Cash amount (₹" + pettyCash.toLocaleString(undefined, {minimumFractionDigits: 2}) + "). Allowed range: ₹" + minAllowed.toLocaleString(undefined, {minimumFractionDigits: 2}) + " to ₹" + maxAllowed.toLocaleString(undefined, {minimumFractionDigits: 2}) + ". Current Closing Cash: ₹" + closingCash.toLocaleString(undefined, {minimumFractionDigits: 2}));
+                    return;
+                }
+            }
+
+            let comments = $('#txtComments').val().trim();
+            if (Math.abs(diff) >= 0.01 && comments === "") {
+                alert("MANDATORY: You must enter a comment explaining the variance before closing the day.");
+                $('#txtComments').focus();
+                $('#commentWarning').fadeIn();
+                return;
+            }
+
+            if (!confirm("Are you sure? This will lock the business day permanently.")) return;
+
+            let data = {
+                Date: "@Model.BusinessDate.ToString("yyyy-MM-dd")",
+                PhysicalCash: totalPhys,
+                CashToOffice: cashToOffice,
+                ClosingCash: closingCash,
+                Denominations: denoms,
+                DenominationsClosing: denomsClosing,
+                DenominationsOffice: denomsOffice,
+                Comments: comments
+            };
+
+            $('#btnFinalSave').prop('disabled', true).text('Closing Day...');
+
+            fetch('?handler=Submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(res => {
+                if (res.success) {
+                    isSubmitted = true;
+                    $('.denom-input').prop('readonly', true).css('background', '#f9f9f9');
+                    $('#txtCashToOffice').prop('readonly', true).css('background', '#f9f9f9');
+                    $('#btnFinalSave').hide();
+                    $('#submitActionSection').html('<div class="alert alert-success text-center"><b><i class="fa fa-lock"></i> BUSINESS DAY CLOSED & LOCKED</b></div>');
+                    $('#txtComments').prop('readonly', true);
+                    alert('Day closed successfully!');
+                    window.location.href = '/Home';
+                } else {
+                    alert('Error: ' + res.message);
+                    $('#btnFinalSave').prop('disabled', false).text('Confirm & Final Day Close');
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                alert('An error occurred: ' + err.message);
+                $('#btnFinalSave').prop('disabled', false).text('Confirm & Final Day Close');
+            });
+        }
+    </script>
+}
+
+

@@ -1,0 +1,107 @@
+﻿@page
+@model BigBakeryERP.Pages.UomMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "UOM Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Uom_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Uom_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Uom_Master");
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <!-- Grid -->
+        <div class="col-lg-6 col-md-8 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-list"></i>UOM Master
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Unit Of Measure</th>
+                                    <th>Edit</th>
+                                    <th>Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var uom in Model.UomList)
+                                {
+                                    <tr>
+                                        <td>@uom.UomName</td>
+                                        <td>
+                                            @if (canEdit)
+                                            {
+                                                <a asp-page-handler="Edit" asp-route-id="@uom.UnitId">
+                                                    <i class="fa fa-pencil-square-o"></i>
+                                                </a>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (canDelete)
+                                            {
+                                                <a asp-page-handler="Delete" asp-route-id="@uom.UnitId" onclick="return confirm('Delete this UOM?');">
+                                                    <i class="fa fa-trash text-danger"></i>
+                                                </a>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-6 col-md-8 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> Add/Edit UOM
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <form method="post">
+                        <input type="hidden" asp-for="Form.UnitId" />
+
+                        <div class="form-group mb-3">
+                            <label>Unit Of Measure</label>
+                            <input type="text" asp-for="Form.UomName" class="form-control" placeholder="Enter Unit Of Measure" required />
+                        </div>
+
+                        <div class="form-actions d-flex">
+                            @{
+                                bool isEditMode = Model.Form.UnitId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <button type="reset" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </button>
+                        </div>
+
+                        @if (TempData["Message"] != null)
+                        {
+                            <div class="alert alert-success mt-3">@TempData["Message"]</div>
+                        }
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

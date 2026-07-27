@@ -1,0 +1,128 @@
+﻿@page
+@model BigBakeryERP.Pages.FlavourMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Flavour Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Flavour_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Flavour_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Flavour_Master");
+}
+<style>
+    .d-flex.mb-3 {
+        display: flex;
+    }
+</style>
+<div class="container-fluid">
+    <div class="row">
+        <!-- Flavour List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase"><i class="fa fa-list"></i> Flavour Master</div>
+                </div>
+                <div class="portlet-body">
+                    <!-- Search Row -->
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="taxSearch" class="form-control form-control-sm" placeholder="Search Flavour ..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="taxTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Flavour Name</th>
+                                    <th>Is Active</th>
+                                    <th style="width: 70px;">Edit</th>
+                                    <th style="width: 70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var flavour in Model.FlavourList)
+                                {
+                                    <tr>
+                                        <td>@flavour.flavourname</td>
+                                        <td>@(flavour.isactive ? "Yes" : "No")</td>
+                                        <td class="text-center table-actions">
+                                            @if (canEdit)
+                                            {
+                                                <a asp-page="Flavour_Master" asp-page-handler="Edit" asp-route-id="@flavour.flavourid">
+                                                    <i class="fa fa-pencil-square-o text-primary"></i>
+                                                </a>
+                                            }
+                                        </td>
+                                        <td class="text-center table-actions">
+                                            @if (canDelete)
+                                            {
+                                                <form method="post" asp-page-handler="Delete" asp-route-id="@flavour.flavourid" onsubmit="return confirm('Are you sure want to delete?');">
+                                                    <button type="submit" class="btn btn-link p-0">
+                                                        <i class="fa fa-trash text-danger"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!Model.FlavourList.Any())
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center">No flavours found.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> @(Model.Form.flavourid > 0 ? "Edit Flavour Master" : "Add Flavour Master")
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <form method="post">
+                        <input type="hidden" asp-for="Form.flavourid" />
+
+                        <div class="form-group mb-3">
+                            <label>Flavour Name</label>
+                            <input asp-for="Form.flavourname" class="form-control" placeholder="Enter Flavour Name" required />
+                            <span asp-validation-for="Form.flavourname" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>IsActive</label>
+                            <select asp-for="Form.isactive" class="form-control" required>
+                                <option value="true">Yes</option>
+                                <option value="false">No</option>
+                            </select>
+                        </div>
+
+                        <div class="form-actions d-flex">
+                            @{
+                                bool isEditMode = Model.Form.flavourid > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <button type="button" class="btn btn-secondary w-50" onclick="location.href='@Url.Page("Flavour_Master")'">
+                                <i class="fa fa-times"></i> Clear
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

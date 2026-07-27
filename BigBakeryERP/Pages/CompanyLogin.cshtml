@@ -1,0 +1,170 @@
+@page
+@model BigBakeryERP.Pages.CompanyLoginModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Login";
+}
+
+<!DOCTYPE html>
+<!--[if IE 8]> <html lang="en" class="ie8 no-js"> <![endif]-->
+<!--[if IE 9]> <html lang="en" class="ie9 no-js"> <![endif]-->
+<!--[if !IE]><!-->
+<html lang="en">
+<!--<![endif]-->
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] | BigBakeryERP</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="BigBakery Admin Panel Login" name="description" />
+    <meta content="" name="author" />
+    
+    <!-- BEGIN GLOBAL MANDATORY STYLES -->
+    <link href="http://fonts.googleapis.com/css?family=Open+Sans:400,300,600,700&subset=all" rel="stylesheet" type="text/css" />
+    <link href="/assets/global/plugins/font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+    <link href="/assets/global/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+    <!-- END GLOBAL MANDATORY STYLES -->
+    
+    <link rel="shortcut icon" href="favicon.ico" />
+    <style>
+        body.login {
+            background-color: #f4ebd5 !important; /* Premium light biscuit background */
+            font-family: 'Open Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .logo {
+            margin-bottom: 20px;
+            text-align: center;
+            padding: 10px 20px;
+        }
+
+        .logo img {
+            height: 60px;
+        }
+
+        .content {
+            background-color: #ffffff;
+            width: 450px;
+            padding: 40px;
+            border-radius: 4px;
+            box-shadow: 0 8px 24px rgba(93, 77, 66, 0.1); /* Warm-toned shadow matching the biscuit theme */
+        }
+
+        .form-title {
+            color: #48c6cd; /* Light blue/teal color for header */
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        .form-control {
+            background-color: #e3ebf3; /* Light greyish-blue background for inputs */
+            border: none;
+            height: 45px;
+            color: #666;
+            margin-bottom: 20px;
+            padding-left: 15px;
+            border-radius: 2px !important;
+            box-shadow: none;
+        }
+        
+        .form-control:focus {
+            background-color: #dbe4ef;
+            box-shadow: none;
+        }
+
+        .form-control::-webkit-input-placeholder { color: #91a8c0; }
+        .form-control:-ms-input-placeholder { color: #91a8c0; }
+        .form-control::-moz-placeholder { color: #91a8c0; opacity: 1; }
+        .form-control:-moz-placeholder { color: #91a8c0; opacity: 1; }
+
+        .btn-login {
+            background-color: #35cfda; /* Teal button color */
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            font-weight: 600;
+            border-radius: 2px !important;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .btn-login:hover {
+            background-color: #2eb4be;
+            color: white;
+        }
+
+        .copyright {
+            margin-top: 20px;
+            color: #5d4d42; /* Deep warm brown-grey for readability on light biscuit background */
+            font-size: 13px;
+        }
+
+        /* Alert Styling */
+        .alert {
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+
+<body class="login">
+    
+    <div class="logo">
+        <a href="index.html">
+            <img src="/assets/pages/img/new bf logo.png" alt="Blaack Forest" />
+        </a>
+    </div>
+
+    <!-- BEGIN LOGIN -->
+    <div class="content">
+
+        @if (!ModelState.IsValid)
+        {
+            <div class="alert alert-danger">
+                @foreach (var modelError in ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <span>@modelError.ErrorMessage</span><br/>
+                }
+            </div>
+        }
+
+
+        
+        <!-- BEGIN LOGIN FORM -->
+        <form class="login-form" method="post">
+
+            <h3 class="form-title">Login</h3>
+
+            <div class="form-group">
+                <input class="form-control" type="text" placeholder="Username" asp-for="UserName" required autocomplete="username" />
+            </div>
+
+            <div class="form-group">
+                <input class="form-control" type="password" placeholder="Password" asp-for="Password" required autocomplete="current-password" />
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-login">LOGIN</button>
+            </div>
+        </form>
+        <!-- END LOGIN FORM -->
+    </div>
+    
+    <div class="copyright"> 2026 &copy; Bigdbiz Solutions - BigBakeryERP. </div>
+
+    <!-- BEGIN CORE PLUGINS -->
+    <script src="/assets/global/plugins/jquery.min.js" type="text/javascript"></script>
+    <script src="/assets/global/plugins/bootstrap/js/bootstrap.min.js" type="text/javascript"></script>
+    <!-- END CORE PLUGINS -->
+
+</body>
+</html>

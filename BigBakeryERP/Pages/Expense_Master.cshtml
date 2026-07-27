@@ -1,0 +1,136 @@
+@page
+@model BigBakeryERP.Pages.ExpenseMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Expense Master";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Expense_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Expense_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Expense_Master");
+}
+
+<div class="row">
+    <!-- Left: Expense List -->
+    <div class="col-lg-8 col-md-6 mb-3">
+        <div class="portlet box red">
+            <div class="portlet-title d-flex justify-content-between align-items-center">
+                <div class="caption bold uppercase"><i class="fa fa-list"></i> Expense Master</div>
+            </div>
+            <div class="portlet-body p-3">
+                <!-- Search & Reset Row -->
+                <div style="display: inline-flex; gap: 0.5rem; width: 50%; margin-bottom: 0.5rem;">
+                    <input type="text" id="expenseSearch" class="form-control form-control-sm"
+                           placeholder="Search Expense..." style="flex: 1;" />
+                    <button type="button" id="resetSearch" class="btn btn-sm btn-secondary"
+                            style="flex: 0 0 auto; margin-left: 0.5rem;">
+                        Reset
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="expenseTable" class="table table-striped table-bordered table-hover text-center align-middle">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Expense</th>
+                                <th style="width: 70px;">Edit</th>
+                                <th style="width: 70px;">Delete</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Expenses)
+                            {
+                                <tr>
+                                    <td>@item.expense</td>
+                                    <td class="text-center">
+                                        @if (canEdit)
+                                        {
+                                            <form method="post" style="display:inline;">
+                                                <input type="hidden" name="command" value="Edit" />
+                                                <input type="hidden" name="id" value="@item.eid" />
+                                                <button type="submit" class="btn btn-link p-0" style="color: #337ab7;">
+                                                    <i class="fa fa-pencil-square-o"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (canDelete)
+                                        {
+                                            <form method="post" style="margin:0;">
+                                                <input type="hidden" name="command" value="Delete" />
+                                                <input type="hidden" name="id" value="@item.eid" />
+                                                <button type="submit" class="btn btn-link p-0" style="color: red;" onclick="return confirm('Delete this expense?');">
+                                                    <i class="fa fa-trash-o"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Add/Edit Expense Form -->
+    <div class="col-lg-4 col-md-12 mb-3">
+        <div class="portlet box red" style="max-height: 90vh; display: flex; flex-direction: column;">
+            <!-- Header -->
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-plus-circle"></i> Add Expense
+                </div>
+            </div>
+
+            <!-- Form Body -->
+            <div class="portlet-body form" style="flex: 1; overflow-y: auto;">
+                <form method="post">
+                    <div asp-validation-summary="All" class="text-danger"></div>
+                    <input type="hidden" name="command" value="Save" />
+                    <input type="hidden" asp-for="Form.eid" />
+
+                    <div class="form-body p-3">
+                        <div class="form-group mb-3">
+                            <label>Expense</label>
+                            <input asp-for="Form.expense" class="form-control" placeholder="Enter Expense" required />
+                        </div>
+
+                        <div class="form-actions d-flex gap-2">
+                            @{
+                                bool isEditMode = Model.Form.eid > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success" style="width:48%;">Save</button>
+                            }
+                            <a asp-page="./ExpenseMaster" class="btn btn-secondary" style="width:48%;">Cancel</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="/assets/global/plugins/jquery.min.js"></script>
+<script src="/assets/global/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $("#expenseSearch").on("keyup", function () {
+            var value = $(this).val().toLowerCase();
+            $("#expenseTable tbody tr").filter(function () {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+            });
+        });
+
+        $("#resetSearch").click(function () {
+            $("#expenseSearch").val('');
+            $("#expenseTable tbody tr").show();
+        });
+    });
+</script>

@@ -1,0 +1,171 @@
+﻿@page
+@model BigBakeryERP.Pages.DepartmentMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Department Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Department_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Department_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Department_Master");
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+        }
+
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 6px;
+        }
+
+        .checkbox-item label {
+            margin-left: 4px;
+            font-weight: normal;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Department List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-list"></i> Department / Segment Master
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <!-- Search -->
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="deptSearch" class="form-control form-control-sm" placeholder="Search Department..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+                    <!-- Department Table -->
+                    <div class="table-responsive">
+                        <table id="deptTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Department / Segment Name</th>
+                                    <th>Is Active</th>
+                                    <th style="width: 70px;">Edit</th>
+                                    <th style="width: 70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.DepartmentList != null && Model.DepartmentList.Count > 0)
+                                {
+                                    foreach (var dept in Model.DepartmentList)
+                                    {
+                                        <tr>
+                                            <td>@dept.DepartmentName</td>
+                                            <td>@(dept.IsActive ? "Yes" : "No")</td>
+                                            <td>
+                                                @if (canEdit)
+                                                {
+                                                    <a asp-page-handler="Edit" asp-route-id="@dept.DepartmentId" asp-route-companyId="@dept.CompanyId">
+                                                        <i class="fa fa-pencil-square-o"></i>
+                                                    </a>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (canDelete)
+                                                {
+                                                    <form method="post" asp-page-handler="Delete" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this department?');">
+                                                        <input type="hidden" name="id" value="@dept.DepartmentId" />
+                                                        <input type="hidden" name="companyId" value="@dept.CompanyId" />
+                                                        <button type="submit" class="btn btn-link p-0">
+                                                            <i class="fa fa-trash text-danger"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="4" class="text-center text-muted">No Departments Found</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> Add Department / Segment
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <p class="card-subtitle">
+                        <span id="blinkText" style="font-weight:bold;">
+                            Need To Add Department / Segment Master
+                        </span>
+                    </p>
+
+                    <form method="post" asp-page-handler="Save">
+                        <input type="hidden" asp-for="Department.DepartmentId" />
+                        <input type="hidden" asp-for="Department.CompanyId" value="@Guid.Parse("00000000-0000-0000-0000-000000000001")" />
+
+                        <div class="form-group mb-3">
+                            <label>Department / Segment Name</label>
+                            <input asp-for="Department.DepartmentName" class="form-control" placeholder="Enter Department Name" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Is Active</label>
+                            <select asp-for="Department.IsActive" class="form-control" required>
+                                <option value="true">Yes</option>
+                                <option value="false">No</option>
+                            </select>
+                        </div>
+
+                        <div class="form-actions d-flex">
+                            @{
+                                bool isEditMode = Model.Department != null && Model.Department.DepartmentId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <button type="reset" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Blinking Text -->
+<script>
+    const text = document.getElementById('blinkText');
+    const colors = ['dodgerblue', 'red', 'green', 'orange', 'purple'];
+    let i = 0;
+    setInterval(() => {
+        text.style.visibility = (text.style.visibility === 'hidden') ? 'visible' : 'hidden';
+        if (text.style.visibility === 'visible') {
+            text.style.color = colors[i];
+            i = (i + 1) % colors.length;
+        }
+    }, 500);
+</script>

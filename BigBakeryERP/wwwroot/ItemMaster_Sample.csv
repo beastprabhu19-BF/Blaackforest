@@ -1,0 +1,2 @@
+ItemName,CategoryName,SubCategoryName,ItemType,PrintItemName,MRPPrice,Rate,TaxRate,RateType,UOM,FoodType,ReceivedQty,SerialNo,HSNCode,BarCode,Description,ProductionUOM,MinStockAlert,ExpiryDays,ImagePath,IsDisplayOnline,IsOpenRateRequired,QtyType,IsAddon,MaintenanceStock,IsNegativeStockAllowed,IsKOTRequired,IsCookingInstructionRequired,IsBarcodeRequired
+Black Forest Cake,Pastries,Cream Cakes,Product,Black Forest,500.00,500.00,5,Inclusive,Nos,Veg,10,1001,1905,890123456,Fresh Chocolate Cake,Kg,5,3,,TRUE,FALSE,Integer,FALSE,TRUE,FALSE,TRUE,FALSE,FALSE

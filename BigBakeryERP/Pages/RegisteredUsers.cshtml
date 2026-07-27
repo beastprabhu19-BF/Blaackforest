@@ -1,0 +1,335 @@
+@page
+@model BigBakeryERP.Pages.RegisteredUsersModel
+@{
+    ViewData["Title"] = "Registered Users";
+}
+
+<style>
+    .portlet {
+        background-color: #fff;
+        border: 1px solid #e7ecf1;
+        margin-bottom: 20px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .portlet.box.red > .portlet-title {
+        background-color: #e7505a;
+        color: #fff;
+        padding: 10px 15px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .caption {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+        flex: 0 0 auto;
+    }
+
+    .actions {
+        margin-left: auto;
+        display: flex;
+        gap: 5px;
+    }
+
+    .portlet-body {
+        padding: 15px;
+    }
+
+    .filter-section {
+        background-color: #f8f9fa;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-radius: 4px;
+    }
+
+    .filter-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+
+    .filter-item {
+        flex: 1;
+        min-width: 150px;
+    }
+
+    .filter-item label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: 600;
+        font-size: 1.3rem;
+    }
+
+    .filter-item input,
+    .filter-item select {
+        width: 100%;
+        padding: 6px 10px;
+        border: 1px solid #ddd;
+        border-radius: 3px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table {
+        width: 100%;
+        table-layout: auto;
+        white-space: nowrap;
+    }
+
+    .table thead th {
+        background-color: #f8f9fa;
+        color: #333;
+        font-weight: 700;
+        font-size: 1.3rem;
+        border: 1px solid #dee2e6;
+        vertical-align: middle;
+        text-align: center;
+        padding: 10px 8px;
+        white-space: nowrap;
+    }
+
+    .table tbody td {
+        font-size: 1.3rem;
+        vertical-align: middle;
+        border: 1px solid #e7ecf1;
+        padding: 8px;
+        text-align: center;
+    }
+
+    .table tbody td.text-left {
+        text-align: left;
+    }
+
+    .badge {
+        padding: 5px 10px;
+        border-radius: 3px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .badge-info {
+        background-color: #5bc0de;
+        color: white;
+    }
+
+    .badge-success {
+        background-color: #5cb85c;
+        color: white;
+    }
+
+    .btn {
+        padding: 6px 12px;
+        font-size: 0.9rem;
+        border-radius: 3px;
+        cursor: pointer;
+        border: none;
+        white-space: nowrap;
+        margin: 2px;
+    }
+
+    .btn-primary {
+        background-color: #337ab7;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background-color: #286090;
+    }
+
+    .btn-success {
+        background-color: #5cb85c;
+        color: white;
+    }
+
+    .btn-success:hover {
+        background-color: #4cae4c;
+    }
+
+    /* Print Styles */
+    @@media print {
+        .portlet-title .actions,
+        .filter-section,
+        .page-sidebar-wrapper,
+        .page-header {
+            display: none !important;
+        }
+
+        .portlet {
+            border: none;
+            box-shadow: none;
+        }
+
+        .table {
+            font-size: 10pt;
+        }
+
+        .table thead th {
+            background-color: #f0f0f0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        body {
+            margin: 0;
+            padding: 10px;
+        }
+
+        .portlet-title {
+            background-color: #e7505a !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+</style>
+
+<div class="portlet box red">
+    <div class="portlet-title">
+        <div class="caption">
+            <i class="fa fa-users"></i> REGISTERED USERS
+        </div>
+        <div class="actions">
+            <button onclick="window.print()" class="btn btn-primary btn-sm">
+                <i class="fa fa-print"></i> Print
+            </button>
+            <button onclick="exportToCSV()" class="btn btn-success btn-sm">
+                <i class="fa fa-download"></i> Export to CSV
+            </button>
+        </div>
+    </div>
+    <div class="portlet-body">
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <form method="get">
+                <div class="filter-row">
+                    <div class="filter-item">
+                        <label>Search</label>
+                        <input type="text" name="SearchTerm" value="@Model.SearchTerm" placeholder="Company, Email, Mobile..." />
+                    </div>
+                    <div class="filter-item">
+                        <label>Plan Type</label>
+                        <select name="PlanFilter">
+                            <option value="">All Plans</option>
+                            <option value="trial" selected="@(Model.PlanFilter == "trial")">Trial</option>
+                            <option value="paid" selected="@(Model.PlanFilter == "paid")">Paid</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>From Date</label>
+                        <input type="date" name="FromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="filter-item">
+                        <label>To Date</label>
+                        <input type="date" name="ToDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="filter-item" style="flex: 0;">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-search"></i> Search
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <p style="margin-bottom: 10px; font-weight: 600;">Total Registrations: @Model.Registrations.Count</p>
+
+        <!-- Registrations Table -->
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered table-hover" id="registrationTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Company Name</th>
+                        <th>Email</th>
+                        <th>Mobile</th>
+                        <th>City</th>
+                        <th>Branches</th>
+                        <th>Plan</th>
+                        <th>Registration Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Registrations != null && Model.Registrations.Count > 0)
+                    {
+                        foreach (var reg in Model.Registrations)
+                        {
+                            <tr>
+                                <td>@reg.Id</td>
+                                <td class="text-left">@reg.CompanyName</td>
+                                <td class="text-left">@reg.Email</td>
+                                <td>@reg.MobileNo</td>
+                                <td>@reg.City</td>
+                                <td>@reg.NoOfBranches</td>
+                                <td>
+                                    @if (reg.Plan == "trial")
+                                    {
+                                        <span class="badge badge-info">Trial</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-success">Paid</span>
+                                    }
+                                </td>
+                                <td>@reg.CreatedAt?.ToString("dd-MMM-yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" style="text-align: center; padding: 20px;">
+                                No registration records found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function exportToCSV() {
+        const table = document.getElementById('registrationTable');
+        let csv = [];
+        
+        // Get headers
+        const headers = [];
+        table.querySelectorAll('thead th').forEach(th => {
+            headers.push(th.textContent.trim());
+        });
+        csv.push(headers.join(','));
+        
+        // Get data rows
+        table.querySelectorAll('tbody tr').forEach(tr => {
+            const row = [];
+            tr.querySelectorAll('td').forEach(td => {
+                // Clean the text and handle commas
+                let text = td.textContent.trim().replace(/,/g, ';');
+                row.push(text);
+            });
+            if (row.length > 0 && row[0] !== 'No registration records found.') {
+                csv.push(row.join(','));
+            }
+        });
+        
+        // Create download
+        const csvContent = csv.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'registrations_' + new Date().toISOString().split('T')[0] + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+    }
+</script>

@@ -1,0 +1,110 @@
+@page
+@model BigBakeryERP.Pages.SupplierOutstandingPurchaseModel
+@{
+    ViewData["Title"] = "Supplier Outstanding Ageing";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <!-- Summary Portlet -->
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-bar-chart"></i> Supplier Outstanding Analysis
+                </div>
+                <div class="tools">
+                    <a href="javascript:;" class="collapse"> </a>
+                    <a href="javascript:;" class="reload" onclick="location.reload()"> </a>
+                </div>
+            </div>
+            <div class="portlet-body">
+                
+                <div class="row mb-3" style="margin-bottom: 20px;">
+                    <div class="col-md-4">
+                        <div class="dashboard-stat red">
+                            <div class="visual">
+                                <i class="fa fa-warning"></i>
+                            </div>
+                            <div class="details">
+                                <div class="number">
+                                    ₹ @Model.GrandTotalOutstanding.ToString("N2")
+                                </div>
+                                <div class="desc"> Total Outstanding </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-8 text-right" style="padding-top: 20px;">
+                         <button class="btn btn-default" onclick="window.print()"><i class="fa fa-print"></i> Print Report</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover" id="tblAgeing">
+                        <thead class="flip-content">
+                            <tr class="uppercase">
+                                <th> Supplier Name </th>
+                                <th class="text-right"> Open Bills </th>
+                                <th class="text-right"> Total Outstanding </th>
+                                <th class="text-right success"> 0-15 Days </th>
+                                <th class="text-right warning"> 16-30 Days </th>
+                                <th class="text-right warning"> 31-60 Days </th>
+                                <th class="text-right danger"> > 60 Days </th>
+                                <th class="text-center"> Oldest (Days) </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if(Model.AgeingList.Count == 0)
+                            {
+                                <tr><td colspan="8" class="text-center">No outstanding payments found.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach(var item in Model.AgeingList)
+                                {
+                                    bool isCritical = item.Bucket_Above_60 > 0;
+                                    string rowClass = isCritical ? "danger" : ""; // Subtle red background for critical rows? Or just text. Metronic 'danger' on tr might be too strong.
+
+                                    <tr class="@(item.Bucket_Above_60 > 0 ? "" : "")">
+                                        <td class="bold">@item.SupplierName</td>
+                                        <td class="text-right">@item.OpenBills</td>
+                                        <td class="text-right bold" style="font-size:1.1em;">@item.TotalOutstanding.ToString("N2")</td>
+                                        
+                                        <td class="text-right text-muted">@item.Bucket_0_15.ToString("N2")</td>
+                                        <td class="text-right">@item.Bucket_16_30.ToString("N2")</td>
+                                        <td class="text-right" style="@(item.Bucket_31_60 > 0 ? "color:#e87e04; font-weight:bold;" : "color:#ccc;")">
+                                            @item.Bucket_31_60.ToString("N2")
+                                        </td>
+                                        <td class="text-right" style="@(item.Bucket_Above_60 > 0 ? "color:red; font-weight:bold; font-size:1.1em;" : "color:#ccc;")">
+                                            @item.Bucket_Above_60.ToString("N2")
+                                        </td>
+                                        
+                                        <td class="text-center">
+                                            @if(item.OldestBillDays > 60)
+                                            {
+                                                <span class="badge badge-danger">@item.OldestBillDays</span>
+                                            }
+                                            else
+                                            {
+                                                 <span class="text-muted">@item.OldestBillDays</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Optional: Client-side sorting could be added here if DataTables is available
+            // $('#tblAgeing').DataTable();
+        });
+    </script>
+}

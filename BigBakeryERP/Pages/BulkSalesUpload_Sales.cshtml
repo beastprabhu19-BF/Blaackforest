@@ -1,0 +1,338 @@
+@page
+@model BigBakeryERP.Pages.BulkSalesUpload_SalesModel
+@{
+    ViewData["Title"] = "Bulk Sales Upload";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-cloud-upload font-blue-hoki"></i>
+                    <span class="caption-subject font-blue-hoki bold uppercase">Bulk Sales Data Upload</span>
+                </div>
+                <ul class="nav nav-tabs pull-right">
+                    <li class="active">
+                        <a href="#tab_excel" data-toggle="tab">Excel Upload</a>
+                    </li>
+                    <li>
+                        <a href="#tab_manual" data-toggle="tab">Manual Entry</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="portlet-body form">
+                @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+                {
+                    <div class="alert alert-success mt-3">@Model.SuccessMessage</div>
+                    @if (Model.MappingLog != null && Model.MappingLog.Any())
+                    {
+                        <div class="alert alert-info mt-2" style="font-size: 0.85rem;">
+                            <strong>Column Mapping Info:</strong>
+                            <ul class="mb-0">
+                                @foreach (var log in Model.MappingLog)
+                                {
+                                    <li>@log</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                }
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    <div class="alert alert-danger">
+                        <strong>Error!</strong> @Model.ErrorMessage
+                    </div>
+                }
+
+                <div class="tab-content">
+                    <!-- Excel Upload Tab -->
+                    <div class="tab-pane active" id="tab_excel">
+                        <form method="post" enctype="multipart/form-data" class="form-horizontal">
+                            <div class="form-body">
+                                <div class="form-group">
+                                    <label class="col-md-3 control-label">Select Excel File</label>
+                                    <div class="col-md-4">
+                                        <input type="file" asp-for="Upload" class="form-control" accept=".xls,.xlsx" />
+                                        <span class="help-block">Upload .xls or .xlsx files only.</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <div class="row">
+                                    <div class="col-md-offset-3 col-md-9">
+                                        <button type="submit" class="btn blue">
+                                            <i class="fa fa-upload"></i> Upload
+                                        </button>
+                                        <a asp-page="/SalesGrid_Sales" class="btn default">Cancel</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Manual Entry Tab -->
+                    <div class="tab-pane" id="tab_manual">
+                        <form method="post" asp-page-handler="ManualSave">
+                            <div class="form-body">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Order Date</label>
+                                            <input type="date" asp-for="ManualEntry.OrderDate" id="order_date" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">Year</label>
+                                            <input type="number" asp-for="ManualEntry.EntryYear" id="entry_year" class="form-control" value="@DateTime.Now.Year" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">Month #</label>
+                                            <input type="number" asp-for="ManualEntry.EntryMonth" id="entry_month" class="form-control" value="@DateTime.Now.Month" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Month Name</label>
+                                            <input type="text" asp-for="ManualEntry.Month" id="month_name" class="form-control" value="@DateTime.Now.ToString("MMMM")" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">SNo</label>
+                                            <input type="number" asp-for="ManualEntry.SNo" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">Week</label>
+                                            <input type="number" asp-for="ManualEntry.Week" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Vendor Name</label>
+                                            <input type="text" asp-for="ManualEntry.VendorName" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">Payment Source</label>
+                                            <input type="text" asp-for="ManualEntry.PaymentSource" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Store Location</label>
+                                            <input type="text" asp-for="ManualEntry.StoreLocation" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">Store Area</label>
+                                            <input type="text" asp-for="ManualEntry.StoreArea" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">Sender Name</label>
+                                            <input type="text" asp-for="ManualEntry.SenderName" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Sender No.</label>
+                                            <input type="text" asp-for="ManualEntry.SenderNo" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Receiver Name</label>
+                                            <input type="text" asp-for="ManualEntry.ReceiverName" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Receiver No.</label>
+                                            <input type="text" asp-for="ManualEntry.ReceiverNo" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Entry By</label>
+                                            <input type="text" asp-for="ManualEntry.EntryBy" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Delivery Date</label>
+                                            <input type="date" asp-for="ManualEntry.DeliveryDate" id="delivery_date" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Delivery Day</label>
+                                            <input type="text" asp-for="ManualEntry.DeliveryDay" id="delivery_day" class="form-control" value="@DateTime.Now.ToString("dddd")" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Order ID</label>
+                                            <input type="text" asp-for="ManualEntry.OrderID" class="form-control" required />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Order Time</label>
+                                            <input type="time" asp-for="ManualEntry.OrderTime" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label class="control-label">Item Description</label>
+                                            <input type="text" asp-for="ManualEntry.Item" class="form-control" required />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">Qty</label>
+                                            <input type="number" asp-for="ManualEntry.NoOfItem" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">Cake Kg</label>
+                                            <input type="number" step="0.01" asp-for="ManualEntry.CakeKg" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">Order Value (Before Tax)</label>
+                                            <input type="number" step="0.01" asp-for="ManualEntry.TotalOrderValue" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="control-label">GST</label>
+                                            <input type="number" step="0.01" asp-for="ManualEntry.GST" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Total Value (Incl Tax)</label>
+                                            <input type="number" step="0.01" asp-for="ManualEntry.TotalValue" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Discount</label>
+                                            <input type="number" step="0.01" asp-for="ManualEntry.Discount" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Delivery Charge</label>
+                                            <input type="number" step="0.01" asp-for="ManualEntry.DeliveryCharge" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Actual Total (Net)</label>
+                                            <input type="number" step="0.01" asp-for="ManualEntry.ActualTotal" class="form-control" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="control-label">Delivery Status</label>
+                                            <input type="text" asp-for="ManualEntry.DeliveryStatus" class="form-control" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-actions mt-3">
+                                <button type="submit" class="btn btn-lg green btn-block">
+                                    <i class="fa fa-save"></i> Save Manual Entry
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    #tab_manual .form-group { margin-bottom: 15px; }
+    #tab_manual label { font-weight: bold; font-size: 12px; color: #666; }
+</style>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#order_date').change(function() {
+                const val = $(this).val();
+                if (val) {
+                    const m = moment(val);
+                    $('#entry_year').val(m.year());
+                    $('#entry_month').val(m.month() + 1);
+                    $('#month_name').val(m.format('MMMM'));
+                }
+            });
+
+            $('#delivery_date').change(function() {
+                const val = $(this).val();
+                if (val) {
+                    const m = moment(val);
+                    $('#delivery_day').val(m.format('dddd'));
+                }
+            });
+        });
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="note note-info">
+            <h4 class="block">Instructions for Bulk Upload</h4>
+            <p>
+                1. Please ensure the Excel file has headers matching the following columns:
+            </p>
+            <ul>
+                <li><strong>EntryYear, EntryMonth, SNo, Month, Week, VendorName, PaymentSource, StoreLocation, StoreArea, SenderName</strong></li>
+                <li><strong>SenderNo, ReceiverName, ReceiverNo, OrderDate, DeliveryDate, DeliveryDay, OrderID, Item, NoOfItem, TotalOrderValue</strong></li>
+                <li><strong>GST, TotalValue, OrderTime, CakeKg, Discount, DeliveryCharge, ActualTotal, EntryBy, DeliveryStatus</strong></li>
+            </ul>
+            <p>
+                2. Date format should be valid (e.g., YYYY-MM-DD, MM/DD/YYYY, or Excel Date format).
+            </p>
+            <p>
+                3. OrderTime should be in a valid time format (e.g., HH:mm:ss).
+            </p>
+            <p>
+                4. Numeric values should not contain currency symbols or commas.
+            </p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,310 @@
+@page
+@model BigBakeryERP.Pages.IngridientsMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Ingredients Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Ingridients_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Ingridients_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Ingridients_Master");
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+        }
+
+        .portlet.box.red {
+            border-top: 3px solid #d9534f;
+        }
+
+        /* Removed the bad margin from button#btnUpload123 */
+
+        .center {
+            margin-left: 55px; /* This is from your original code */
+        }
+
+        .table th, .table td {
+            vertical-align: middle !important;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase"><i class="fa fa-list"></i> Ingredients Master</div>
+                </div>
+
+                <div class="portlet-body">
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success">@TempData["Success"]</div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger">@Html.Raw(TempData["Error"])</div>
+                    }
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="searchBox" class="form-control form-control-sm" placeholder="Search Ingredients..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+
+                    <div class="portlet box green">
+                        <div class="portlet-title">
+                            <div class="caption bold text-uppercase">
+                                <i class="fa fa-upload"></i> Bulk Upload from Excel
+                            </div>
+                        </div>
+                        <div class="portlet-body form">
+                            <form method="post" enctype="multipart/form-data" asp-page-handler="UploadExcel">
+                                <div class="form-body" style="padding: 10px;">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-5">
+                                            <input asp-for="ExcelUploadFile" type="file" class="form-control form-control-sm" accept=".xls,.xlsx" required />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <a href="/Ingridients_Master?handler=DownloadTemplate" class="btn btn-sm btn-default">
+                                                <i class="fa fa-download"></i> Template
+                                            </a>
+                                            @if (canAdd)
+                                            {
+                                                <button type="submit" class="btn btn-sm btn-primary ml-2">
+                                                    <i class="fa fa-upload"></i> Upload
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-12">
+                                            <small class="text-info" style="font-size: 11px;">
+                                                <strong>Headers:</strong> Ingredient Name, Ingredient Code, CostPerKg, Quantity, Units, Ingredient Category, IsActive, IsAllow, TaxValue, HsnCode, BufferQty, IsExpiry, LastPurRate, Primary UOM, Qty, Location, MaintainStock, Shelf Life
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    <br />
+
+                    <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                        <table id="ingredientTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Ingr.ID</th>
+                                    <th>Category</th>
+                                    <th>Code</th>
+                                    <th>Name</th>
+                                    <th>Units</th>
+                                    <th>HSN Code</th>
+                                    <th>Buffer Qty</th>
+                                    <th>Store Min Qty</th>
+                                    <th>Store Buffer Qty</th>
+                                    <th>Tax (%)</th>
+                                    <th style="width: 60px;">Edit</th>
+                                    <th style="width: 60px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.IngredientList)
+                                {
+                                    <tr>
+                                        <td>@item.IngridID</td>
+                                        <td>@item.IngreCategory</td>
+                                        <td>@item.IngredientCode</td>
+                                        <td>@item.IngredientName</td>
+                                        <td>@item.Units</td>
+                                        <td>@item.HsnCode</td>
+                                        <td>@item.BufferQty</td>
+                                        <td>@item.StoreMinQty</td>
+                                        <td>@item.StoreBufferQty</td>
+                                        <td>@item.TaxValue</td>
+                                        <td class="text-center">
+                                            @if (canEdit)
+                                            {
+                                                <a asp-page-handler="Edit" asp-route-id="@item.IngridID" class="text-primary">
+                                                    <i class="fa fa-pencil-square-o"></i>
+                                                </a>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            @if (canDelete)
+                                            {
+                                                <form method="post" asp-page-handler="Delete" asp-route-id="@item.IngridID"
+                                                      onsubmit="return confirm('Are you sure you want to delete this item?');">
+                                                    <button type="submit" class="btn btn-link p-0 text-danger">
+                                                        <i class="fa fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> @(Model.Form.IngridID > 0 ? "Edit Ingredient" : "Add Ingredient")
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <form method="post" asp-page-handler="Save">
+                        <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+                        <input type="hidden" asp-for="Form.IngridID" />
+
+                        <div class="form-group mb-3">
+                            <label>Ingredient Category</label>
+                            <select asp-for="Form.IngCatID" class="form-control" asp-items="@(new SelectList(Model.CategoryList, "IngCatID", "IngreCategory"))" required>
+                                <option value="">-- Select Category --</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Ingredient Name</label>
+                            <input asp-for="Form.IngredientName" class="form-control" placeholder="Enter Ingredient Name" required />
+                        </div>
+
+                        <div class="row">
+                            <div class="form-group col-md-6">
+                                <label>Ingredient Code</label>
+                                <input asp-for="Form.IngredientCode" class="form-control" placeholder="Enter Code" />
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>HSN Code</label>
+                                <input asp-for="Form.HsnCode" class="form-control" placeholder="Enter HSN Code" />
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>UOM</label>
+                                <select asp-for="Form.PrimaryUOMId" class="form-control" asp-items="@(new SelectList(Model.UomList, "UnitId", "UomName"))">
+                                    <option value="0">-- Select UOM --</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Default UOM</label>
+                                <select asp-for="Form.DefaultPrimaryUOMId" class="form-control" asp-items="@(new SelectList(Model.PrimaryUomList, "PrimaryUomid", "PrimaryName"))">
+                                    <option value="0">-- Select Default UOM --</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Minimum Quantity</label>
+                                <input asp-for="Form.Qty" type="number" step="0.01" class="form-control" placeholder="Enter Min Qty" />
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Buffer Quantity</label>
+                                <input asp-for="Form.BufferQty" type="number" step="0.01" class="form-control" placeholder="Enter Buffer Qty" />
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label>Store Min Qty</label>
+                                <input asp-for="Form.StoreMinQty" type="number" step="0.01" class="form-control" placeholder="Enter Store Min Qty" />
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label>Store Buffer Qty</label>
+                                <input asp-for="Form.StoreBufferQty" type="number" step="0.01" class="form-control" placeholder="Enter Store Buffer Qty" />
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Tax (%)</label>
+                                <input asp-for="Form.TaxValue" type="number" step="0.01" class="form-control" placeholder="Tax %" />
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Shelf Life (Days)</label>
+                                <input asp-for="Form.SelfLifeDay" type="number" class="form-control" placeholder="Enter Shelf Life" />
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Maintain Stock</label>
+                                <select asp-for="Form.MaintainStock" class="form-control">
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Location</label>
+                                <select asp-for="Form.LocationId" class="form-control" asp-items="@(new SelectList(Model.RackList, "RackId", "RackName"))">
+                                    <option value="0">-- Select Rack --</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Allow Request</label>
+                                <select asp-for="Form.IsAllow" class="form-control">
+                                    <option value="Y">Yes</option>
+                                    <option value="N">No</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <br />
+                        <div class="form-actions d-flex">
+                            @{
+                                bool isEditMode = Model.Form.IngridID > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> @(Model.Form.IngridID > 0 ? "Update" : "Save")
+                                </button>
+                            }
+                            <a asp-page="./Ingridients_Master" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // 🔍 Search box filter
+        document.getElementById("searchBox").addEventListener("keyup", function () {
+            const filter = this.value.toLowerCase();
+            const rows = document.querySelectorAll("#ingredientTable tbody tr");
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(filter) ? "" : "none";
+            });
+        });
+
+        document.getElementById("resetSearch").addEventListener("click", function () {
+            document.getElementById("searchBox").value = "";
+            const rows = document.querySelectorAll("#ingredientTable tbody tr");
+            rows.forEach(row => row.style.display = "");
+        });
+
+        // Hide success/error messages automatically after 3 seconds
+        setTimeout(() => {
+            document.querySelectorAll('.alert-success, .alert-danger').forEach(alert => {
+                if(alert) alert.style.display = 'none';
+            });
+        }, 3000);
+    </script>
+}

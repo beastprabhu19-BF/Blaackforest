@@ -1,0 +1,767 @@
+@page
+@model BigBakeryERP.Pages.PurchaseOrderModel
+@{
+    ViewData["Title"] = "Purchase Order";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>@ViewData["Title"]</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <style>
+        /* Compact Layout Overrides - Slightly Spaced */
+        .portlet-body { padding: 15px !important; }
+        .form-body { padding: 0 !important; }
+        .form-group { margin-bottom: 8px !important; }
+        .form-control { height: 32px !important; padding: 3px 6px !important; font-size: 14px !important; }
+        select.form-control { padding-top: 3px !important; padding-bottom: 3px !important; }
+        label { font-size: 13px !important; margin-bottom: 3px !important; font-weight: 600; }
+        .form-section { margin: 12px 0 12px 0 !important; font-size: 16px !important; padding-bottom: 5px; border-bottom: 1px solid #eee; }
+        .table td, .table th { padding: 6px 8px !important; font-size: 14px; vertical-align: middle !important; }
+        .btn-sm { padding: 3px 10px !important; font-size: 13px; }
+        .portlet-title { padding: 10px 15px !important; min-height: auto !important; }
+        
+        .items-area {
+            min-height: 100px;
+            border: 1px solid #ddd;
+            padding: 10px; /* Reduced padding but slightly more than 5px */
+            border-radius: 5px;
+            background: #f9f9f9;
+        }
+
+        th, td {
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body class="page-header-fixed page-sidebar-closed-hide-logo page-container-bg-solid page-md">
+
+    <div class="row">
+        <div class="tab-pane" id="tab_1">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="fa fa-gift"></i> Purchase Order Entry
+                    </div>
+                </div>
+
+                <div class="portlet-body form">
+                    <form id="purchaseOrderForm" class="horizontal-form">
+                        @Html.AntiForgeryToken()
+                        <div class="form-body">
+
+
+                            <div class="row">
+
+
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>Supplier</label>
+                                        <select id="ddlSupplier" class="form-control">
+                                            <option value="">-- Select Supplier --</option>
+                                            @foreach (var supplier in Model.SupplierList)
+                                            {
+                                            <option value="@supplier.ContactId" data-address="@supplier.Address">
+                                                @supplier.CompanyName
+                                            </option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>Order Date</label>
+                                        <input type="date" id="orderDate" class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>Address</label>
+                                        <textarea id="txtAddress" class="form-control" rows="1" readonly></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ===== Item Grid Section ===== -->
+
+                            <div class="items-area" id="itemsSection" style="display:none;">
+                                <table class="table table-bordered" id="itemsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>S.No</th>
+                                            <th>Ingredients</th>
+                                            <th>Units</th>
+                                            <th>Primary Unit</th>
+                                            <th>Avl.Qty</th>
+                                            <th>Quantity</th>
+                                            <th>GST%</th>
+                                            <th>Purchase Qty</th>
+                                            <th>Rate</th>
+                                            <th>Amount</th>
+                                            <th>Add</th>
+                                            <th>History</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="itemsTableBody"></tbody>
+                                </table>
+                            </div>
+
+
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <label>SubTotal</label>
+                                    <input type="text" id="subtotal" value="0" class="form-control" readonly />
+                                </div>
+                                <div class="col-md-3">
+                                    <label>CGST</label>
+                                    <input type="text" id="cgst" value="0" class="form-control" readonly />
+                                </div>
+                                <div class="col-md-3">
+                                    <label>SGST</label>
+                                    <input type="text" id="sgst" value="0" class="form-control" readonly />
+                                </div>
+                                <div class="col-md-3">
+                                    <label>IGST</label>
+                                    <input type="text" id="igst" value="0" class="form-control" readonly />
+                                </div>
+                                <div class="col-md-3">
+                                    <label>Total</label>
+                                    <input type="text" id="total" value="0" class="form-control" readonly />
+                                </div>
+                            </div>
+
+                            <div class="form-actions text-center mt-3">
+                                @if (Model.CanAdd)
+                                {
+                                    <button type="button" class="btn btn-success" onclick="savePurchaseOrder()">
+                                        <i class="fa fa-check"></i> Save
+                                    </button>
+                                }
+
+                                <button type="button" class="btn btn-secondary" onclick="window.location.href='/'">
+                                    <i class="fa fa-times"></i> Exit
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div class="modal fade" id="historyModal" tabindex="-1" role="dialog" aria-labelledby="historyModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="historyModalLabel">Last 3 Purchases</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-bordered table-striped" id="historyTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Supplier</th>
+                                <th>Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- API Endpoints ---
+        const saveUrl = '@Url.Page(null, null, new { handler = "SavePurchaseOrder" })';
+        const unitUrl = '@Url.Page(null, null, new { handler = "IngredientUnit" })';
+        const ingredientsUrl = '@Url.Page(null, null, new { handler = "IngredientsBySupplier" })';
+        const historyUrl = '@Url.Page(null, null, new { handler = "PurchaseHistory" })';
+
+        let currentIngredients = [];
+
+        // --- On Page Load ---
+        window.addEventListener('DOMContentLoaded', async function () {
+            document.getElementById('orderDate').value = new Date().toISOString().split('T')[0];
+
+            // --- OCP Auto-fill Logic ---
+            const urlParams = new URLSearchParams(window.location.search);
+            const autoFill = urlParams.get('autoFill');
+            const supplierId = urlParams.get('supplierId');
+            const rDate = urlParams.get('requestDate');
+            const sId = urlParams.get('sourceStoreId');
+
+            if (autoFill === 'OCP' && supplierId && rDate) {
+                console.log("OCP Auto-fill started for Supplier:", supplierId, "Date:", rDate);
+                // 1. Set Supplier
+                const ddl = document.getElementById("ddlSupplier");
+                ddl.value = supplierId;
+                
+                // 2. Trigger Supplier Change (to load ingredients list)
+                await loadIngredientsForSupplier(supplierId);
+
+                // 3. Fetch OCP Recommendations
+                try {
+                    const ocpUrl = `@Url.Page(null, null, new { handler = "OcpRecommendations" })&supplierId=${supplierId}&requestDate=${rDate}&sourceStoreId=${sId || ''}`;
+                    const res = await fetch(ocpUrl);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.success && data.items && data.items.length > 0) {
+                            console.log(`OCP found ${data.items.length} items to auto-fill.`);
+                            // Clear first default row if any
+                            const tableBody = document.getElementById("itemsTableBody");
+                            tableBody.innerHTML = "";
+                            
+                            // 4. Show section if hidden
+                            const section = document.getElementById("itemsSection");
+                            section.style.display = "block";
+
+                            // 5. Fill rows
+                            for (const item of data.items) {
+                                addAutoRow(item);
+                            }
+                            updateTotals();
+                        } else {
+                            console.warn("OCP Auto-fill: No items returned or success=false", data);
+                        }
+                    } else {
+                        console.error("OCP Auto-fill: Fetch failed", res.status);
+                    }
+                } catch (err) {
+                    console.error("OCP Auto-fill error:", err);
+                }
+            }
+        });
+
+        // Helper to load ingredients asynchronously
+        async function loadIngredientsForSupplier(supplierId) {
+             const ddl = document.getElementById("ddlSupplier");
+             const address = ddl.options[ddl.selectedIndex]?.getAttribute("data-address") || "";
+             document.getElementById("txtAddress").value = address;
+
+             const tableBody = document.getElementById("itemsTableBody");
+             const section = document.getElementById("itemsSection");
+
+             tableBody.innerHTML = "";
+             currentIngredients = [];
+             
+             if (supplierId) {
+                const res = await fetch(`${ingredientsUrl}&supplierId=${supplierId}`);
+                if (res.ok) {
+                    currentIngredients = await res.json();
+                    if (currentIngredients.length > 0) {
+                        section.style.display = "block";
+                    }
+                }
+             }
+        }
+
+        // Helper to add row with pre-filled data
+        function addAutoRow(ocpItem) {
+            addRow(); // Adds a blank row at the end
+            const tableBody = document.getElementById("itemsTableBody");
+            const lastRow = tableBody.rows[tableBody.rows.length - 1];
+            
+            const ingSelect = lastRow.querySelector(".ingredient");
+            // Handle all possible casings (OCP DTO vs Generic JSON)
+            const itemId = ocpItem.itemId ?? ocpItem.ItemId ?? ocpItem.item_id;
+            const itemName = ocpItem.itemName ?? ocpItem.ItemName ?? ocpItem.item_name;
+            const uom = ocpItem.uom ?? ocpItem.Uom ?? "";
+            
+            if (itemId) {
+                // Try to find the option first
+                let optionExists = false;
+                for (let i = 0; i < ingSelect.options.length; i++) {
+                    if (ingSelect.options[i].value == itemId) {
+                        optionExists = true;
+                        break;
+                    }
+                }
+
+                if (!optionExists && itemId) {
+                    console.warn(`Ingredient ${itemId} (${itemName}) not found in supplier list. Adding fallback option.`);
+                    const opt = new Option(itemName || ("Item ID: " + itemId), itemId);
+                    ingSelect.add(opt);
+                }
+                
+                ingSelect.value = itemId;
+            }
+
+            // Set Unit directly if available in OCP data
+            const unitInput = lastRow.querySelector(".unit");
+            if (uom) {
+                unitInput.value = uom;
+            } else {
+                // Trigger change to load unit from master if not in OCP
+                ingSelect.dispatchEvent(new Event('change'));
+            }
+
+            const qtyInput = lastRow.querySelector(".qty");
+            qtyInput.value = ocpItem.shortageQty ?? ocpItem.ShortageQty ?? ocpItem.shortage_qty ?? 0;
+
+            const rateInput = lastRow.querySelector(".rate");
+            // Use nullish coalescing to allow 0 value
+            rateInput.value = ocpItem.lastPurRate ?? ocpItem.LastPurRate ?? ocpItem.last_pur_rate ?? 0;
+            
+            // Trigger input for calc
+            qtyInput.dispatchEvent(new Event('input'));
+        }
+
+        // --- Supplier Change ---
+        document.getElementById("ddlSupplier").addEventListener("change", async function () {
+            const supplierId = this.value;
+            const address = this.options[this.selectedIndex].getAttribute("data-address") || "";
+            document.getElementById("txtAddress").value = address;
+
+            const tableBody = document.getElementById("itemsTableBody");
+            const section = document.getElementById("itemsSection");
+
+            // Clear existing rows priya changes
+          //  tableBody.innerHTML = "";
+          //  currentIngredients = [];
+        //    updateTotals();
+
+            if (supplierId) {
+                // Fetch ingredients for this supplier
+                try {
+                    const res = await fetch(`${ingredientsUrl}&supplierId=${supplierId}`);
+                    if (res.ok) {
+                        currentIngredients = await res.json();
+                        if (currentIngredients.length === 0) {
+                            alert("No ingredients found for this supplier.");
+                        } else {
+                            section.style.display = "block";
+                            addRow(); // Add first row
+                        }
+                    } else {
+                        alert("Error fetching ingredients.");
+                    }
+                } catch (err) {
+                    console.error("Error:", err);
+                    alert("Error fetching ingredients: " + err.message);
+                }
+            } else {
+                section.style.display = "none";
+            }
+        });
+
+        // --- Add New Row ---
+        function addRow() {
+            const tableBody = document.getElementById("itemsTableBody");
+            const rowCount = tableBody.rows.length + 1;
+            const row = document.createElement("tr");
+            
+            // Build options for ingredients
+            let ingredientOptions = '<option value="">Select</option>';
+            currentIngredients.forEach(ing => {
+               // Robust property access (handle camelCase, PascalCase, etc.)
+               const id = ing.IngridID ?? ing.ingridID ?? ing.IngridId ?? ing.ingridId;
+               const name = ing.IngredientName ?? ing.ingredientName ?? ing.IngredientName ?? ing.ingredientName;
+               if (id !== undefined) {
+                   ingredientOptions += `<option value="${id}">${name}</option>`;
+               }
+            });
+
+            row.innerHTML = `
+                <td>${rowCount}</td>
+                <td>
+                    <select class="form-control ingredient">
+                        ${ingredientOptions}
+                    </select>
+                </td>
+                <td><input type="text" class="form-control unit" placeholder="Unit" readonly /></td>
+                <td>
+                    <select class="form-control primaryUomSelect">
+                        <option value="">Select Primary Unit</option>
+                        @foreach (var uom in Model.PrimaryUomList)
+                        {
+                            <option value="@uom.PrimaryUomid" data-value="@uom.PrimaryValue">@uom.PrimaryName</option>
+                        }
+                    </select>
+                    <small class="primaryValueDisplay text-muted"></small>
+                </td>
+                <td><input type="number" class="form-control avlqty" min="0" value="0" step="any" readonly /></td>
+                <td><input type="number" class="form-control qty" min="0" value="0" step="any" /></td>
+                <td><input type="number" class="form-control gst" min="0" value="0" step="any" /></td>
+                <td><input type="number" class="form-control purchaseqty" min="0" value="0" step="any" /></td>
+                <td><input type="number" class="form-control rate" min="0" value="0" step="any" /></td>
+                <td><input type="text" class="form-control amount" value="0" readonly /></td>
+                <td>
+                    <button type="button" class="btn btn-success btn-sm btnAddRow">+</button>
+                    <button type="button" class="btn btn-danger btn-sm btnDeleteRow">×</button>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-info btn-sm btnHistory"><i class="fa fa-info-circle"></i></button>
+                </td>`;
+
+            tableBody.appendChild(row);
+            bindRowEvents(row);
+        }
+
+        // --- Bind Row Logic ---
+        function bindRowEvents(row) {
+            const primarySelect = row.querySelector(".primaryUomSelect");
+            const qtyInput = row.querySelector(".qty");
+            const rateInput = row.querySelector(".rate");
+            const gstInput = row.querySelector(".gst");
+            const purchaseQty = row.querySelector(".purchaseqty");
+            const primaryValueLabel = row.querySelector(".primaryValueDisplay");
+
+            const amountField = row.querySelector(".amount");
+            const ingredientSelect = row.querySelector(".ingredient");
+            const unitInput = row.querySelector(".unit");
+
+            ingredientSelect.addEventListener("change", async function () {
+                const id = this.value;
+                if (id) {
+                    try {
+                        const res = await fetch(`${unitUrl}&id=${id}`);
+                        if (res.ok) {
+                            const data = await res.json();
+                            unitInput.value = data.unit || "";
+                            
+                            // Auto-fill logic
+                            const currentQty = data.currentQty || 0;
+                            const pendingQty = data.pendingQty || 0;
+                            const effectiveQty = currentQty + pendingQty;
+                            const minQty = data.minQty || 0;
+                            const bufferQty = data.bufferQty || 0;
+                            
+                            // Set available qty field if it exists
+                            const avlQtyField = row.querySelector(".avlqty");
+                            if (avlQtyField) {
+                                avlQtyField.value = currentQty;
+                                if (pendingQty > 0) {
+                                    avlQtyField.title = `Pending PO Qty: ${pendingQty}`;
+                                } else {
+                                    avlQtyField.title = "";
+                                }
+                            }
+                            
+                            // If low stock (including pending orders), autofill qty
+                            if (minQty > 0 && effectiveQty <= minQty) {
+                                const qtyField = row.querySelector(".qty");
+                                const purchaseQtyField = row.querySelector(".purchaseqty");
+                                if (qtyField) {
+                                    const needed = bufferQty - effectiveQty;
+                                    const autofill = needed > 0 ? needed : 0;
+                                    qtyField.value = autofill;
+                                    if (purchaseQtyField) purchaseQtyField.value = autofill;
+                                    
+                                    // Trigger calculation
+                                    const rateField = row.querySelector(".rate");
+                                    if (rateField) rateField.dispatchEvent(new Event('input'));
+                                }
+                            }
+                        }
+                    } catch (err) {
+                        console.error("Error fetching unit:", err);
+                    }
+                } else {
+                    unitInput.value = "";
+                }
+            });
+
+            // History Button Click
+            const btnHistory = row.querySelector(".btnHistory");
+            if (btnHistory) {
+                btnHistory.addEventListener("click", async function () {
+                    const ingredientId = ingredientSelect.value;
+                    if (!ingredientId) {
+                        alert("Please select an ingredient first.");
+                        return;
+                    }
+
+                    try {
+                        const res = await fetch(`${historyUrl}&ingredientId=${ingredientId}`);
+                        if (res.ok) {
+                            const data = await res.json();
+                            const tbody = document.getElementById("historyTableBody");
+                            tbody.innerHTML = ""; // Clear previous data
+
+                            if (data.length === 0) {
+                                tbody.innerHTML = "<tr><td colspan='3' class='text-center'>No history found.</td></tr>";
+                            } else {
+                                data.forEach(item => {
+                                    const tr = document.createElement("tr");
+                                    tr.innerHTML = `<td>${item.orderDate}</td><td>${item.supplierName}</td><td>${item.rate}</td>`;
+                                    tbody.appendChild(tr);
+                                });
+                            }
+
+                            // Show Modal
+                            $('#historyModal').modal('show');
+                        } else {
+                            alert("Error fetching history.");
+                        }
+                    } catch (err) {
+                        console.error("Error:", err);
+                        alert("Error fetching history: " + err.message);
+                    }
+                });
+            }
+
+            primarySelect.addEventListener("change", function () {
+                const val = parseFloat(this.options[this.selectedIndex].getAttribute("data-value")) || 0;
+                const name = this.options[this.selectedIndex].text;
+                primaryValueLabel.textContent = val ? `1 ${name} = ${val}` : "";
+                // purchaseQty update removed as per user request
+            });
+
+            qtyInput.addEventListener("input", function () {
+                const val = parseFloat(primarySelect.options[primarySelect.selectedIndex]?.getAttribute("data-value")) || 0;
+                purchaseQty.value = this.value; // Sync same value
+                recalcRow();
+            });
+
+            rateInput.addEventListener("input", recalcRow);
+            gstInput.addEventListener("input", recalcRow);
+
+            function recalcRow() {
+                const qty = parseFloat(qtyInput.value) || 0;
+                const rate = parseFloat(rateInput.value) || 0;
+                const gst = parseFloat(gstInput.value) || 0;
+
+                const baseAmount = qty * rate;
+                const gstAmount = (baseAmount * gst) / 100;
+                const totalAmount = baseAmount + gstAmount;
+
+                amountField.value = totalAmount.toFixed(2);
+                updateTotals();
+            }
+        }
+
+        // --- Add/Delete Buttons ---
+        document.addEventListener("click", function (e) {
+            if (e.target.classList.contains("btnAddRow")) addRow();
+            if (e.target.classList.contains("btnDeleteRow")) {
+                e.target.closest("tr").remove();
+                reindexRows();
+                updateTotals();
+            }
+        });
+
+        function reindexRows() {
+            document.querySelectorAll("#itemsTableBody tr").forEach((r, i) => {
+                r.querySelector("td").textContent = i + 1;
+            });
+        }
+
+        // --- GST and Totals ---
+        function updateTotals() {
+            let subtotal = 0;
+            let gstTotal = 0;
+
+            document.querySelectorAll("#itemsTableBody tr").forEach(row => {
+                const qty = parseFloat(row.querySelector(".qty")?.value || 0);
+                const rate = parseFloat(row.querySelector(".rate")?.value || 0);
+                const gst = parseFloat(row.querySelector(".gst")?.value || 0);
+                const base = qty * rate;
+                const gstAmt = (base * gst) / 100;
+                subtotal += base;
+                gstTotal += gstAmt;
+            });
+
+            const isInterState = false; // set dynamically if needed
+            let cgst = 0, sgst = 0, igst = 0;
+            if (isInterState) igst = gstTotal;
+            else { cgst = gstTotal / 2; sgst = gstTotal / 2; }
+
+            const total = subtotal + gstTotal;
+
+            document.getElementById("subtotal").value = subtotal.toFixed(2);
+            document.getElementById("cgst").value = cgst.toFixed(2);
+            document.getElementById("sgst").value = sgst.toFixed(2);
+            document.getElementById("igst").value = igst.toFixed(2);
+            document.getElementById("total").value = total.toFixed(2);
+        }
+
+        function savePurchaseOrder() {
+            const form = document.getElementById("purchaseOrderForm");
+            if (!form) return;
+            if (form.requestSubmit) form.requestSubmit();
+            else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        }
+
+        // --- Handle Save Click ---
+        document.getElementById("purchaseOrderForm").addEventListener("submit", async function (e) {
+            e.preventDefault(); // stop redirect
+            e.stopPropagation();
+
+            const tableRows = document.querySelectorAll("#itemsTableBody tr");
+            if (tableRows.length === 0) {
+                alert("⚠️ Please add at least one item before saving.");
+                return;
+            }
+
+            const items = [];
+            tableRows.forEach(r => {
+                const ingredientId = parseInt(r.querySelector(".ingredient")?.value || 0);
+                const qty = parseFloat(r.querySelector(".qty")?.value || 0);
+                const rate = parseFloat(r.querySelector(".rate")?.value || 0);
+                const amount = parseFloat(r.querySelector(".amount")?.value || 0);
+                const tax = parseFloat(r.querySelector(".gst")?.value || 0);
+                const units = r.querySelector(".unit")?.value || "";
+                const pQty = Math.round(parseFloat(r.querySelector(".purchaseqty")?.value || 0));
+                const primarySelect = r.querySelector(".primaryUomSelect");
+                const punitId = parseInt(primarySelect?.value || 0);
+                const pvalue = parseFloat(primarySelect?.options[primarySelect.selectedIndex]?.dataset.value || 0);
+
+                if (ingredientId) {
+                    items.push({
+                        IngredientId: ingredientId,
+                        Qty: qty,
+                        Rate: rate,
+                        Amount: amount,
+                        Tax: tax,
+                        Units: units,
+                        PQty: pQty,
+                        PunitsId: punitId,
+                        Pvalue: pvalue
+                    });
+                }
+            });
+
+            if (items.length === 0) {
+                alert("⚠️ Please fill valid ingredient rows before saving.");
+                return;
+            }
+
+            const orderDateValue = document.getElementById("orderDate").value;
+            const orderData = {
+                OrderNo: null,
+                OrderDate: orderDateValue ? new Date(orderDateValue).toISOString() : null,
+                SupplierId: parseInt(document.getElementById("ddlSupplier").value || 0),
+                Subtotal: parseFloat(document.getElementById("subtotal").value || 0),
+                CGST: parseFloat(document.getElementById("cgst").value || 0),
+                SGST: parseFloat(document.getElementById("sgst").value || 0),
+                IGST: parseFloat(document.getElementById("igst").value || 0),
+                Total: parseFloat(document.getElementById("total").value || 0),
+                Items: items,
+                items: items
+            };
+
+            try {
+                console.log('Submitting order payload', orderData);
+                const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                const csrf = tokenInput ? tokenInput.value : '';
+                const res = await fetch(saveUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'RequestVerificationToken': csrf
+                    },
+                    credentials: 'same-origin',
+                    cache: 'no-cache',
+                    body: JSON.stringify(orderData)
+                });
+
+                const text = await res.text();
+                let data = null;
+                try {
+                    data = text ? JSON.parse(text) : null;
+                } catch (parseErr) {
+                    console.error('Parse error', parseErr, text);
+                    alert('Unexpected server response: ' + text);
+                    return;
+                }
+
+                if (!res.ok) {
+                    const msg = data?.message || ('HTTP ' + res.status + ' ' + res.statusText);
+                    alert('❌ Failed to save: ' + msg);
+                    return;
+                }
+
+                if (data?.success) {
+                    alert("✅ Purchase Order Saved Successfully (ID: " + (data.purchaseOrderId ?? data.id) + ")");
+                    
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const autoFill = urlParams.get('autoFill');
+                    if (autoFill === 'OCP') {
+                        const rDate = urlParams.get('requestDate');
+                        const sId = urlParams.get('sourceStoreId');
+                        let redirectUrl = '/OCP_StoreAvailability';
+                        if (rDate) {
+                            redirectUrl += `?Filter.RequestDate=${rDate}`;
+                        }
+                        // If we are redirecting back to the load handler, we need to do a form post or just let the user 
+                        // click check availability again. Since it's a GET page normally, maybe we just redirect with params
+                        // actually OCP_StoreAvailability uses POST for loading. 
+                        // Let's redirect to GET OCP_StoreAvailability. The user will have to select the date and click Check Availability again, 
+                        // or we can create a form dynamically and post it. 
+                        // The user requested: "after saving a order from this , it needs to redirect to OCP_StoreAvailability if it created from that"
+                        // I will create a dynamic form to POST to OCP_StoreAvailability.
+                        
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/OCP_StoreAvailability?handler=Load';
+                        
+                        // Add antiforgery token
+                        const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                        if (tokenInput) {
+                            const hiddenToken = document.createElement('input');
+                            hiddenToken.type = 'hidden';
+                            hiddenToken.name = '__RequestVerificationToken';
+                            hiddenToken.value = tokenInput.value;
+                            form.appendChild(hiddenToken);
+                        }
+
+                        if (rDate) {
+                            const dateInput = document.createElement('input');
+                            dateInput.type = 'hidden';
+                            dateInput.name = 'Filter.RequestDate';
+                            dateInput.value = rDate;
+                            form.appendChild(dateInput);
+                        }
+                        
+                        if (sId) {
+                            const sIdInput = document.createElement('input');
+                            sIdInput.type = 'hidden';
+                            sIdInput.name = 'Filter.StoreId';
+                            sIdInput.value = sId;
+                            form.appendChild(sIdInput);
+                        }
+                        
+                        // Default to show only shortage
+                        const shortageInput = document.createElement('input');
+                        shortageInput.type = 'hidden';
+                        shortageInput.name = 'Filter.ShowOnlyShortage';
+                        shortageInput.value = 'true';
+                        form.appendChild(shortageInput);
+
+                        document.body.appendChild(form);
+                        form.submit();
+                    } else {
+                        window.location.href = '/PurchaseOrderGrid_Store';
+                    }
+                } else {
+                    alert("❌ Failed to save: " + (data?.message || 'Empty response'));
+                }
+            } catch (err) {
+                console.error('❌ Error saving order:', err, { url: saveUrl, payload: orderData });
+                alert('Error saving: ' + (err?.message || err));
+            }
+        });
+    </script>
+
+
+
+</body>
+</html>

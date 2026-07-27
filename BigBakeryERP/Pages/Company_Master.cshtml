@@ -1,0 +1,557 @@
+@page
+@model BigBakeryERP.Pages.SubcompanymasterModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Company Registration";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] | BigBakeryERP</title>
+    <link rel="stylesheet" href="style.css?v=1.0.4">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .page-content {
+            padding: 40px 8%;
+            background: #fdfdff;
+            min-height: 100vh;
+        }
+
+        .data-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            border: 1px solid #f0f0ff;
+            margin-top: -80px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .premium-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 20px;
+        }
+
+        .premium-table th {
+            background: #f8f9fc;
+            padding: 15px;
+            text-align: left;
+            font-weight: 700;
+            color: #4320df;
+            font-size: 14px;
+            border-bottom: 2px solid #f0f0ff;
+        }
+
+        .premium-table td {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0ff;
+            color: #2d3436;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        .premium-table tr:hover td {
+            background-color: #fafdff;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-active { background: #dcfce7; color: #15803d; }
+        .status-inactive { background: #fee2e2; color: #b91c1c; }
+
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-edit { background: #f0f0ff; color: #4320df; }
+        .btn-edit:hover { background: #e0e0ff; }
+
+        .btn-approve { background: #dcfce7; color: #15803d; }
+        .btn-approve:hover { background: #bbf7d0; }
+
+        .logo-preview-img {
+            height: 100px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            padding: 5px;
+            object-fit: contain;
+        }
+
+        .alert-premium {
+            padding: 15px 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            font-weight: 500;
+        }
+        .alert-success-p { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+        .alert-danger-p { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+        /* Smooth tab transition */
+        #companyGridSection, #companyFormSection {
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @@keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Hero Header -->
+    <section class="hero" style="padding: 60px 8% 120px; clip-path: ellipse(150% 100% at 50% 0%); min-height: auto;">
+        <h1 id="pageHeading">Company Master</h1>
+        <p id="pageSubHeading">Manage and oversee all bakery organizations within the system.</p>
+    </section>
+
+    <div class="page-content">
+        @{
+            var isSuperAdminStr = User.FindFirst("IsSuperAdmin")?.Value;
+            bool isSuperAdmin = string.Equals(isSuperAdminStr, "true", StringComparison.OrdinalIgnoreCase);
+        }
+        
+        <!-- Grid Section -->
+        @if (isSuperAdmin)
+        {
+            <div id="companyGridSection">
+            <div class="data-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 30px;">
+                    <div>
+                        <h3 style="font-size: 22px; font-weight: 700; color: #2d3436;">Registered Organizations</h3>
+                        <p style="color: #636e72; font-size: 14px;">Total Companies: @Model.CompanyList.Count</p>
+                    </div>
+                    <button class="btn-login" onclick="addNewCompany()" style="display:inline-flex; align-items:center; gap:8px;">
+                        <i class="fa fa-plus"></i> Register New
+                    </button>
+                </div>
+
+                @if (TempData["Message"] != null)
+                {
+                    <div class="alert-premium alert-success-p">@TempData["Message"]</div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert-premium alert-danger-p">@TempData["Error"]</div>
+                }
+
+                <div style="overflow-x: auto;">
+                    <table class="premium-table">
+                        <thead>
+                            <tr>
+                                <th>Logo</th>
+                                <th>Organization Name</th>
+                                <th>Contact Details</th>
+                                <th>City</th>
+                                <th>Plan</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.CompanyList)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(item.LogoPath))
+                                        {
+                                            <img src="@item.LogoPath" style="height: 40px; width: 40px; border-radius: 6px; object-fit: cover;" />
+                                        }
+                                        else
+                                        {
+                                            <div style="height: 40px; width: 40px; background: #f0f0ff; border-radius: 6px; display:flex; align-items:center; justify-content:center; color: #4320df;">
+                                                <i class="fa fa-building"></i>
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 700; color: #2d3436; font-size: 15px;">@item.CompanyName</div>
+                                        <div style="font-size: 12px; color: #636e72;">Admin: @item.UserName</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-size: 13px;"><i class="fa fa-envelope" style="width:15px; opacity:0.6;"></i> @item.Email</div>
+                                        <div style="font-size: 13px;"><i class="fa fa-phone" style="width:15px; opacity:0.6;"></i> @item.MobileNo</div>
+                                    </td>
+                                    <td>@item.City</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(item.Plan)) { <span class="status-badge" style="background:#e0f2fe; color:#0369a1;">@item.Plan</span> }
+                                        else { <span style="color: #636e72;">-</span> }
+                                    </td>
+                                    <td>
+                                        @if (item.ExpiryDate.HasValue) { 
+                                            <div style="font-size: 13px;">@item.ExpiryDate.Value.ToString("dd MMM yyyy")</div>
+                                            @if (item.ExpiryDate.Value < DateTime.Now) { <span style="font-size: 10px; color: #b91c1c; font-weight: 700;">EXPIRED</span> }
+                                        }
+                                        else { <span style="color: #636e72;">-</span> }
+                                    </td>
+                                    <td>
+                                        @if (item.IsActive) { <span class="status-badge status-active">Active</span> }
+                                        else { <span class="status-badge status-inactive">Inactive</span> }
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <div style="display:flex; gap:8px; justify-content: flex-end;">
+                                            <button class="btn-action btn-edit" onclick='editCompany(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item)))'>
+                                                <i class="fa fa-edit"></i> Edit
+                                            </button>
+                                            @if (!item.IsActive)
+                                            {
+                                                <form asp-page-handler="Approve" method="post" onsubmit="return confirm('Approve and activate this company?');" style="display:inline;">
+                                                    <input type="hidden" name="companyId" value="@item.TenantId" />
+                                                    <button type="submit" class="btn-action btn-approve">
+                                                        <i class="fa fa-check"></i> Approve
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 40px; border-top: 1px solid #f0f0ff; padding-top: 20px;">
+                    <a href="index.html" class="view-more" style="justify-content: flex-start; gap: 10px;">
+                        <i class="fa fa-arrow-left"></i> Return to Homepage
+                    </a>
+                </div>
+            </div>
+            </div>
+        }
+
+        <!-- Form Section -->
+        <div id="companyFormSection" style="display:none;">
+            <div class="data-card" style="max-width: 900px; margin-left: auto; margin-right: auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 40px; border-bottom: 2px solid #f8f9fc; padding-bottom: 20px;">
+                    <div>
+                        <h2 id="formTitle" style="color: #4320df; font-weight: 700; margin-bottom: 5px;">Register Company</h2>
+                        @if (isSuperAdmin)
+                        {
+                            <p style="color: #636e72; font-size: 14px;">Complete the details below to onboard a new organization.</p>
+                        }
+                    </div>
+                    @if (isSuperAdmin)
+                    {
+                        <button class="btn-register" onclick="showGrid()" style="padding: 8px 20px; font-size: 14px;">
+                            <i class="fa fa-list"></i> Back to List
+                        </button>
+                    }
+                </div>
+
+                <form method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="Form.TenantId" id="TenantId" value="" />
+                    <input type="hidden" asp-for="Form.SubCompanyId" /> 
+                    <input type="hidden" asp-for="Form.IsTrial" />
+                    <input type="hidden" asp-for="RegId" />
+                    
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 25px; color: #4320df;">
+                        <i class="fa fa-info-circle"></i>
+                        <h4 style="margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 13px;">Organization Basics</h4>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Company Display Name <span style="color:#e74c3c">*</span></label>
+                            <input type="text" class="form-control" asp-for="Form.CompanyName" placeholder="e.g. Royal Bakery" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Mobile Number <span style="color:#e74c3c">*</span></label>
+                            <input type="tel" class="form-control" asp-for="Form.MobileNo" placeholder="+91" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Care Line</label>
+                            <input type="tel" class="form-control" asp-for="Form.CustomerCareNo" placeholder="Optional" />
+                        </div>
+                    </div>
+
+                    <div class="form-grid" style="margin-top: 10px;">
+                        <div class="form-group">
+                            <label>Official Email <span style="color:#e74c3c">*</span></label>
+                            <input type="email" class="form-control" asp-for="Form.Email" placeholder="email@company.com" required />
+                        </div>
+                        <div class="form-group">
+                            <label>City <span style="color:#e74c3c">*</span></label>
+                            <input type="text" class="form-control" asp-for="Form.City" placeholder="City name" required />
+                        </div>
+                        <div class="form-group">
+                            <label>GST Registration No</label>
+                            <input type="text" class="form-control" asp-for="Form.GstinNo" placeholder="GSTIN" />
+                        </div>
+                    </div>
+
+                    <div class="form-grid" style="margin-top: 10px;">
+                        <div class="form-group">
+                            <label>Website URL</label>
+                            <input type="url" class="form-control" asp-for="Form.Website" placeholder="https://" />
+                        </div>
+                        <div class="form-group">
+                            <label>Corporate Address <span style="color:#e74c3c">*</span></label>
+                            <input type="text" class="form-control" asp-for="Form.Address" placeholder="Street, Building..." required />
+                        </div>
+                        <div class="form-group">
+                            <label>Postal Code <span style="color:#e74c3c">*</span></label>
+                            <input type="text" class="form-control" asp-for="Form.Pincode" placeholder="6-digit" required />
+                        </div>
+                    </div>
+
+                    <div class="form-grid" style="margin-top: 10px;">
+                        <div class="form-group">
+                            <label>Social Media Link</label>
+                            <input type="text" class="form-control" asp-for="Form.SocialMedia" placeholder="Facebook/Instagram URL" />
+                        </div>
+                        <div class="form-group">
+                            <label>Locality / Area</label>
+                            <input type="text" class="form-control" asp-for="Form.Area" placeholder="e.g. Downtown" />
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 10px;">
+                        <label>About Organization</label>
+                        <textarea class="form-control" asp-for="Form.AboutUs" rows="3" placeholder="Brief description..."></textarea>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 12px; margin: 40px 0 25px; color: #4320df;">
+                        <i class="fa fa-user-lock"></i>
+                        <h4 style="margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 13px;">Administrative Access</h4>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Primary Admin Username <span style="color:#e74c3c">*</span></label>
+                            <input type="text" class="form-control" asp-for="Form.UserName" placeholder="Unique admin ID" />
+                            <small id="userNote" style="display:block; margin-top:5px; color:#636e72;">Leave empty if modifying existing user</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Secure Password <span style="color:#e74c3c">*</span></label>
+                            <input type="password" class="form-control" asp-for="Form.Password" placeholder="••••••••" autocomplete="new-password" />
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm Password <span style="color:#e74c3c">*</span></label>
+                            <input type="password" class="form-control" asp-for="Form.ConfirmPassword" placeholder="••••••••" autocomplete="new-password" />
+                        </div>
+                    </div>
+
+                    @if (isSuperAdmin)
+                    {
+                        <div style="display: flex; align-items: center; gap: 12px; margin: 40px 0 25px; color: #4320df;">
+                            <i class="fa fa-credit-card"></i>
+                            <h4 style="margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 13px;">Subscription & Status</h4>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Service Plan <span style="color:#e74c3c">*</span></label>
+                                <select class="form-control" asp-for="Form.Plan" required>
+                                    <option value="">Select Plan</option>
+                                    <option value="Plan 1">Plan 1</option>
+                                    <option value="Plan 2">Plan 2</option>
+                                    <option value="Plan 3">Plan 3</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Account Status <span style="color:#e74c3c">*</span></label>
+                                <select class="form-control" asp-for="Form.IsActive">
+                                    <option value="true">Active</option>
+                                    <option value="false">Inactive</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>License End Date <span style="color:#e74c3c">*</span></label>
+                                <input type="date" class="form-control" asp-for="Form.ExpiryDate" required />
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        @* Hidden inputs to preserve data for public registration *@
+                        <input type="hidden" asp-for="Form.Plan" />
+                        <input type="hidden" asp-for="Form.IsActive" />
+                        <input type="hidden" asp-for="Form.ExpiryDate" />
+                    }
+
+                    <div style="display: flex; align-items: center; gap: 12px; margin: 40px 0 25px; color: #4320df;">
+                        <i class="fa fa-palette"></i>
+                        <h4 style="margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 13px;">Corporate Identity</h4>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Organization Logo</label>
+                        <div style="display: flex; gap: 30px; align-items: center; background: #f8f9fc; padding: 20px; border-radius: 12px; border: 1px dashed #d1d5db;">
+                            <input type="file" class="form-control" asp-for="LogoFile" style="padding: 8px; border: none; background:transparent;" />
+                            <div id="logoPreviewContainer" style="display: none; text-align: center;">
+                                <p style="font-size: 10px; color: #636e72; margin-bottom: 5px;">Current Identity</p>
+                                <img id="logoPreview" src="" alt="Logo" class="logo-preview-img" />
+                            </div>
+                            <div style="color: #636e72; font-size: 12px;">
+                                <i class="fa fa-cloud-upload" style="font-size: 24px; display:block; margin-bottom: 5px;"></i>
+                                Drag and drop or click to upload. <br>PNG, JPG up to 2MB.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 50px; display:flex; gap:15px;">
+                        <button type="submit" class="btn-submit" id="btnSubmit" style="margin:0; flex: 2; height: 55px;">
+                            Establish Organization
+                        </button>
+                        @if (isSuperAdmin)
+                        {
+                            <button type="button" class="btn-register" onclick="showGrid()" style="flex: 1; margin:0; height: 55px; border-color: #eee; color: #2d3436;">
+                                Cancel
+                            </button>
+                        }
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        function showGrid() {
+            const grid = document.getElementById('companyGridSection');
+            const form = document.getElementById('companyFormSection');
+            if (grid) grid.style.display = 'block';
+            if (form) form.style.display = 'none';
+            document.getElementById('pageHeading').innerText = 'Company Management';
+            document.getElementById('pageSubHeading').innerText = 'Manage and oversee all bakery organizations within the system.';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showForm() {
+            const grid = document.getElementById('companyGridSection');
+            const form = document.getElementById('companyFormSection');
+            if (grid) grid.style.display = 'none';
+            if (form) form.style.display = 'block';
+             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function addNewCompany() {
+            document.querySelector("form").reset();
+            
+            const setVal = (name, val) => {
+                const el = document.querySelector(`[name="${name}"]`);
+                if (el) el.value = val || "";
+            };
+
+            const tenantEl = document.getElementById('TenantId');
+            if (tenantEl) tenantEl.value = '';
+
+            document.getElementById('formTitle').innerText = 'Register Company';
+            document.getElementById('btnSubmit').innerText = 'Establish Organization';
+            document.getElementById('pageHeading').innerText = 'Organization Onboarding';
+            document.getElementById('pageSubHeading').innerText = 'Bringing new capabilities to your bakery network.';
+            
+            // Remove readonly
+            const companyNameEl = document.querySelector('[name="Form.CompanyName"]');
+            if (companyNameEl) companyNameEl.removeAttribute('readonly');
+
+            const logoContainer = document.getElementById('logoPreviewContainer');
+            if (logoContainer) logoContainer.style.display = 'none';
+
+            // Reset selection fields
+            setVal('Form.Plan', "");
+            setVal('Form.IsActive', "false");
+            setVal('Form.ExpiryDate', "");
+            setVal('Form.ConfirmPassword', "");
+            
+            showForm();
+        }
+
+        function editCompany(company) {
+            document.querySelector("form").reset();
+            document.getElementById('TenantId').value = company.TenantId;
+            
+            const setVal = (name, val) => {
+                const el = document.querySelector(`[name="${name}"]`);
+                if (el) el.value = val || "";
+            };
+
+            setVal('Form.CompanyName', company.CompanyName);
+            setVal('Form.MobileNo', company.MobileNo);
+            setVal('Form.CustomerCareNo', company.CustomerCareNo);
+            setVal('Form.GstinNo', company.GstinNo);
+            setVal('Form.City', company.City);
+            setVal('Form.Email', company.Email);
+            setVal('Form.Website', company.Website);
+            setVal('Form.SocialMedia', company.SocialMedia);
+            setVal('Form.Area', company.Area);
+            setVal('Form.Address', company.Address);
+            setVal('Form.Pincode', company.Pincode);
+            setVal('Form.AboutUs', company.AboutUs);
+            
+            setVal('Form.UserName', company.UserName);
+            setVal('Form.Password', "");
+            setVal('Form.ConfirmPassword', "");
+
+            setVal('Form.Plan', company.Plan);
+            setVal('Form.IsActive', company.IsActive ? "true" : "false");
+            
+            if (company.ExpiryDate) {
+                // Format date for input[type="date"] (YYYY-MM-DD)
+                const date = new Date(company.ExpiryDate);
+                const formattedDate = date.toISOString().split('T')[0];
+                setVal('Form.ExpiryDate', formattedDate);
+            } else {
+                setVal('Form.ExpiryDate', "");
+            }
+
+            if (company.LogoPath) {
+                document.getElementById('logoPreview').src = company.LogoPath;
+                document.getElementById('logoPreviewContainer').style.display = 'block';
+            } else {
+                document.getElementById('logoPreviewContainer').style.display = 'none';
+            }
+
+            document.getElementById('formTitle').innerText = 'Edit Organization';
+            document.getElementById('btnSubmit').innerText = 'Save Changes';
+            document.getElementById('pageHeading').innerText = 'Update Parameters';
+            document.getElementById('pageSubHeading').innerText = 'Refining organization details for ' + company.CompanyName;
+
+            showForm();
+        }
+
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('regId')) {
+                showForm();
+                
+                // Customize heading for public registration
+                @if (!isSuperAdmin)
+                {
+                    <text>
+                    document.getElementById('pageHeading').innerText = 'Complete Your Setup';
+                    document.getElementById('pageSubHeading').innerText = 'Provide your organization details to activate your bakery network.';
+                    document.getElementById('formTitle').innerText = 'Establish Your Organization';
+                    </text>
+                }
+            }
+        };
+    </script>
+
+</body>
+</html>

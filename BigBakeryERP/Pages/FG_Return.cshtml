@@ -1,0 +1,312 @@
+@page
+@model BigBakeryERP.Pages.FG_ReturnModel
+@{
+    ViewData["Title"] = "Branch FG Return Management";
+}
+
+@section Styles {
+    <style>
+        .page-content-wrapper .page-content { padding-top: 10px; }
+        .portlet.light { margin-bottom: 15px; }
+        .dashboard-stat { border-radius: 8px; margin-bottom: 10px; }
+        
+        /* Grid Styles */
+        .table-return thead th { background: #f1f4f7; font-size: 11px; text-transform: uppercase; font-weight: 700; color: #333; }
+        .table-return td { vertical-align: middle !important; font-size: 13px; }
+        .return-qty-input { width: 90px; font-weight: 700; text-align: right; border-color: #c2cad8; }
+        
+        /* Row Highlighting */
+        .row-returning { background-color: rgba(243, 156, 18, 0.05) !important; }
+        .row-invalid { background-color: rgba(231, 76, 60, 0.08) !important; }
+        
+        .stock-val { font-weight: 600; color: #555; }
+        .form-control-static { padding: 5px 0; font-weight: 600; color: #555; display: block; }
+        
+        .panel-summary-card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); text-align: center; }
+        .panel-summary-card .val { font-size: 24px; font-weight: 700; display: block; margin-bottom: 5px; }
+        .panel-summary-card .lab { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Timeline Styles */
+        .journey-list { list-style: none; padding: 0; margin: 15px 0; }
+        .journey-list li { position: relative; padding-left: 25px; margin-bottom: 20px; border-left: 2px solid #e1e5ec; }
+        .journey-list li::before { content: ''; position: absolute; left: -7px; top: 0; width: 12px; height: 12px; border-radius: 50%; background: #36c6d3; border: 2px solid #fff; }
+        .journey-list .j-time { font-size: 11px; color: #999; }
+        .journey-list .j-desc { font-weight: 600; color: #333; font-size: 13px; }
+    </style>
+}
+
+<div class="row">
+    <div class="col-md-9">
+        
+        <!-- 1️⃣ RETURN HEADER SECTION -->
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-action-undo font-red-sunglo"></i>
+                    <span class="caption-subject font-red-sunglo bold uppercase">Return Header</span>
+                </div>
+                <div class="actions">
+                    <span class="label label-sm label-info">Draft</span>
+                </div>
+            </div>
+            <div class="portlet-body form">
+                <form method="get" id="dispatchForm" class="form-horizontal">
+                    <div class="form-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Branch</label>
+                                    <div class="col-md-8">
+                                        <span class="form-control-static">@Model.DispatchHeader.BranchName</span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Return No</label>
+                                    <div class="col-md-8">
+                                        <span class="form-control-static text-primary">@Model.NewReturnNo</span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Select Dispatch <span class="required">*</span></label>
+                                    <div class="col-md-8">
+                                        <select asp-for="SelectedDispatchId" asp-items="Model.ReceivedDispatches" class="form-control select2" onchange="this.form.submit()">
+                                            <option value="">--- Select Original Dispatch ---</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Return Date</label>
+                                    <div class="col-md-8">
+                                        <span class="form-control-static">@DateTime.Now.ToString("dd-MMM-yyyy")</span>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-md-4 control-label">Linked Indent</label>
+                                    <div class="col-md-8">
+                                        <span class="form-control-static">@Model.DispatchHeader.IndentNo</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @if (Model.SelectedDispatchId > 0)
+        {
+            <!-- 2️⃣ DISPATCH LINK & PRODUCT SELECTION GRID -->
+            <div class="portlet light bordered">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="icon-layers font-blue-steel"></i>
+                        <span class="caption-subject font-blue-steel bold uppercase">Return Item Selection</span>
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <form method="post" asp-page-handler="Submit" id="returnForm">
+                        <input type="hidden" name="returnNo" value="@Model.NewReturnNo" />
+                        <input type="hidden" name="dispatchId" value="@Model.SelectedDispatchId" />
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover table-return" id="returnGrid">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Product Name</th>
+                                        <th style="text-align:right;">Received</th>
+                                        <th style="text-align:right;">In-Hand Stock</th>
+                                        <th style="text-align:center;">Return Qty</th>
+                                        <th style="text-align:right;">Remaining</th>
+                                        <th>Return Reason</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (int i = 0; i < Model.Items.Count; i++)
+                                    {
+                                        var item = Model.Items[i];
+                                        <tr class="return-row">
+                                            <input type="hidden" name="items[@i].ItemId" value="@item.ItemId" />
+                                            <input type="hidden" name="items[@i].ReceivedQty" value="@item.ReceivedQty" />
+                                            <input type="hidden" name="items[@i].AvailableStock" value="@item.AvailableStock" class="avail-stock-hidden" />
+                                            
+                                            <td class="text-muted">@item.Category</td>
+                                            <td><strong>@item.Name</strong></td>
+                                            <td align="right">@item.ReceivedQty</td>
+                                            <td align="right" class="stock-val">@item.AvailableStock</td>
+                                            <td align="center">
+                                                <input type="number" step="0.01" name="items[@i].ReturnQty" 
+                                                       class="form-control input-sm return-qty-input" 
+                                                       value="0" 
+                                                       oninput="validateReturn(this, @item.ReceivedQty, @item.AvailableStock)"
+                                                       min="0">
+                                            </td>
+                                            <td align="right">
+                                                <span class="remaining-stock font-blue">@item.AvailableStock</span>
+                                            </td>
+                                            <td>
+                                                <select name="items[@i].Reason" class="form-control input-sm reason-select" disabled>
+                                                    <option value="">-- Select Reason --</option>
+                                                    <option value="Date Bar">Date Bar</option>
+                                                    <option value="Expired">Expired</option>
+                                                    <option value="Complaint">Customer Complaint</option>
+                                                    <option value="Damage">Damage</option>
+                                                    <option value="Quality Issue">Quality Issue</option>
+                                                    <option value="Other">Other (Remark Req.)</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="text" name="items[@i].Remarks" class="form-control input-sm remarks-input" placeholder="...">
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.SelectedDispatchId > 0)
+    {
+        <div class="col-md-3">
+            <!-- 3️⃣ RETURN VALIDATION PANEL -->
+            <div class="portlet light bordered">
+                <div class="portlet-title">
+                    <div class="caption"><span class="caption-subject bold uppercase font-yellow-crusta">Return Summary</span></div>
+                </div>
+                <div class="portlet-body">
+                    <div class="panel-summary-card">
+                        <span class="val font-red-intense" id="summaryTotalReturn">0.00</span>
+                        <span class="lab">Total Return Qty</span>
+                    </div>
+                    <div style="margin-top:10px;" class="panel-summary-card">
+                        <span class="val font-purple" id="summaryItemCount">0</span>
+                        <span class="lab">Affected Products</span>
+                    </div>
+
+                    <div class="note note-info" style="margin-top:15px;">
+                        <p class="small">Return will immediately deduct from branch stock upon submission.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4️⃣ SUBMISSION CONTROL PANEL -->
+            <div class="portlet light bordered">
+                <div class="portlet-body">
+                    <button class="btn btn-danger btn-block uppercase bold" type="button" onclick="confirmSubmission()">
+                        <i class="fa fa-send"></i> Submit Return
+                    </button>
+                    <button class="btn btn-default btn-block" type="button" disabled="@(Model.SelectedDispatchId == 0 ? "disabled" : null)">
+                        <i class="fa fa-save"></i> Save as Draft
+                    </button>
+                    <hr>
+                    <button class="btn btn-link btn-block btn-sm" onclick="window.location.reload()">Reset</button>
+                </div>
+            </div>
+
+            <!-- HISTORY TIMELINE -->
+            <div class="portlet light bordered">
+                <div class="portlet-title">
+                    <div class="caption"><span class="caption-subject bold uppercase text-muted">Lifecycle</span></div>
+                </div>
+                <div class="portlet-body">
+                    <ul class="journey-list">
+                        <li>
+                            <div class="j-time">@DateTime.Now.ToString("HH:mm")</div>
+                            <div class="j-desc">Drafting Return</div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function validateReturn(input, recvQty, availStock) {
+            let retQty = parseFloat(input.value) || 0;
+            let row = $(input).closest('tr');
+            let remainSpan = row.find('.remaining-stock');
+            let reasonSelect = row.find('.reason-select');
+            
+            // Validation 1: Cannot exceed received
+            if (retQty > recvQty) {
+                alert("Return quantity cannot exceed original received quantity (" + recvQty + ")");
+                input.value = 0;
+                retQty = 0;
+            }
+
+            // Validation 2: Cannot exceed available stock
+            if (retQty > availStock) {
+                alert("Insufficient branch stock! Current available is " + availStock);
+                input.value = 0;
+                retQty = 0;
+            }
+
+            let remaining = availStock - retQty;
+            remainSpan.text(remaining.toFixed(2));
+
+            // Visual feedback
+            if (retQty > 0) {
+                row.addClass('row-returning');
+                reasonSelect.removeAttr('disabled');
+                if (reasonSelect.val() === "") reasonSelect.val("Date Bar");
+            } else {
+                row.removeClass('row-returning');
+                reasonSelect.val("").attr('disabled', true);
+            }
+
+            calculateGrandSummary();
+        }
+
+        function calculateGrandSummary() {
+            let totalRet = 0;
+            let count = 0;
+
+            $('.return-qty-input').each(function() {
+                let q = parseFloat($(this).val()) || 0;
+                if (q > 0) {
+                    totalRet += q;
+                    count++;
+                }
+            });
+
+            $('#summaryTotalReturn').text(totalRet.toFixed(2));
+            $('#summaryItemCount').text(count);
+        }
+
+        function confirmSubmission() {
+            let total = parseFloat($('#summaryTotalReturn').text());
+            if (total <= 0) {
+                alert("Please select at least one item to return.");
+                return;
+            }
+
+            // Validation for 'Other' reason requiring remarks
+            let valid = true;
+            $('.return-row.row-returning').each(function() {
+                let reason = $(this).find('.reason-select').val();
+                let remarks = $(this).find('.remarks-input').val();
+                if (reason === "Other" && remarks.trim() === "") {
+                    alert("Remarks are mandatory for 'Other' return reason.");
+                    $(this).find('.remarks-input').focus();
+                    valid = false;
+                    return false;
+                }
+            });
+
+            if (!valid) return;
+
+            if (confirm("Confirm return submission? Branch inventory will be deducted immediately.")) {
+                document.getElementById('returnForm').submit();
+            }
+        }
+    </script>
+}

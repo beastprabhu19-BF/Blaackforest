@@ -1,0 +1,720 @@
+@page
+@model BigBakeryERP.Pages.DashboardModel
+@{
+    ViewData["Title"] = "Sales Dashboard";
+}
+
+@section Styles {
+<style>
+    /* ── Notification Bar ── */
+    #dash-notifications { margin-bottom: 14px; }
+    #dash-notifications .alert { margin-bottom: 6px; padding: 8px 14px; font-size: 13px; }
+
+    /* ── Filters ── */
+    .dash-filter-bar { background: #f5f5f5; border-radius: 4px; padding: 10px 16px; margin-bottom: 18px; }
+    .dash-filter-bar .form-control { height: 32px; font-size: 13px; }
+    .dash-filter-bar label { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+
+    /* ── KPI tiles ── */
+    .kpi-row { margin-bottom: 18px; }
+    .kpi-row .dashboard-stat { cursor: pointer; border-radius: 6px; }
+    .kpi-row .dashboard-stat:hover { opacity: .88; }
+    .kpi-row .dashboard-stat .number { font-size: 22px; font-weight: 700; }
+    .kpi-row .dashboard-stat .desc { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+
+    /* ── Today Sales summary metrics ── */
+    .sales-metric { display: inline-block; margin-right: 18px; }
+    .sales-metric .sm-label { font-size: 11px; color: #888; font-weight: 600; text-transform: uppercase; }
+    .sales-metric .sm-value { font-size: 15px; font-weight: 700; color: #333; }
+
+    /* ── Pending Orders highlights ── */
+    tr.row-delayed td { background-color: #fff0f0 !important; }
+    tr.row-highvalue td { background-color: #fffff0 !important; }
+    tr.row-delayed.row-highvalue td { background-color: #fff0e0 !important; }
+
+    /* ── Status badges ── */
+    .badge-pending  { background:#f0ad4e; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px; }
+    .badge-ready    { background:#337ab7; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px; }
+    .badge-delivered{ background:#5cb85c; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px; }
+
+    /* ── Low Stock badges ── */
+    .badge-low      { background:#f0ad4e; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px; }
+    .badge-critical { background:#d9534f; color:#fff; border-radius:10px; padding:2px 8px; font-size:11px; }
+
+    /* ── Payment legend ── */
+    .pay-legend { margin-top: 10px; }
+    .pay-legend-item { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; }
+    .pay-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+
+    /* ── Staff table compact ── */
+    #table_Staff td, #table_Staff th { padding: 6px 10px; font-size: 13px; }
+
+    /* ── Loading spinner ── */
+    .dash-loading { color: #aaa; font-size: 13px; padding: 10px; }
+</style>
+}
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 7: Sticky Notifications Bar
+═══════════════════════════════════════════════════ -->
+<div id="dash-notifications">
+    <div class="dash-loading"><i class="fa fa-spinner fa-spin"></i> Loading notifications...</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     Filters
+═══════════════════════════════════════════════════ -->
+<div class="dash-filter-bar">
+    <div class="row">
+        <div class="col-md-3 col-sm-4 col-xs-6">
+            <label>Date</label>
+            <input type="date" id="filter_date" class="form-control"
+                   value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-3 col-sm-4 col-xs-6">
+            <label>Sales Type</label>
+            <select id="filter_salestype" class="form-control">
+                <option value="">All Types</option>
+                <option>Walk-in</option>
+                <option>Cake</option>
+                <option>Online</option>
+                <option>Delivery</option>
+            </select>
+        </div>
+        <div class="col-md-3 col-sm-4 col-xs-6">
+            <label>Payment Mode</label>
+            <select id="filter_paymode" class="form-control">
+                <option value="">All Modes</option>
+                <option value="cash">Cash</option>
+                <option value="upi">UPI</option>
+                <option value="card">Card</option>
+                <option value="credit">Credit</option>
+            </select>
+        </div>
+        <div class="col-md-3 col-sm-12 col-xs-12" style="display:flex;align-items:flex-end;">
+            <button class="btn btn-primary btn-sm" onclick="loadDashboard()">
+                <i class="fa fa-refresh"></i> Apply
+            </button>
+            <button class="btn btn-default btn-sm" style="margin-left:6px;" onclick="resetFilters()">
+                <i class="fa fa-times"></i> Today
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 1: KPI Cards
+═══════════════════════════════════════════════════ -->
+<div class="row kpi-row">
+    <!-- Today Sales -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <a href="/SalesGrid_Sales" style="text-decoration:none;">
+            <div class="dashboard-stat green-haze">
+                <div class="visual"><i class="fa fa-inr"></i></div>
+                <div class="details">
+                    <div class="number"><span id="kpi_TodaySales">—</span></div>
+                    <div class="desc">Today Sales</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <!-- Total Bills Today -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <a href="/SalesGrid_Sales" style="text-decoration:none;">
+            <div class="dashboard-stat blue">
+                <div class="visual"><i class="fa fa-file-text"></i></div>
+                <div class="details">
+                    <div class="number"><span id="kpi_Bills">—</span></div>
+                    <div class="desc">Bills Today</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <!-- Cash Collected -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <div class="dashboard-stat green">
+            <div class="visual"><i class="fa fa-money"></i></div>
+            <div class="details">
+                <div class="number"><span id="kpi_Cash">—</span></div>
+                <div class="desc">Cash Collected</div>
+            </div>
+        </div>
+    </div>
+    <!-- Online Payments -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <div class="dashboard-stat purple">
+            <div class="visual"><i class="fa fa-credit-card"></i></div>
+            <div class="details">
+                <div class="number"><span id="kpi_Online">—</span></div>
+                <div class="desc">Online Payments</div>
+            </div>
+        </div>
+    </div>
+    <!-- Pending Orders -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <a href="/OrderView_Sales" style="text-decoration:none;">
+            <div class="dashboard-stat yellow">
+                <div class="visual"><i class="fa fa-clock-o"></i></div>
+                <div class="details">
+                    <div class="number"><span id="kpi_PendingOrders">—</span></div>
+                    <div class="desc">Pending Orders</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <!-- Low Stock Items -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <a href="/DailyStockRequest_Sales" style="text-decoration:none;">
+            <div class="dashboard-stat red" id="kpi_LowStockTile">
+                <div class="visual"><i class="fa fa-exclamation-triangle"></i></div>
+                <div class="details">
+                    <div class="number"><span id="kpi_LowStock">—</span></div>
+                    <div class="desc">Low Stock Items</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row kpi-row">
+    <!-- Today's Orders Count -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <a href="/OrderView_Sales" style="text-decoration:none;">
+            <div class="dashboard-stat blue-soft">
+                <div class="visual"><i class="fa fa-shopping-cart"></i></div>
+                <div class="details">
+                    <div class="number"><span id="kpi_OrdersToday">—</span></div>
+                    <div class="desc">Today's Orders</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <!-- Today's Order Value -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <div class="dashboard-stat red-pink">
+            <div class="visual"><i class="fa fa-calculator"></i></div>
+            <div class="details">
+                <div class="number">₹<span id="kpi_OrderValue">—</span></div>
+                <div class="desc">Order Value</div>
+            </div>
+        </div>
+    </div>
+    <!-- Advance Received -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <div class="dashboard-stat green-meadow">
+            <div class="visual"><i class="fa fa-download"></i></div>
+            <div class="details">
+                <div class="number">₹<span id="kpi_AdvanceReceived">—</span></div>
+                <div class="desc">Advance Received</div>
+            </div>
+        </div>
+    </div>
+    <!-- Staff Credit -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <div class="dashboard-stat grey-mint">
+            <div class="visual"><i class="fa fa-user"></i></div>
+            <div class="details">
+                <div class="number">₹<span id="kpi_StaffCredit">—</span></div>
+                <div class="desc">Staff Credit</div>
+            </div>
+        </div>
+    </div>
+    <!-- Complimentary -->
+    <div class="col-lg-2 col-md-4 col-sm-6 col-xs-12">
+        <div class="dashboard-stat purple-soft">
+            <div class="visual"><i class="fa fa-gift"></i></div>
+            <div class="details">
+                <div class="number">₹<span id="kpi_Complimentary">—</span></div>
+                <div class="desc">Complimentary</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 2 (Hourly Chart) + SECTION 4 (Low Stock)
+═══════════════════════════════════════════════════ -->
+<div class="row">
+    <!-- Section 2: Today Sales Summary -->
+    <div class="col-md-8">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-bar-chart font-dark"></i>
+                    <span class="caption-subject font-dark bold uppercase">Today Sales Summary</span>
+                    <span class="caption-helper">Hourly revenue</span>
+                </div>
+                <div class="tools">
+                    <a href="javascript:;" class="collapse"></a>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <!-- Metrics Strip -->
+                <div style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid #f0f0f0;">
+                    <span class="sales-metric">
+                        <div class="sm-label">Total Discount</div>
+                        <div class="sm-value text-warning"><i class="fa fa-tag"></i> ₹<span id="sm_Discount">0.00</span></div>
+                    </span>
+                    <span class="sales-metric">
+                        <div class="sm-label">Tax Collected</div>
+                        <div class="sm-value text-primary"><i class="fa fa-percent"></i> ₹<span id="sm_Tax">0.00</span></div>
+                    </span>
+                    <span class="sales-metric">
+                        <div class="sm-label">Avg Bill Value</div>
+                        <div class="sm-value text-success"><i class="fa fa-bar-chart"></i> ₹<span id="sm_AvgBill">0.00</span></div>
+                    </span>
+                </div>
+                <!-- Hourly Chart -->
+                <div style="height:280px; position:relative;">
+                    <canvas id="chart_Hourly"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 4: Low Stock Alerts -->
+    <div class="col-md-4">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-exclamation-triangle font-red"></i>
+                    <span class="caption-subject font-red bold uppercase">Low Stock Alerts</span>
+                </div>
+                <div class="tools">
+                    <a href="javascript:;" class="collapse"></a>
+                </div>
+            </div>
+            <div class="portlet-body" style="padding:0;">
+                <div class="table-scrollable" style="max-height:350px; overflow-y:auto;">
+                    <table class="table table-hover" style="margin-bottom:0;">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th style="text-align:right;">Avail</th>
+                                <th style="text-align:right;">Min</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table_LowStock">
+                            <tr><td colspan="4" class="dash-loading text-center"><i class="fa fa-spinner fa-spin"></i> Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 3: Pending Orders Table
+═══════════════════════════════════════════════════ -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-layers font-dark"></i>
+                    <span class="caption-subject font-dark bold uppercase">Pending Orders</span>
+                    <span class="caption-helper">Active & not yet delivered</span>
+                </div>
+                <div class="tools">
+                    <a href="javascript:;" class="collapse"></a>
+                    <a href="/OrderView_Sales" class="btn btn-xs btn-default" style="margin-left:6px;">View All</a>
+                </div>
+            </div>
+            <div class="portlet-body" style="padding:0;">
+                <div class="table-scrollable" style="max-height:320px; overflow-y:auto;">
+                    <table class="table table-hover" style="margin-bottom:0;">
+                        <thead>
+                            <tr>
+                                <th>Order No</th>
+                                <th>Customer</th>
+                                <th>Type</th>
+                                <th style="text-align:right;">Amount</th>
+                                <th>Status</th>
+                                <th>Delivery Time</th>
+                                <th>Flags</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table_PendingOrders">
+                            <tr><td colspan="7" class="dash-loading text-center"><i class="fa fa-spinner fa-spin"></i> Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="padding:8px 12px; font-size:11px; color:#999;">
+                    <span style="background:#fff0f0;padding:2px 8px;border-radius:3px;margin-right:6px;">■ Delayed (&gt;2 hrs)</span>
+                    <span style="background:#fffff0;padding:2px 8px;border-radius:3px;">■ High Value (&gt;₹1000)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION 5 (Staff) + SECTION 6 (Payment Split)
+═══════════════════════════════════════════════════ -->
+<div class="row">
+    <!-- Section 5: Staff Performance -->
+    <div class="col-md-7">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-user font-dark"></i>
+                    <span class="caption-subject font-dark bold uppercase">Staff Performance</span>
+                    <span class="caption-helper">Branch attenders tracker</span>
+                </div>
+                <div class="actions" style="padding: 10px 0;">
+                    <div class="btn-group btn-group-devided" data-toggle="buttons">
+                        <label class="btn btn-transparent blue btn-outline btn-circle btn-sm active">
+                            <input type="radio" name="perf_source" class="toggle" value="sales" checked onchange="loadStaffPerf()"> Sales 
+                        </label>
+                        <label class="btn btn-transparent blue btn-outline btn-circle btn-sm">
+                            <input type="radio" name="perf_source" class="toggle" value="orderform" onchange="loadStaffPerf()"> Orderform 
+                        </label>
+                    </div>
+                </div>
+                <div class="tools">
+                    <a href="javascript:;" class="collapse"></a>
+                </div>
+
+            </div>
+            <div class="portlet-body" style="padding:0;">
+                <div class="table-scrollable" style="max-height:260px; overflow-y:auto;">
+                    <table class="table table-hover" style="margin-bottom:0;">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Cashier / Staff</th>
+                                <th style="text-align:center;">Bills</th>
+                                <th style="text-align:right;">Amount</th>
+                                <th style="text-align:right;">Target</th>
+                                <th style="text-align:center;">Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="table_Staff">
+                            <tr><td colspan="6" class="dash-loading text-center"><i class="fa fa-spinner fa-spin"></i> Loading...</td></tr>
+                        </tbody>
+
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 6: Payment Mode Split -->
+    <div class="col-md-5">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-pie-chart font-dark"></i>
+                    <span class="caption-subject font-dark bold uppercase">Payment Mode Split</span>
+                </div>
+                <div class="tools">
+                    <a href="javascript:;" class="collapse"></a>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div style="height:190px; position:relative;">
+                    <canvas id="chart_Payment"></canvas>
+                </div>
+                <div class="pay-legend" id="pay_legend">
+                    <!-- Filled by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // ── chart instances ──────────────────────────────────────────────────────
+    var chartHourly = null;
+    var chartPayment = null;
+
+    var PAY_COLORS = { cash: '#5cb85c', upi: '#337ab7', card: '#9b59b6', credit: '#e67e22' };
+
+    // ── helpers ──────────────────────────────────────────────────────────────
+    function fmt(n) {
+        return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function getFilters() {
+        return {
+            date: $('#filter_date').val(),
+            salesType: $('#filter_salestype').val(),
+            paymentMode: $('#filter_paymode').val()
+        };
+    }
+    function resetFilters() {
+        var today = new Date().toISOString().substr(0, 10);
+        $('#filter_date').val(today);
+        $('#filter_salestype').val('');
+        $('#filter_paymode').val('');
+        loadDashboard();
+    }
+
+    // ── main loader ──────────────────────────────────────────────────────────
+    function loadDashboard() {
+        var f = getFilters();
+        loadKpi(f);
+        loadHourlySales(f);
+        loadPendingOrders(f);
+        loadLowStock();
+        loadStaffPerf(f);
+        loadPaymentSplit(f);
+        loadNotifications();
+    }
+
+    // ── SECTION 7: Notifications ─────────────────────────────────────────────
+    function loadNotifications() {
+        $.get('?handler=Notifications', function (res) {
+            var $bar = $('#dash-notifications');
+            $bar.empty();
+            if (!res.success || !res.notifications || res.notifications.length === 0) {
+                return; // no bar shown when clean
+            }
+            res.notifications.forEach(function (n) {
+                var icon = n.icon || 'fa-bell';
+                $bar.append(
+                    `<div class="alert alert-${n.type} alert-dismissable">
+                        <button type="button" class="close" data-dismiss="alert">&times;</button>
+                        <i class="fa ${icon}"></i>&nbsp; ${n.message}
+                    </div>`
+                );
+            });
+        }).fail(function () { $('#dash-notifications').empty(); });
+    }
+
+    // ── SECTION 1: KPI ───────────────────────────────────────────────────────
+    function loadKpi(f) {
+        $.get('?handler=Kpi', { date: f.date, salesType: f.salesType, paymentMode: f.paymentMode }, function (res) {
+            if (!res.success) return;
+            $('#kpi_TodaySales').text('₹' + fmt(res.todaySales));
+            $('#kpi_Bills').text(res.billsToday);
+            $('#kpi_Cash').text('₹' + fmt(res.cashCollected));
+            $('#kpi_Online').text('₹' + fmt(res.onlinePayments));
+
+            $('#kpi_PendingOrders').text(res.pendingOrders);
+            $('#kpi_LowStock').text(res.lowStockCount);
+
+            // New Order Stats
+            $('#kpi_OrdersToday').text(res.ordersToday);
+            $('#kpi_OrderValue').text(fmt(res.orderValueToday));
+            $('#kpi_AdvanceReceived').text(fmt(res.advanceReceivedToday));
+            $('#kpi_StaffCredit').text(fmt(res.staffCredit));
+            $('#kpi_Complimentary').text(fmt(res.complimentary));
+
+
+
+
+            // color override: green if 0 low stock
+            if (res.lowStockCount === 0) {
+                $('#kpi_LowStockTile').removeClass('red').addClass('green');
+            } else {
+                $('#kpi_LowStockTile').removeClass('green').addClass('red');
+            }
+        });
+    }
+
+    // ── SECTION 2: Hourly Sales ───────────────────────────────────────────────
+    function loadHourlySales(f) {
+        $.get('?handler=HourlySales', { date: f.date }, function (res) {
+            if (!res.success) return;
+
+            $('#sm_Discount').text(fmt(res.totalDiscount));
+            $('#sm_Tax').text(fmt(res.totalTax));
+            $('#sm_AvgBill').text(fmt(res.avgBill));
+
+            var ctx = document.getElementById('chart_Hourly').getContext('2d');
+            if (chartHourly) chartHourly.destroy();
+            chartHourly = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: res.labels,
+                    datasets: [{
+                        label: 'Revenue (₹)',
+                        data: res.revenue,
+                        backgroundColor: 'rgba(92,184,92,0.55)',
+                        borderColor: '#3c763d',
+                        borderWidth: 1,
+                        borderRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => '₹ ' + Number(ctx.raw).toLocaleString('en-IN', { minimumFractionDigits: 2 })
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: v => '₹' + Number(v).toLocaleString('en-IN')
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    }
+
+    // ── SECTION 3: Pending Orders ─────────────────────────────────────────────
+    function loadPendingOrders(f) {
+        $.get('?handler=PendingOrders', { date: f.date, salesType: f.salesType }, function (res) {
+            var $tb = $('#table_PendingOrders');
+            if (!res.success || !res.orders || res.orders.length === 0) {
+                $tb.html('<tr><td colspan="7" class="text-center text-success"><i class="fa fa-check-circle"></i> No pending orders</td></tr>');
+                return;
+            }
+            var html = '';
+            res.orders.forEach(function (o) {
+                var rowClass = '';
+                if (o.isDelayed && o.isHighValue) rowClass = 'row-delayed row-highvalue';
+                else if (o.isDelayed) rowClass = 'row-delayed';
+                else if (o.isHighValue) rowClass = 'row-highvalue';
+
+                var badge = '';
+                var s = (o.status || 'pending').toLowerCase();
+                if (s === 'pending') badge = '<span class="badge-pending">Pending</span>';
+                else if (s === 'ready') badge = '<span class="badge-ready">Ready</span>';
+                else badge = '<span class="badge-delivered">Delivered</span>';
+
+                var flags = '';
+                if (o.isDelayed) flags += '<span class="label label-danger label-sm" style="margin-right:3px;"><i class="fa fa-clock-o"></i> Delayed</span>';
+                if (o.isHighValue) flags += '<span class="label label-warning label-sm"><i class="fa fa-star"></i> High Value</span>';
+
+                html += `<tr class="${rowClass}">
+                    <td><strong>#${o.orderNo}</strong></td>
+                    <td>${o.customer}</td>
+                    <td><span class="label label-default">${o.salesType}</span></td>
+                    <td style="text-align:right;font-weight:700;">₹${fmt(o.amount)}</td>
+                    <td>${badge}</td>
+                    <td>${o.deliveryTime || '—'}</td>
+                    <td>${flags}</td>
+                </tr>`;
+            });
+            $tb.html(html);
+        });
+    }
+
+    // ── SECTION 4: Low Stock ──────────────────────────────────────────────────
+    function loadLowStock() {
+        $.get('?handler=LowStock', function (res) {
+            var $tb = $('#table_LowStock');
+            if (!res.success || !res.items || res.items.length === 0) {
+                $tb.html('<tr><td colspan="4" class="text-center text-success"><i class="fa fa-check-circle"></i> All stocks OK</td></tr>');
+                return;
+            }
+            var html = '';
+            res.items.forEach(function (x) {
+                var badge = x.status === 'Critical'
+                    ? '<span class="badge-critical"><i class="fa fa-exclamation-circle"></i> Critical</span>'
+                    : '<span class="badge-low"><i class="fa fa-warning"></i> Low</span>';
+                html += `<tr>
+                    <td><strong>${x.itemName}</strong></td>
+                    <td style="text-align:right;">${x.available} ${x.uom}</td>
+                    <td style="text-align:right;">${x.minLevel} ${x.uom}</td>
+                    <td>${badge}</td>
+                </tr>`;
+            });
+            $tb.html(html);
+        });
+    }
+
+    // ── SECTION 5: Staff Performance ─────────────────────────────────────────
+    function loadStaffPerf(f) {
+        if (!f) f = getFilters();
+        var source = $('input[name="perf_source"]:checked').val() || 'sales';
+        
+        $.get('?handler=StaffPerf', { date: f.date, source: source }, function (res) {
+            var $tb = $('#table_Staff');
+            if (!res.success || !res.staff || res.staff.length === 0) {
+                $tb.html('<tr><td colspan="6" class="text-center text-muted">No staff data for selected source</td></tr>');
+                return;
+            }
+            var html = '';
+            var target = 10000;
+            res.staff.forEach(function (s, i) {
+                var status = '';
+                if (s.salesAmount >= target) {
+                    status = '<span class="label label-success">Achieved</span>';
+                } else {
+                    status = '<span class="label label-danger">Yet to achieve</span>';
+                }
+
+                html += `<tr>
+                    <td><span class="badge" style="background:#aaa;">${i+1}</span></td>
+                    <td><strong>${s.cashier}</strong></td>
+                    <td style="text-align:center;">${s.bills}</td>
+                    <td style="text-align:right;font-weight:700;">₹${fmt(s.salesAmount)}</td>
+                    <td style="text-align:right;color:#888;">₹${fmt(target)}</td>
+                    <td style="text-align:center;">${status}</td>
+                </tr>`;
+            });
+            $tb.html(html);
+        });
+    }
+
+
+    // ── SECTION 6: Payment Split ──────────────────────────────────────────────
+    function loadPaymentSplit(f) {
+        $.get('?handler=PaymentSplit', { date: f.date }, function (res) {
+            if (!res.success) return;
+
+            var labels = ['Cash', 'UPI', 'Card', 'Credit'];
+            var values = [res.cash, res.upi, res.card, res.credit];
+            var pcts   = [res.cashPct, res.upiPct, res.cardPct, res.creditPct];
+            var colors = [PAY_COLORS.cash, PAY_COLORS.upi, PAY_COLORS.card, PAY_COLORS.credit];
+
+            var ctx = document.getElementById('chart_Payment').getContext('2d');
+            if (chartPayment) chartPayment.destroy();
+            chartPayment = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 2 }] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ₹${fmt(ctx.raw)} (${pcts[ctx.dataIndex]}%)`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Legend
+            var legend = '';
+            var amounts = [res.cash, res.upi, res.card, res.credit];
+            labels.forEach(function (lbl, i) {
+                legend += `<div class="pay-legend-item">
+                    <span><span class="pay-dot" style="background:${colors[i]};"></span>${lbl}</span>
+                    <span style="font-weight:700;">₹${fmt(amounts[i])}&nbsp;<small style="color:#aaa;">${pcts[i]}%</small></span>
+                </div>`;
+            });
+            legend += `<div style="border-top:1px solid #eee;margin-top:6px;padding-top:6px;font-weight:700;display:flex;justify-content:space-between;">
+                <span>Total</span><span>₹${fmt(res.total)}</span>
+            </div>`;
+            $('#pay_legend').html(legend);
+        });
+    }
+
+    // ── Bootstrap ────────────────────────────────────────────────────────────
+    $(document).ready(function () {
+        loadDashboard();
+    });
+</script>
+}

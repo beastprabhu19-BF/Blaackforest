@@ -1,0 +1,552 @@
+@page
+@model BigBakeryERP.Pages.GoodsTransferGrid_IcingModel
+@{
+    ViewData["Title"] = "Goods Transfer Grid (Icing)";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        /* --- Portlet Styles (Standard Red Theme) --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+            box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        }
+        .portlet.box {
+            border: 0;
+        }
+        .portlet.box.red {
+            border: 1px solid #e7505a;
+            border-top: 0;
+        }
+        .portlet > .portlet-title {
+            padding: 0 15px;
+            background-color: #f6f7f9;
+            border-bottom: 1px solid #e7ecf1;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+        }
+        .portlet.box.red > .portlet-title {
+            background-color: #e7505a;
+            color: #fff;
+        }
+        .portlet > .portlet-title > .caption {
+            font-size: 16px;
+            line-height: 18px;
+            padding: 10px 0;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .portlet-body {
+            padding: 15px;
+            background: #fff;
+        }
+        .filter-body {
+            padding: 15px;
+        }
+
+        /* --- Form & Inputs --- */
+        .form-label {
+            font-weight: bold;
+            font-size: 1.3rem;
+            margin-bottom: 0.3rem;
+            color: #333;
+        }
+        .form-control-sm, .form-select-sm {
+            font-size: 1.3rem;
+            border-radius: 2px;
+        }
+
+        /* --- Buttons --- */
+        .btn {
+            font-weight: 500;
+            font-size: 1.2rem;
+            border-radius: 2px;
+        }
+        .btn-primary {
+            background-color: #337ab7;
+            border-color: #2e6da4;
+            color: #fff;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            border-color: #6c757d;
+            color: #fff;
+        }
+        .btn-success {
+            background-color: #5cb85c;
+            border-color: #4cae4c;
+            color: #fff;
+        }
+        .btn-info {
+            background-color: #5bc0de;
+            border-color: #46b8da;
+            color: #fff;
+        }
+
+        /* --- Table Styles --- */
+        .table-responsive {
+            overflow-x: auto;
+        }
+        .table {
+            width: 100%;
+            margin-bottom: 0;
+        }
+        .table thead th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #dee2e6;
+            vertical-align: middle;
+            padding: 8px;
+        }
+        .table tbody td {
+            font-size: 1.3rem;
+            vertical-align: middle;
+            border: 1px solid #e7ecf1;
+            padding: 8px;
+        }
+        .table-hover tbody tr:hover {
+            background-color: #f5f5f5;
+        }
+        .scrollable-table {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .detail-header-info {
+            padding: 10px 15px;
+            background-color: #f9f9f9;
+            border-bottom: 1px solid #eee;
+            font-size: 1.3rem;
+            color: #444;
+            line-height: 1.6;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.25em 0.4em;
+            font-size: 75%;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: baseline;
+            border-radius: 0.25rem;
+        }
+        .status-waiting {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        .status-received {
+            background-color: #28a745;
+            color: #fff;
+        }
+        
+        .print-only-header {
+            display: none;
+        }
+
+        /* --- Print Styles --- */
+        @@media print {
+            *, *:before, *:after {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-sizing: border-box !important;
+                background-color: transparent !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
+            }
+
+            html, 
+            body, 
+            .page-container, 
+            .page-container:before, 
+            .page-container:after, 
+            .page-content-wrapper, 
+            .page-content-wrapper:before, 
+            .page-content-wrapper:after, 
+            .page-content, 
+            .page-content:before, 
+            .page-content:after {
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 100% !important;
+                min-height: 0 !important;
+                left: 0 !important;
+                top: 0 !important;
+                position: static !important;
+            }
+
+            .page-sidebar, 
+            .page-sidebar-wrapper, 
+            .page-sidebar-menu, 
+            .page-sidebar:before, 
+            .page-sidebar:after, 
+            .page-sidebar-wrapper:before, 
+            .page-sidebar-wrapper:after, 
+            .page-logo, 
+            .page-header, 
+            .page-header-inner, 
+            .page-footer,
+            .no-print, 
+            .portlet-title, 
+            .btn, 
+            form, 
+            hr,
+            nav,
+            header,
+            footer {
+                display: none !important;
+                visibility: hidden !important;
+                width: 0 !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                position: absolute !important;
+                overflow: hidden !important;
+                left: -9999px !important;
+                top: -9999px !important;
+                background: transparent !important;
+                background-color: transparent !important;
+            }
+
+            /* Main Page Row & Col Overrides */
+            .container,
+            .row {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                float: none !important;
+                display: block !important;
+            }
+
+            .col-md-7 {
+                display: none !important;
+            }
+
+            .col-md-5 {
+                display: none !important;
+            }
+
+            body.printing-dc .col-md-5, 
+            body.printing-receive .col-md-5 {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                float: none !important;
+                position: static !important;
+            }
+
+            .portlet,
+            .portlet-body,
+            .table-responsive {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                border: none !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+            }
+
+            body.printing-dc .col-damage, 
+            body.printing-dc .col-missing {
+                display: none !important;
+            }
+
+            .detail-header-info {
+                display: block !important;
+                background-color: #ffffff !important;
+                border: 1px solid #000000 !important;
+                font-size: 11pt !important;
+                padding: 6px 10px !important;
+                margin-bottom: 12px !important;
+                color: #000000 !important;
+            }
+
+            .print-only-header {
+                display: block !important;
+                text-align: center;
+                margin-bottom: 12px;
+                border-bottom: 2px solid #000000;
+                padding-bottom: 4px;
+            }
+
+            .print-only-header h3 {
+                margin: 0;
+                font-weight: bold;
+                text-transform: uppercase;
+                font-size: 14pt;
+                color: #000000;
+            }
+
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                margin-top: 5px !important;
+            }
+
+            th, td {
+                border: 1px solid #000000 !important;
+                padding: 5px 8px !important;
+                font-size: 10pt !important;
+                color: #000000 !important;
+                background-color: #ffffff !important;
+            }
+        }
+    </style>
+}
+
+<!-- Filters Section -->
+<div class="portlet box red" style="border: 1px solid #e7ecf1;">
+    <div class="portlet-title no-print">
+        <div class="caption">
+            <i class="fa fa-exchange-alt"></i> GOODS TRANSFER DETAILS
+        </div>
+    </div>
+    <div class="portlet-body filter-body no-print">
+        <form method="post" id="searchForm">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Filter By</label>
+                    <select class="form-control form-control-sm" asp-for="SelectedStatus">
+                        <option value="All">All</option>
+                        <option value="Goods Sent and waiting For Reply">Goods Sent and waiting For Reply</option>
+                        <option value="Received">Received</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" class="form-control form-control-sm" asp-for="FromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">To Date</label>
+                    <input type="date" class="form-control form-control-sm" asp-for="ToDate" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-sm px-4 me-2">Search</button>
+                    <button type="button" class="btn btn-secondary btn-sm px-4" onclick="resetFilters()">Reset</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Grid Panels Section -->
+<div class="row">
+    <!-- Left Master Panel -->
+    <div class="col-md-7">
+        <div class="portlet box red">
+            <div class="portlet-title no-print">
+                <div class="caption">
+                    <i class="fa fa-list"></i> Goods Transfer Details
+                </div>
+            </div>
+            <div class="portlet-body p-0">
+                <div class="table-responsive scrollable-table">
+                    <table class="table table-bordered table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>DC No</th>
+                                <th>DC_Date</th>
+                                <th>Transferd To</th>
+                                <th>Branch Req.No</th>
+                                <th>Status</th>
+                                <th class="text-center no-print">Export</th>
+                                <th class="text-center no-print">Print Receive</th>
+                                <th class="text-center no-print">Print DC</th>
+                                <th class="text-center no-print">View</th>
+                            </tr>
+                        </thead>
+                        <tbody id="masterTableBody">
+                            @foreach (var item in Model.DcList)
+                            {
+                                <tr class="master-row" style="cursor: pointer;" onclick="loadDetails('@item.DcNo', '@item.TransferredTo', '@item.DcDate.ToString("dd/MM/yyyy h:mm tt")')">
+                                    <td>@item.DcNo</td>
+                                    <td>@item.DcDate.ToString("yyyy-MM-dd h:mm tt")</td>
+                                    <td>@item.TransferredTo</td>
+                                    <td>@item.BranchReqNo</td>
+                                    <td>
+                                        @if (item.Status == "Received")
+                                        {
+                                            <span class="status-badge status-received">Received</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="status-badge status-waiting">@item.Status</span>
+                                        }
+                                    </td>
+                                    <td class="text-center no-print" onclick="event.stopPropagation();">
+                                        <a asp-page-handler="ExportRow" asp-route-dcNo="@item.DcNo" class="btn btn-success btn-xs py-0 px-2" title="Export to Excel/CSV">
+                                            <i class="fa fa-file-excel"></i>
+                                        </a>
+                                    </td>
+                                    <td class="text-center no-print" onclick="event.stopPropagation();">
+                                        <button type="button" class="btn btn-default btn-xs py-0 px-2" onclick="printRow('@item.DcNo', '@item.TransferredTo', '@item.DcDate.ToString("dd/MM/yyyy h:mm tt")', 'receive')" title="Print Receive Voucher">
+                                            <i class="fa fa-print"></i>
+                                        </button>
+                                    </td>
+                                    <td class="text-center no-print" onclick="event.stopPropagation();">
+                                        <button type="button" class="btn btn-default btn-xs py-0 px-2" onclick="printRow('@item.DcNo', '@item.TransferredTo', '@item.DcDate.ToString("dd/MM/yyyy h:mm tt")', 'dc')" title="Print Delivery Challan">
+                                            <i class="fa fa-print"></i>
+                                        </button>
+                                    </td>
+                                    <td class="text-center no-print" onclick="event.stopPropagation();">
+                                        <button type="button" class="btn btn-info btn-xs py-0 px-2" onclick="loadDetails('@item.DcNo', '@item.TransferredTo', '@item.DcDate.ToString("dd/MM/yyyy h:mm tt")')" title="View Details">
+                                            <i class="fa fa-info-circle"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                            @if (Model.DcList.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="9" class="text-center text-muted">No records found.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Details Panel -->
+    <div class="col-md-5">
+        <div class="portlet box red">
+            <div class="portlet-title no-print">
+                <div class="caption">
+                    <i class="fa fa-info"></i> Transfer Items
+                </div>
+            </div>
+            <div class="portlet-body p-0">
+                <!-- Document Header Only Shown in Print Mode -->
+                <div class="print-only-header">
+                    <h3 id="printDocType">DELIVERY CHALLAN</h3>
+                </div>
+
+                <div id="detailHeader" class="detail-header-info">
+                    <strong>Select a row on the left to view details...</strong>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>category</th>
+                                <th>Item</th>
+                                <th class="text-end">OrderQty</th>
+                                <th class="text-end">SentQty</th>
+                                <th class="text-end col-damage">damageQty</th>
+                                <th class="text-end col-missing">MissingQty</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted" style="padding: 20px;">No items to display.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    var currentDcNo = "";
+    var currentBranch = "";
+    var currentDate = "";
+
+    function loadDetails(dcNo, branch, date, callback) {
+        currentDcNo = dcNo;
+        currentBranch = branch;
+        currentDate = date;
+
+        $('#detailTableBody').html('<tr><td colspan="6" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading details...</td></tr>');
+
+        $.ajax({
+            url: '?handler=DCDetails',
+            type: 'GET',
+            data: { dcNo: dcNo },
+            success: function (data) {
+                var h = data.header;
+                var headerHtml = `Goods Transfer Details for ${branch} on ${date} - DC.No ${dcNo}`;
+                $('#detailHeader').html(`<strong>${headerHtml}</strong>`);
+
+                var html = '';
+                if (!data.items || data.items.length === 0) {
+                    html = '<tr><td colspan="6" class="text-center">No items found.</td></tr>';
+                } else {
+                    data.items.forEach(function (item) {
+                        html += `
+                            <tr>
+                                <td>${item.category}</td>
+                                <td>${item.item}</td>
+                                <td class="text-end">${parseFloat(item.orderQty).toFixed(4)}</td>
+                                <td class="text-end">${parseFloat(item.sentQty).toFixed(4)}</td>
+                                <td class="text-end col-damage">${parseFloat(item.damageQty).toFixed(4)}</td>
+                                <td class="text-end col-missing">${parseFloat(item.missingQty).toFixed(4)}</td>
+                            </tr>
+                        `;
+                    });
+                }
+                $('#detailTableBody').html(html);
+
+                if (typeof callback === 'function') {
+                    callback();
+                }
+            },
+            error: function (xhr) {
+                console.error(xhr.responseText);
+                $('#detailTableBody').html('<tr><td colspan="6" class="text-center text-danger">Error loading data.</td></tr>');
+            }
+        });
+    }
+
+    function printRow(dcNo, branch, date, type) {
+        loadDetails(dcNo, branch, date, function () {
+            setTimeout(function () {
+                if (type === 'dc') {
+                    $('#printDocType').text('DELIVERY CHALLAN');
+                    $('body').addClass('printing-dc');
+                } else {
+                    $('#printDocType').text('GOODS RECEIVED NOTE');
+                    $('body').addClass('printing-receive');
+                }
+
+                window.print();
+
+                // Clean up classes after print
+                setTimeout(function () {
+                    $('body').removeClass('printing-dc printing-receive');
+                }, 1000);
+            }, 500);
+        });
+    }
+
+    function resetFilters() {
+        $('#SelectedStatus').val('All');
+        var today = new Date().toISOString().split('T')[0];
+        $('#FromDate').val(today);
+        $('#ToDate').val(today);
+        $('#searchForm').submit();
+    }
+</script>

@@ -1,0 +1,256 @@
+@page
+@model BigBakeryERP.Pages.ProductionGoodsReceivedEntryProductionModel
+@{
+    ViewData["Title"] = "Production Goods Received Entry";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* --- Portlet Styles (Standard Red Theme) --- */
+    .portlet {
+        margin-bottom: 15px;
+        border: 1px solid #e7ecf1;
+        border-radius: 4px;
+        background-color: #fff;
+        box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+    }
+
+        .portlet.box {
+            border: 0;
+        }
+
+            /* Standard Red Border */
+            .portlet.box.red {
+                border: 0px solid #e7505a;
+                border-top: 0;
+            }
+
+        .portlet > .portlet-title {
+            padding: 0 15px;
+            background-color: #f6f7f9;
+            border-bottom: 1px solid #e7ecf1;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Standard Red Background */
+        .portlet.box.red > .portlet-title {
+            background-color: #e7505a;
+            color: #fff;
+        }
+
+        .portlet > .portlet-title > .caption {
+            font-size: 16px;
+            line-height: 18px;
+            padding: 10px 0;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+    .portlet-body {
+        padding: 0;
+        background: #fff;
+    }
+
+    /* --- Table Styles --- */
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .table {
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+        .table thead th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #dee2e6;
+            vertical-align: middle;
+        }
+
+        .table tbody td {
+            font-size: 1.3rem;
+            vertical-align: middle;
+            border: 1px solid #e7ecf1;
+            padding: 8px;
+        }
+
+    /* Input styles inside table */
+    .table-input {
+        width: 100%;
+        border: 1px solid #ced4da;
+        padding: 4px 8px;
+        border-radius: 3px;
+        font-size: 1.3rem;
+    }
+
+    /* --- Buttons --- */
+    .btn {
+        font-weight: 500;
+        font-size: 0.9rem;
+        border-radius: 2px;
+    }
+
+    .btn-success {
+        background-color: #36c6d3;
+        border-color: #2bb8c4;
+        color: #fff;
+    }
+</style>
+
+<div class="container-fluid" style="width: 98%; margin-top: 20px;">
+   
+    <form id="receive-entry-form" method="post">
+
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="DcNo" />
+
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-edit"></i> Production Goods Received Details - DC: @Model.DcNo
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="p-3">
+                    <div class="row">
+                         <div class="col-md-4">
+                            <label class="form-label">Received By</label>
+                            <input type="text" class="form-control form-control-sm" asp-for="ReceivedBy" placeholder="Enter Name" required />
+                        </div>
+                    </div>
+                </div>
+                <hr />
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Item Name</th>
+                                <th>Transferred Qty</th>
+                                <th style="width: 150px;">Received Qty</th>
+                                <th style="width: 150px;">Damage Qty</th>
+                                <th style="width: 150px;">Missing Qty</th>
+                                <th>Units</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Items.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        @Model.Items[i].Category
+                                        <input type="hidden" name="Items[@i].ItemId" value="@Model.Items[i].ItemId" />
+                                        <input type="hidden" name="Items[@i].CategoryId" value="@Model.Items[i].CategoryId" />
+                                        <input type="hidden" name="Items[@i].Category" value="@Model.Items[i].Category" />
+                                        <input type="hidden" name="Items[@i].ItemName" value="@Model.Items[i].ItemName" />
+                                        <input type="hidden" name="Items[@i].Unit" value="@Model.Items[i].Unit" />
+                                    </td>
+                                    <td style="font-weight: 600;">@Model.Items[i].ItemName</td>
+                                    <td>
+                                        @Model.Items[i].TransferredQty.ToString("0.###")
+                                        <input type="hidden" name="Items[@i].TransferredQty" value="@Model.Items[i].TransferredQty" />
+                                        <input type="hidden" class="trans-qty-val" value="@Model.Items[i].TransferredQty" />
+                                    </td>
+                                    <td>
+                                        <input type="number" class="table-input received-qty-input"
+                                               name="Items[@i].ReceivedQty"
+                                               value="@Model.Items[i].ReceivedQty"
+                                               min="0" step="0.001" />
+                                    </td>
+                                    <td>
+                                        <input type="number" class="table-input damage-qty-input"
+                                               name="Items[@i].DamageQty"
+                                               value="0"
+                                               min="0" step="0.001" />
+                                    </td>
+                                    <td>
+                                        <input type="number" class="table-input missing-qty-input"
+                                               name="Items[@i].MissingQty"
+                                               value="0"
+                                               min="0" step="0.001" />
+                                    </td>
+                                    <td>@Model.Items[i].Unit</td>
+                                </tr>
+                            }
+                            @if (Model.Items.Count == 0)
+                            {
+                                <tr><td colspan="7" class="text-center" style="padding: 20px;">No items found for this DC.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+       <div class="row mt-3">
+            <div class="col-md-6 d-flex align-items-end justify-content-end">
+                <button type="submit" class="btn btn-success px-4 py-2" style="font-weight: bold;">
+                    <i class="fa fa-save"></i> Confirm Receipt
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#receive-entry-form').on('submit', function (e) {
+            try {
+                e.preventDefault(); 
+                console.log('receive-entry-form submit handler fired');
+
+                var isValid = true;
+                var firstInvalidRow = null;
+
+                $('tbody tr').each(function () {
+                    var row = $(this);
+                    if (row.find('td').length < 2) return;
+
+                    var itemName = row.find('td:eq(1)').text().trim() || 'Unknown Item';
+
+                    var trans = Number(row.find('.trans-qty-val').val() || 0);
+                    var recv = Number(row.find('.received-qty-input').val() || 0);
+                    var dmg  = Number(row.find('.damage-qty-input').val() || 0);
+                    var miss = Number(row.find('.missing-qty-input').val() || 0);
+
+                    if (!isFinite(trans) || !isFinite(recv) || !isFinite(dmg) || !isFinite(miss)) {
+                        alert('Invalid numeric value for: ' + itemName);
+                        isValid = false;
+                        return false; 
+                    }
+
+                    var totalAccounted = recv + dmg + miss;
+
+                    if (Math.abs(trans - totalAccounted) > 0.001) {
+                        alert("Quantity Mismatch for: " + itemName + "\nTransferred: " + trans + "\nAccounted: " + totalAccounted);
+                        isValid = false;
+                        firstInvalidRow = row;
+                        return false; 
+                    }
+                });
+
+                if (!isValid) {
+                    if (firstInvalidRow) {
+                        firstInvalidRow.find('.received-qty-input').first().focus();
+                    }
+                    return false;
+                }
+
+                var $form = $(this);
+                $form.find('button[type="submit"]').prop('disabled', true).text('Saving...');
+                $form.off('submit'); 
+                $form.submit();
+            } catch (err) {
+                console.error(err);
+                alert('Unexpected error.');
+                e.preventDefault();
+            }
+        });
+    });
+</script>

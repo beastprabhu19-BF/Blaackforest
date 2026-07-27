@@ -1,0 +1,337 @@
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Category Master</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="Category Master" name="description" />
+    <meta content="" name="author" />
+
+    <!-- GLOBAL STYLES -->
+    <link href="http://fonts.googleapis.com/css?family=Open+Sans:400,300,600,700" rel="stylesheet" type="text/css" />
+    <link href="assets/global/plugins/font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/global/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/global/css/components-md.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/global/css/plugins-md.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/layouts/layout2/css/layout.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/layouts/layout2/css/themes/blue.min.css" rel="stylesheet" type="text/css" />
+    <link href="assets/layouts/layout2/css/custom.min.css" rel="stylesheet" type="text/css" />
+    <link href="Custom/Loader.css" rel="stylesheet" type="text/css" />
+</head>
+
+<body class="page-header-fixed page-sidebar-closed-hide-logo page-container-bg-solid page-md">
+
+    <!-- HEADER -->
+    <usc:Header ID="Header" runat="server" />
+
+    <!-- MAIN CONTAINER -->
+    <div class="page-container">
+
+        <!-- SIDEBAR -->
+        <!-- (Keep your existing sidebar/menu code) -->
+        <!-- CONTENT -->
+        <div class="page-content-wrapper">
+            <div class="page-content">
+
+                <div class="row">
+                    <!-- CATEGORY LIST -->
+                    <div class="col-lg-8 col-md-12 mb-3">
+                        <div class="portlet box green">
+                            <div class="portlet-title">
+                                <div class="caption bold uppercase">
+                                    <i class="fa fa-globe"></i> Master Category List
+                                </div>
+                            </div>
+                            <div class="portlet-body p-3">
+
+                                <!-- Search & Buttons -->
+                                <div class="row g-2 mb-3">
+                                    <div class="col-md-6 col-lg-4">
+                                        <input type="text" class="form-control" id="txtsearch" placeholder="Search Category.." onkeyup="Search_Gridview(this, 'gridview')" maxlength="50" />
+                                    </div>
+                                    <div class="col-md-3 col-lg-3">
+                                        <button type="button" class="btn btn-secondary w-100" id="btnreset">Reset</button>
+                                    </div>
+                                    <div class="col-md-3 col-lg-5 d-flex justify-content-end gap-2">
+                                        <button type="button" class="btn btn-info" id="btnaddmargin" style="display:none;">Fetching Margin</button>
+                                        <button type="button" class="btn btn-warning" id="btnsync" style="display:none;">Sync Category</button>
+                                    </div>
+                                </div>
+
+                                <!-- Table -->
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-bordered table-hover text-center align-middle" id="gridview">
+                                        <thead class="bg-light">
+                                            <tr>
+                                                <th>Category Name</th>
+                                                <th>Print Category Name</th>
+                                                <th>Type</th>
+                                                <th>Image</th>
+                                                <th>Edit</th>
+                                                <th>Delete</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <!-- Dynamic Data Fills Here -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ADD CATEGORY FORM -->
+                    <div class="col-lg-4 col-md-12 mb-3">
+                        <div class="portlet box green" style="max-height: 90vh; display: flex; flex-direction: column;">
+                            <div class="portlet-title">
+                                <div class="caption">
+                                    <i class="fa fa-plus-circle"></i> Add Category / Group
+                                </div>
+                            </div>
+
+                            <div class="portlet-body form" style="overflow-y: auto; flex-grow: 1; padding-right: 10px;">
+                                <form id="f1" role="form">
+                                    <div class="form-body">
+
+                                        <div class="form-group mb-3">
+                                            <label>Category / Group Code <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="txtcatcode" placeholder="Enter Category Code" required=required />
+                                        </div>
+
+                                        <div class="form-group mb-3">
+                                            <label>Category / Group Name <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="txtcategory" placeholder="To Add New Category" style="text-transform: capitalize;" required=required />
+                                        </div>
+
+                                        <div class="form-group mb-3">
+                                            <label>Print Category / Group Name <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="txtprintcat" placeholder="To Add New Print Category" style="text-transform: capitalize;" required=required />
+                                        </div>
+
+                                        <div class="form-group has-error mb-3">
+                                            <label>Production / Icing <span class="text-danger">*</span></label><br />
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="rdbtype" id="rdbProduction" value="P" required=required />
+                                                <label class="form-check-label">Production</label>
+                                            </div>
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="rdbtype" id="rdbIcing" value="I" />
+                                                <label class="form-check-label">Icing</label>
+                                            </div>
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="rdbtype" id="rdbStore" value="S" />
+                                                <label class="form-check-label">Store Item</label>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="chkrequestcategory" />
+                                                <label class="form-check-label">Show Request / Production</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="chkmanualgrn" />
+                                                <label class="form-check-label">Show Manual GRN</label>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group mb-3">
+                                            <label>Category Type</label>
+                                            <select class="form-control" id="drpcattype">
+                                                <option value="N" selected=selected>General Category</option>
+                                                <option value="A">Addon Category</option>
+                                                <option value="B">Birthday Accessories</option>
+                                                <option value="P">Packing Accessories</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="form-group mb-3">
+                                            <label>Printer Settings</label>
+                                            <select class="form-control" id="drpprinter">
+                                                <option value="">Select Printer</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="form-group mb-3">
+                                            <label>Image Upload</label>
+                                            <div class="d-flex gap-2 mb-2">
+                                                <input type="file" id="fp_Upload" class="form-control" style="max-width: 55%;" />
+                                                <button type="button" class="btn btn-info">Upload</button>
+                                            </div>
+                                            <img id="img_Photo" src="#" style="width: 5pc; border: 1px solid #ccc;" alt="" />
+                                            <input type="hidden" id="lblFile_Path" />
+                                        </div>
+
+                                        <!-- FORM ACTIONS -->
+                                        <div class="form-actions right d-grid gap-2">
+                                            <button type="submit" class="btn green">Save</button>
+                                            <button type="button" class="btn default" onclick="resetForm()">Clear</button>
+                                        </div>
+
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="assets/global/plugins/jquery.min.js"></script>
+    <script src="assets/global/plugins/bootstrap/js/bootstrap.min.js"></script>
+    <script src="assets/global/scripts/app.min.js"></script>
+    <script src="assets/layouts/layout2/scripts/layout.min.js"></script>
+    <script src="Custom/Loader.js"></script>
+    <script>
+        // Image preview
+        document.getElementById('fp_Upload').addEventListener('change', function (e) {
+            const [file] = e.target.files;
+            if (file) {
+                document.getElementById('img_Photo').src = URL.createObjectURL(file);
+            }
+        });
+
+        const apiBaseUrl = '/api/Category1';
+        let editCategoryId = null;
+
+        function getToken() {
+            return localStorage.getItem('jwt');
+        }
+
+        async function loadCategories() {
+            const token = getToken();
+            if (!token) {
+                console.error('JWT token not found.');
+                return;
+            }
+
+            const response = await fetch(apiBaseUrl, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!response.ok) {
+                console.error('Error loading categories:', response.statusText);
+                return;
+            }
+
+            const categories = await response.json();
+            const tbody = document.querySelector('#gridview tbody');
+            tbody.innerHTML = '';
+            categories.forEach(cat => {
+                tbody.innerHTML += `
+                    <tr data-id="${cat.catId}">
+                        <td>${cat.catName}</td>
+                        <td>${cat.printCatName}</td>
+                        <td>${cat.catType}</td>
+                        <td><img src="${cat.catImage || 'path/to/image1.jpg'}" width="70" height="60"></td>
+                        <td><a href="#" class="edit-btn" onclick="editCategory(${cat.catId})"><i class="fa fa-pencil-square-o"></i></a></td>
+                        <td><a href="#" class="delete-btn" onclick="deleteCategory(${cat.catId})"><i class="fa fa-trash"></i></a></td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function saveCategory(event) {
+            event.preventDefault();
+            const token = getToken();
+            if (!token) {
+                console.error('JWT token not found.');
+                return;
+            }
+
+            const categoryData = {
+                catName: document.getElementById('txtcategory').value,
+                printCatName: document.getElementById('txtprintcat').value,
+                catType: document.querySelector('input[name="rdbtype"]:checked').value,
+                // Add other fields as necessary
+            };
+
+            let url = apiBaseUrl;
+            let method = 'POST';
+
+            if (editCategoryId) {
+                url = `${apiBaseUrl}/${editCategoryId}`;
+                method = 'PUT';
+                categoryData.catId = editCategoryId;
+            }
+
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(categoryData)
+            });
+
+            if (response.ok) {
+                loadCategories();
+                resetForm();
+            } else {
+                console.error('Error saving category:', await response.text());
+            }
+        }
+
+        async function editCategory(catId) {
+            editCategoryId = catId;
+            const token = getToken();
+            if (!token) {
+                console.error('JWT token not found.');
+                return;
+            }
+
+            const response = await fetch(`${apiBaseUrl}/${catId}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!response.ok) {
+                console.error('Error fetching category for edit:', response.statusText);
+                return;
+            }
+
+            const cat = await response.json();
+            document.getElementById('txtcategory').value = cat.catName;
+            document.getElementById('txtprintcat').value = cat.printCatName;
+            document.querySelector(`input[name="rdbtype"][value="${cat.catType}"]`).checked = true;
+            // Populate other form fields
+        }
+
+        async function deleteCategory(catId) {
+            if (!confirm('Are you sure you want to delete this category?')) {
+                return;
+            }
+            const token = getToken();
+            if (!token) {
+                console.error('JWT token not found.');
+                return;
+            }
+
+            const response = await fetch(`${apiBaseUrl}/${catId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                loadCategories();
+            } else {
+                console.error('Error deleting category:', await response.text());
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('f1').reset();
+            editCategoryId = null;
+        }
+
+        document.getElementById('f1').addEventListener('submit', saveCategory);
+        document.querySelector('.btn.default').addEventListener('click', resetForm);
+
+
+        window.onload = loadCategories;
+    </script>
+</body>
+</html>

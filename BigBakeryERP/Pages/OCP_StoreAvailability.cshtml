@@ -1,0 +1,332 @@
+@page
+@model BigBakeryERP.Pages.OCP_StoreAvailabilityModel
+@{
+    ViewData["Title"] = "Production Request Availability";
+}
+
+@section Styles {
+<style>
+    :root {
+        --primary:      #2563eb;
+        --primary-hover:#1d4ed8;
+        --secondary:    #64748b;
+        --success:      #10b981;
+        --danger:       #ef4444;
+        --warning:      #f59e0b;
+        --background:   #f8fafc;
+        --surface:      #ffffff;
+        --border:       #e2e8f0;
+        --text-main:    #0f172a;
+        --text-muted:   #64748b;
+    }
+    
+    .saas-container { padding: 10px 20px 20px 20px; }
+
+    /* KPI Cards */
+    .ocp-kpi-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:20px;
+                    display:flex; align-items:center; box-shadow:0 1px 3px rgba(0,0,0,.05);
+                    transition:transform .2s; }
+    .ocp-kpi-card:hover { transform:translateY(-2px); box-shadow:0 4px 6px -1px rgba(0,0,0,.1); }
+    .kpi-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center;
+                justify-content:center; font-size:22px; margin-right:16px; flex-shrink:0; }
+    .kpi-icon.blue   { background:#eff6ff; color:var(--primary); }
+    .kpi-icon.green  { background:#ecfdf5; color:var(--success); }
+    .kpi-icon.red    { background:#fef2f2; color:var(--danger); }
+    .kpi-icon.amber  { background:#fffbeb; color:var(--warning); }
+    .kpi-content h3  { margin:0; font-size:26px; font-weight:700; }
+    .kpi-content p   { margin:0; font-size:12px; color:var(--text-muted); font-weight:600;
+                       text-transform:uppercase; letter-spacing:.5px; }
+
+    /* SaaS Panel */
+    .saas-panel { background:var(--surface); border-radius:12px; border:1px solid var(--border);
+                  box-shadow:0 2px 4px rgba(0,0,0,.02); margin-bottom:24px; overflow:hidden; }
+    .saas-panel-header { padding:14px 20px; border-bottom:1px solid var(--border);
+                         display:flex; justify-content:space-between; align-items:center; background:#fdfdfe; }
+    .saas-panel-title  { font-size:15px; font-weight:600; color:var(--text-main); display:flex; align-items:center; gap:8px; }
+    .saas-panel-body   { padding:20px; }
+
+    /* Form */
+    .form-label { font-size:11px; font-weight:600; color:var(--secondary);
+                  text-transform:uppercase; letter-spacing:.5px; margin-bottom:5px; display:block; }
+    .form-control { border-radius:6px; border:1px solid #cbd5e1; padding:8px 12px;
+                    font-size:14px; transition:all .2s; box-shadow:none; }
+    .form-control:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1); outline:none; }
+
+    /* Buttons */
+    .btn-ocp { padding:9px 16px; border-radius:6px; font-size:13px; font-weight:500;
+               transition:all .2s; border:none; display:inline-flex; align-items:center;
+               justify-content:center; gap:7px; cursor:pointer; white-space:nowrap; }
+    .btn-ocp-primary { background:var(--primary); color:#fff; }
+    .btn-ocp-primary:hover { background:var(--primary-hover); box-shadow:0 4px 6px -1px rgba(37,99,235,.2); }
+    .btn-ocp-outline { background:#fff; border:1px solid #cbd5e1; color:var(--text-main); }
+    .btn-ocp-outline:hover { background:#f8fafc; border-color:#94a3b8; }
+
+    /* Table */
+    .ocp-grid-wrap { max-height:520px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; }
+    .saas-table { width:100%; margin:0; border-collapse:separate; border-spacing:0; }
+    .saas-table th { position:sticky; top:0; background:#f8fafc; color:var(--secondary);
+                     font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
+                     padding:11px 12px; border-bottom:2px solid var(--border); z-index:5; }
+    .saas-table td { padding:11px 12px; vertical-align:middle; border-bottom:1px solid var(--border); font-size:13px; }
+    .saas-table tbody tr:hover { background:#f8fafc; }
+
+    /* Status Badges */
+    .badge-ocp { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700;
+                 text-transform:uppercase; letter-spacing:.4px; white-space:nowrap; }
+    .badge-avail   { background:#ecfdf5; color:#059669; border:1px solid #6ee7b7; }
+    .badge-needed  { background:#fef2f2; color:#dc2626; border:1px solid #fca5a5; }
+
+    /* Alert box */
+    .ocp-alert { border-radius:8px; padding:13px 18px; margin-bottom:20px;
+                 border:1px solid transparent; display:flex; align-items:center; gap:10px; font-size:14px; }
+    .ocp-alert.info    { background:#eff6ff; border-color:#bfdbfe; color:#1e40af; }
+    .ocp-alert.success { background:#ecfdf5; border-color:#a7f3d0; color:#065f46; }
+    .ocp-alert.warning { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+    .ocp-alert.danger  { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
+
+    /* Breadcrumb */
+    .ocp-breadcrumb { font-size:12px; color:var(--text-muted); margin-bottom:18px; }
+    .ocp-breadcrumb span { margin:0 6px; }
+
+    /* Recommendation Cards */
+    .rec-card { background:#fff; border:1px solid var(--border); border-radius:12px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,.02); }
+    .rec-header { padding:14px 20px; border-bottom:1px solid var(--border); background:#f8fafc; border-radius:12px 12px 0 0;
+                  display:flex; justify-content:space-between; align-items:center; }
+    .rec-body { padding:0; }
+    .rec-table { width:100%; font-size:12px; }
+    .rec-table th { padding:8px 12px; color:var(--secondary); text-transform:uppercase; font-size:10px; border-bottom:1px solid var(--border); }
+    .rec-table td { padding:8px 12px; border-bottom:1px solid #f1f5f9; }
+    .rec-footer { padding:12px 20px; background:#fdfdfe; border-radius:0 0 12px 12px; display:flex; justify-content:space-between; align-items:center; }
+</style>
+}
+
+<div class="saas-container">
+    @* --- Breadcrumb --- *@
+    <div class="ocp-breadcrumb">
+        <i class="fa fa-home"></i>
+        <span>›</span> Store
+        <span>›</span> <strong>Production Request Availability</strong>
+    </div>
+
+    @* --- Alert Banner --- *@
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="ocp-alert @Model.AlertType">
+            <i class="fa fa-@(Model.AlertType == "success" ? "check-circle" : Model.AlertType == "danger" ? "times-circle" : "info-circle")"></i>
+            @Model.AlertMessage
+        </div>
+    }
+
+    @* --- KPI Cards --- *@
+    <div class="row" style="margin-bottom:24px;">
+        <div class="col-md-4">
+            <div class="ocp-kpi-card">
+                <div class="kpi-icon blue"><i class="fa fa-clipboard"></i></div>
+                <div class="kpi-content">
+                    <h3>@Model.TotalIngredients</h3>
+                    <p>Items Requested</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ocp-kpi-card">
+                <div class="kpi-icon red"><i class="fa fa-exclamation-triangle"></i></div>
+                <div class="kpi-content">
+                    <h3>@Model.ItemsWithShortage</h3>
+                    <p>Items with Shortage</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ocp-kpi-card">
+                <div class="kpi-icon green"><i class="fa fa-money"></i></div>
+                <div class="kpi-content">
+                    <h3>@Model.TotalEstimatedCost.ToString("N2")</h3>
+                    <p>Est. Shortage Cost (LPR)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* --- Filter Panel --- *@
+    <div class="saas-panel">
+        <div class="saas-panel-header">
+            <div class="saas-panel-title">
+                <i class="fa fa-filter text-primary"></i> Filter Production Requests
+            </div>
+        </div>
+        <div class="saas-panel-body">
+            <form method="post" asp-page-handler="Load">
+                <div class="row" style="align-items:flex-end;">
+                    <div class="col-md-4">
+                        <label class="form-label">Request Date</label>
+                        <input type="date" name="Filter.RequestDate"
+                               value="@(Model.Filter.RequestDate?.ToString("yyyy-MM-dd") ?? "")"
+                               class="form-control" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Source Store</label>
+                        <select name="Filter.StoreId" class="form-control" asp-items="Model.Stores">
+                            <option value="">-- All Stores --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                            <input type="checkbox" name="Filter.ShowOnlyShortage" value="true"
+                                   @(Model.Filter.ShowOnlyShortage ? "checked" : "")
+                                   id="chk-shortage" style="width:16px;height:16px;cursor:pointer;" />
+                            <label for="chk-shortage" style="font-size:13px; margin:0; cursor:pointer;">
+                                Shortages Only
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn-ocp btn-ocp-primary" style="width:100%;">
+                            <i class="fa fa-search"></i> Check Availability
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* --- Main Grid --- *@
+    <div class="saas-panel">
+        <div class="saas-panel-header">
+            <div class="saas-panel-title">
+                <i class="fa fa-table text-primary"></i> Requested Items vs. Store Stock
+            </div>
+        </div>
+        <div class="saas-panel-body" style="padding:0;">
+            @if (Model.StoreRows.Any())
+            {
+                <div class="ocp-grid-wrap">
+                    <table class="saas-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Ingredient Name</th>
+                                <th style="text-align:center;">UOM</th>
+                                <th style="text-align:right;">Requested Qty</th>
+                                <th style="text-align:right;">Buffer Qty</th>
+                                <th style="text-align:right;">Store Stock</th>
+                                <th style="text-align:right;">Shortage</th>
+                                <th style="text-align:right;">Last Pur Rate</th>
+                                <th style="text-align:right;">Est. Cost</th>
+                                <th style="text-align:center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int i = 1; }
+                            @foreach (var row in Model.StoreRows)
+                            {
+                                <tr>
+                                    <td style="color:var(--text-muted); font-size:11px;">@(i++)</td>
+                                    <td>
+                                        <div style="font-weight:600; color:var(--text-main);">@row.IngredientName</div>
+                                        <div style="font-size:11px; color:var(--text-muted);">ID: @row.IngredientId</div>
+                                    </td>
+                                    <td style="text-align:center;">@row.Uom</td>
+                                    <td style="text-align:right; font-weight:600;">@row.RequiredQty.ToString("N3")</td>
+                                    <td style="text-align:right; color:var(--text-muted);">@row.BufferQty.ToString("N3")</td>
+                                    <td style="text-align:right; font-weight:600; color:var(--success);">@row.CurrentStock.ToString("N3")</td>
+                                    <td style="text-align:right; font-weight:700; color:@(row.Shortage > 0 ? "var(--danger)" : "var(--success)")">
+                                        @row.Shortage.ToString("N3")
+                                    </td>
+                                    <td style="text-align:right;">@row.LastPurchaseRate.ToString("N2")</td>
+                                    <td style="text-align:right;">@row.EstimatedCost.ToString("N2")</td>
+                                    <td style="text-align:center;">
+                                        @if (row.Shortage > 0)
+                                        {
+                                            <span class="badge-ocp badge-needed"><i class="fa fa-times-circle"></i> Out of Stock</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge-ocp badge-avail"><i class="fa fa-check-circle"></i> Available</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else if (Model.DataLoaded)
+            {
+                <div style="padding:40px; text-align:center; color:var(--text-muted);">
+                    <i class="fa fa-info-circle" style="font-size:32px; margin-bottom:10px; display:block;"></i>
+                    No active production requests found for the selected criteria.
+                </div>
+            }
+            else
+            {
+                <div style="padding:80px 40px; text-align:center; color:var(--text-muted);">
+                    <i class="fa fa-search" style="font-size:48px; color:var(--border); margin-bottom:16px; display:block;"></i>
+                    <h5>No Data to Display</h5>
+                    <p>Select a <strong>Request Date</strong> and <strong>Source Store</strong> to check availability.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    @* --- Purchase Recommendations --- *@
+    @if (Model.Recommendations.Any())
+    {
+        <div style="margin-top:30px; margin-bottom:10px;">
+            <h5 style="font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:10px;">
+                <i class="fa fa-shopping-cart text-success"></i> Purchase Recommendations
+                <span style="font-size:12px; font-weight:500; color:var(--text-muted); margin-left:10px;">
+                    Suggested purchases based on current shortages
+                </span>
+            </h5>
+        </div>
+
+        <div class="row">
+            @foreach (var rec in Model.Recommendations)
+            {
+                <div class="col-md-6">
+                    <div class="rec-card">
+                        <div class="rec-header">
+                            <div style="font-weight:700; font-size:14px; color:var(--primary);">
+                                <i class="fa fa-truck"></i> @rec.SupplierName
+                            </div>
+                            <div class="badge-ocp badge-avail">@rec.Items.Count Items</div>
+                        </div>
+                        <div class="rec-body">
+                            <table class="rec-table">
+                                <thead>
+                                    <tr>
+                                        <th>Item Name</th>
+                                        <th style="text-align:right;">Qty to Buy</th>
+                                        <th style="text-align:center;">UOM</th>
+                                        <th style="text-align:right;">Est. Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in rec.Items)
+                                    {
+                                        <tr>
+                                            <td style="font-weight:600;">@item.ItemName</td>
+                                            <td style="text-align:right; font-weight:700; color:var(--danger);">@item.RequiredQty.ToString("N3")</td>
+                                            <td style="text-align:center; color:var(--text-muted);">@item.Uom</td>
+                                            <td style="text-align:right;">@item.EstimatedCost.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="rec-footer">
+                            <div style="font-size:13px; font-weight:700;">
+                                Total Est: <span class="text-success">@rec.TotalEstimatedCost.ToString("N2")</span>
+                            </div>
+                            <a href="/PurchaseOrder_Store?supplierId=@rec.SupplierId&autoFill=OCP&requestDate=@(Model.Filter.RequestDate?.ToString("yyyy-MM-dd"))@((Model.Filter.StoreId.HasValue && Model.Filter.StoreId != Guid.Empty) ? "&sourceStoreId=" + Model.Filter.StoreId : "")" 
+                               class="btn-ocp btn-ocp-primary btn-sm" style="padding:5px 12px; font-size:11px;">
+                                <i class="fa fa-plus"></i> Create PO
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

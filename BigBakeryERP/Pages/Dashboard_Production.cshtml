@@ -1,0 +1,337 @@
+@page
+@model BigBakeryERP.Pages.DashboardProductionModel
+@{
+    ViewData["Title"] = "Production Kitchen Dashboard";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="portlet box green-haze">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-cutlery"></i> Production Kitchen Dashboard
+                </div>
+                <div class="tools">
+                    <a href="javascript:;" class="collapse"> </a>
+                    <a href="javascript:;" class="reload" onclick="loadDashboardData()"> </a>
+                </div>
+            </div>
+            <div class="portlet-body">
+                
+                <!-- Filter Section -->
+                <div class="row" style="margin-bottom: 20px;">
+                    <div class="col-md-3">
+                        <label class="control-label">Branch</label>
+                        <select id="branchFilter" class="form-control">
+                            <option value="">All Branches</option>
+                            @foreach(var b in Model.Branches) {
+                                <option value="@b.Value">@b.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="control-label">From Date</label>
+                        <input type="date" id="fromDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="control-label">To Date</label>
+                        <input type="date" id="toDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-3" style="margin-top: 25px;">
+                        <button type="button" class="btn btn-success" onclick="loadDashboardData()">
+                            <i class="fa fa-refresh"></i> Update Dashboard
+                        </button>
+                    </div>
+                </div>
+
+                <hr />
+
+                <!-- KPI Tiles -->
+                <div class="row" style="margin-bottom: 20px;">
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat blue">
+                            <div class="visual"><i class="fa fa-shopping-cart"></i></div>
+                            <div class="details">
+                                <div class="number"><span id="kpi_TotalRequests">0</span></div>
+                                <div class="desc"> Total Requests </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat purple">
+                            <div class="visual"><i class="fa fa-cubes"></i></div>
+                            <div class="details">
+                                <div class="number"><span id="kpi_TotalQty">0</span></div>
+                                <div class="desc"> Total Qty (Units) </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat yellow-gold">
+                            <div class="visual"><i class="fa fa-clock-o"></i></div>
+                            <div class="details">
+                                <div class="number"><span id="kpi_Waiting">0</span></div>
+                                <div class="desc"> Waiting </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat blue-sharp">
+                            <div class="visual"><i class="fa fa-spinner fa-spin"></i></div>
+                            <div class="details">
+                                <div class="number"><span id="kpi_InProgress">0</span></div>
+                                <div class="desc"> In Production </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat green">
+                            <div class="visual"><i class="fa fa-check"></i></div>
+                            <div class="details">
+                                <div class="number"><span id="kpi_CompletedToday">0</span></div>
+                                <div class="desc"> Completed Today </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat red-intense">
+                            <div class="visual"><i class="fa fa-truck"></i></div>
+                            <div class="details">
+                                <div class="number"><span id="kpi_ReadyDispatch">0</span></div>
+                                <div class="desc"> Ready for Dispatch </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Panels -->
+                <div class="row">
+                    <!-- Request Queue -->
+                    <div class="col-md-7">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption"><span class="caption-subject font-blue bold uppercase">Branch Request Queue</span></div>
+                            </div>
+                            <div class="portlet-body">
+                                <div class="table-scrollable" style="height: 400px; overflow-y: auto;">
+                                    <table class="table table-hover table-light">
+                                        <thead>
+                                            <tr>
+                                                <th> Request # </th>
+                                                <th> Branch </th>
+                                                <th> Time </th>
+                                                <th> Qty </th>
+                                                <th> Status </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table_RequestQueue"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Production Planning -->
+                    <div class="col-md-5">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption"><span class="caption-subject font-purple bold uppercase">Production Planning</span></div>
+                            </div>
+                            <div class="portlet-body">
+                                <div class="table-scrollable" style="height: 400px; overflow-y: auto;">
+                                    <table class="table table-hover table-light">
+                                        <thead>
+                                            <tr>
+                                                <th> Item </th>
+                                                <th class="text-center"> Req </th>
+                                                <th class="text-center"> Prod </th>
+                                                <th class="text-center"> Bal </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table_Planning"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- Ingredient Alerts -->
+                    <div class="col-md-6">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption"><span class="caption-subject font-red bold uppercase">Ingredient Shortage Alerts</span></div>
+                            </div>
+                            <div class="portlet-body">
+                                <div class="table-scrollable" style="height: 300px; overflow-y: auto;">
+                                    <table class="table table-hover table-light">
+                                        <thead>
+                                            <tr>
+                                                <th> Ingredient </th>
+                                                <th> For Item </th>
+                                                <th> Shortage </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table_Shortages"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dispatch Readiness -->
+                    <div class="col-md-6">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption"><span class="caption-subject font-green bold uppercase">Dispatch Readiness</span></div>
+                            </div>
+                            <div class="portlet-body">
+                                <div class="table-scrollable" style="height: 300px; overflow-y: auto;">
+                                    <table class="table table-hover table-light">
+                                        <thead>
+                                            <tr>
+                                                <th> DC # </th>
+                                                <th> Branch </th>
+                                                <th> Date/Time </th>
+                                                <th> Status </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table_Dispatch"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            loadDashboardData();
+        });
+
+        function loadDashboardData() {
+            var params = {
+                fromDate: $('#fromDate').val(),
+                toDate: $('#toDate').val(),
+                branchId: $('#branchFilter').val()
+            };
+
+            console.log("Fetching Production Dashboard Data...");
+            
+            $.get('?handler=DashboardData', params, function (res) {
+                if (res.success) {
+                    $('#dashboard_error_alert').hide();
+                    renderKPIs(res.data.kpis);
+                    renderRequests(res.data.requests);
+                    renderPlanning(res.data.planning);
+                    renderShortages(res.data.ingredients);
+                    renderDispatch(res.data.dispatch);
+                } else {
+                    showDashboardError(res.message);
+                }
+            }).fail(function(jqXHR) {
+                showDashboardError("Network Error: " + jqXHR.statusText);
+            });
+        }
+
+        function showDashboardError(msg) {
+            console.error("Dashboard Error: " + msg);
+            if($('#dashboard_error_alert').length == 0) {
+                $('.portlet-body').prepend(`<div id="dashboard_error_alert" class="alert alert-danger"><strong>Error!</strong> <span></span></div>`);
+            }
+            $('#dashboard_error_alert span').text(msg);
+            $('#dashboard_error_alert').show();
+        }
+
+        function renderKPIs(kpi) {
+            if(!kpi) return;
+            $('#kpi_TotalRequests').text(kpi.totalRequests || 0);
+            $('#kpi_TotalQty').text(Number(kpi.totalQty || 0).toLocaleString());
+            $('#kpi_Waiting').text(kpi.waiting || 0);
+            $('#kpi_InProgress').text(kpi.inProgress || 0);
+            $('#kpi_CompletedToday').text(Number(kpi.completedToday || 0).toLocaleString());
+            $('#kpi_ReadyDispatch').text(kpi.readyDispatch || 0);
+        }
+
+        function renderRequests(list) {
+            let html = '';
+            if(!list || list.length == 0) html = '<tr><td colspan="5" class="text-center">No Requests Found</td></tr>';
+            else {
+                list.forEach(x => {
+                    let statusClass = x.isAccepted ? 'label-info' : 'label-warning';
+                    let statusText = x.isAccepted ? 'Accepted' : 'Pending';
+                    if(x.status == 'Partial') { statusClass = 'label-primary'; statusText = 'Partial'; }
+
+                    html += `
+                        <tr>
+                            <td><span class="bold">#${x.requestNo}</span></td>
+                            <td>${x.branch}</td>
+                            <td>${x.time}</td>
+                            <td>${x.qty}</td>
+                            <td><span class="label label-sm ${statusClass}">${statusText}</span></td>
+                        </tr>`;
+                });
+            }
+            $('#table_RequestQueue').html(html);
+        }
+
+        function renderPlanning(list) {
+            let html = '';
+            if(!list || list.length == 0) html = '<tr><td colspan="4" class="text-center">Everything Produced!</td></tr>';
+            else {
+                list.forEach(x => {
+                    html += `
+                        <tr>
+                            <td><span class="bold theme-font">${x.itemName}</span></td>
+                            <td class="text-center">${x.required}</td>
+                            <td class="text-center">${x.produced}</td>
+                            <td class="text-center"><span class="bold text-danger">${x.balance}</span></td>
+                        </tr>`;
+                });
+            }
+            $('#table_Planning').html(html);
+        }
+
+        function renderShortages(list) {
+            let html = '';
+            if(!list || list.length == 0) html = '<tr><td colspan="3" class="text-center text-success"><i class="fa fa-check"></i> Sufficient Stock</td></tr>';
+            else {
+                list.forEach(x => {
+                    html += `
+                        <tr>
+                            <td><span class="bold text-danger">${x.ingredient}</span></td>
+                            <td>${x.targetItem}</td>
+                            <td><span class="label label-sm label-danger">-${x.shortage} ${x.unit}</span></td>
+                        </tr>`;
+                });
+            }
+            $('#table_Shortages').html(html);
+        }
+
+        function renderDispatch(list) {
+            let html = '';
+            if(!list || list.length == 0) html = '<tr><td colspan="4" class="text-center">No Pending Dispatches</td></tr>';
+            else {
+                list.forEach(x => {
+                    let dispClass = x.isDispatched ? 'label-success' : 'label-warning';
+                    let dispText = x.isDispatched ? 'Dispatched' : 'Ready';
+                    html += `
+                        <tr>
+                            <td><span class="bold">#${x.dcNo}</span></td>
+                            <td>${x.branch}</td>
+                            <td>${x.date}</td>
+                            <td><span class="label label-sm ${dispClass}">${dispText}</span></td>
+                        </tr>`;
+                });
+            }
+            $('#table_Dispatch').html(html);
+        }
+    </script>
+}

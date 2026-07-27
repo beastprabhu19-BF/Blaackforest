@@ -1,0 +1,302 @@
+@page "/branchsetting_master"
+@model BigBakeryERP.Pages.BranchSettingMasterModel
+@{
+    ViewData["Title"] = "BranchSetting_Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* --- Portlet Styles (Standard Red Theme) --- */
+    .portlet {
+        margin-bottom: 25px;
+        border: 1px solid #e7ecf1;
+        border-radius: 8px;
+        background-color: #fff;
+        box-shadow: 0 4px 10px rgba(0,0,0,.1);
+    }
+
+    .portlet.box {
+        border: 0;
+    }
+
+    .portlet.box.red {
+        border: 0px solid #e7505a;
+        border-top: 0;
+    }
+
+    .portlet > .portlet-title {
+        padding: 0 15px;
+        background-color: #f6f7f9;
+        border-bottom: 1px solid #e7ecf1;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+    }
+
+    .portlet.box.red > .portlet-title {
+        background-color: #e7505a;
+        color: #fff;
+    }
+
+    .portlet > .portlet-title > .caption {
+        font-size: 16px;
+        line-height: 18px;
+        padding: 10px 0;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .portlet > .portlet-body {
+        padding: 20px;
+        background-color: #fff;
+    }
+
+    .form-label {
+        display: block;
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin-bottom: 0.4rem;
+        color: #333;
+    }
+
+    .form-control, .form-select {
+        border-radius: 4px;
+        font-size: 1.3rem;
+        padding: 0.6rem 0.75rem;
+        height: auto;
+        width: 100%;
+        border: 1px solid #c2cad8;
+    }
+
+    .form-select:focus {
+        border-color: #66afe9;
+        outline: 0;
+        box-shadow: inset 0 1px 1px rgba(0,0,0,.075), 0 0 8px rgba(102,175,233,.6);
+    }
+
+    .row {
+        margin-bottom: 0px;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .link-text {
+        color: #007bff;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.9rem;
+    }
+
+    .link-text:hover {
+        text-decoration: underline;
+    }
+
+    .btn {
+        font-weight: 500;
+        font-size: 0.9rem;
+        border-radius: 2px;
+        padding: 8px 20px;
+    }
+
+    .btn-success {
+        background-color: #5cb85c;
+        border-color: #4cae4c;
+        color: #fff;
+    }
+
+    .btn-warning {
+        background-color: #f0ad4e;
+        border-color: #eea236;
+        color: #fff;
+    }
+
+    /* Hide step counter (spin buttons) for numeric inputs */
+    .no-spinners::-webkit-outer-spin-button,
+    .no-spinners::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    .no-spinners[type=number] {
+        -moz-appearance: textfield;
+    }
+</style>
+
+<div class="container-fluid" style="width: 98%; margin-top: 20px;">
+    <form method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-cog"></i> BranchSetting_Master
+                </div>
+            </div>
+            <div class="portlet-body">
+                <!-- Link to fill branch details -->
+                <!-- Branch Selection -->
+                <div class="row">
+                    <div class="col-md-12">
+                         <div class="form-group">
+                            <label class="form-label" style="font-size: 16px; color: #e7505a;">Select Branch to Configure</label>
+                            <select class="form-select" asp-for="SelectedTenantId" asp-items="Model.BranchList" onchange="window.location.href='?SelectedTenantId=' + this.value" style="max-width: 400px; padding: 10px; border: 2px solid #e7505a;">
+                                <option value="">-- Select Branch --</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 1: Rate & Qty Settings -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Rate Type Setting</label>
+                            <select class="form-select" asp-for="RateTypeSetting">
+                                <option value="Two Digit(0.00)">Two Digit(0.00)</option>
+                                <option value="Three Digit(0.000)">Three Digit(0.000)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Qty Type Setting</label>
+                            <select class="form-select" asp-for="QtyTypeSetting">
+                                <option value="Three Digit(0.000)">Three Digit(0.000)</option>
+                                <option value="Two Digit(0.00)">Two Digit(0.00)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: POS & Mobile Settings -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">POS Attender Check</label>
+                            <select class="form-select" asp-for="PosAttenderCheck">
+                                <option value="No">No</option>
+                                <option value="Yes">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Mobile No Mandatory</label>
+                            <select class="form-select" asp-for="MobileNoMandatory">
+                                <option value="No">No</option>
+                                <option value="Yes">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 3: Currency Setting -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Currency Type</label>
+                            <select class="form-select" asp-for="CurrencyType">
+                                <option value="INR">INR (₹)</option>
+                                <option value="USD">USD ($)</option>
+                                <option value="AED">AED (د.إ)</option>
+                                <option value="SAR">SAR (ر.س)</option>
+                                <option value="QAR">QAR (ر.ق)</option>
+                                <option value="OMR">OMR (ر.ع.)</option>
+                                <option value="KWD">KWD (د.ك)</option>
+                                <option value="BHD">BHD (.د.ب)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="JPY">JPY (¥)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <!-- Row 4: Day Close Time Setting -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Day Close Time</label>
+                            <select class="form-select" asp-for="DayCloseTimeSetting">
+                                <option value="">-- Select Time --</option>
+                                <option value="18:00">06:00 PM</option>
+                                <option value="19:00">07:00 PM</option>
+                                <option value="20:00">08:00 PM</option>
+                                <option value="21:00">09:00 PM</option>
+                                <option value="21:30">09:30 PM</option>
+                                <option value="22:00">10:00 PM</option>
+                                <option value="22:30">10:30 PM</option>
+                                <option value="23:00">11:00 PM</option>
+                                <option value="23:30">11:30 PM</option>
+                                <option value="23:59">11:59 PM (End of Day)</option>
+                                <option value="00:00">12:00 AM (Midnight)</option>
+                                <option value="01:00">01:00 AM</option>
+                                <option value="02:00">02:00 AM</option>
+                                <option value="03:00">03:00 AM</option>
+                                <option value="04:00">04:00 AM</option>
+                                <option value="05:00">05:00 AM</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Petty Cash Amount</label>
+                            <input type="number" class="form-control no-spinners" asp-for="PettyCashAmount" step="0.01" placeholder="e.g. 5000.00" />
+                            <small class="text-muted">Enter the default petty cash allotted for this branch.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 5: MRP Option Setting & Discount Limit -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">MRP Option Setting</label>
+                            <select class="form-select" asp-for="MrpOption">
+                                <option value="1">MRP 1</option>
+                                <option value="2">MRP 2</option>
+                            </select>
+                            <small class="text-muted">Choose which MRP field to use for billing calculations in this branch.</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Max Discount Limit (%)</label>
+                            <input type="number" class="form-control" asp-for="DiscountLimit" step="0.01" placeholder="e.g. 15.00" />
+                            <small class="text-muted">Maximum manual discount percentage allowed in this branch.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 6: Discount Code & Cancel Code Passwords -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Discount Code (Password)</label>
+                            <input type="text" class="form-control" asp-for="DiscountCode" placeholder="Enter discount password..." />
+                            <small class="text-muted">Enter a password required for applying discounts in POS Billing.</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label">Cancel Code (Password)</label>
+                            <input type="text" class="form-control" asp-for="CancelCode" placeholder="Enter cancel password..." />
+                            <small class="text-muted">Enter a password required for cancelling bills in POS Billing.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-12 d-flex justify-content-end gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="fa fa-save"></i> Save
+                        </button>
+                        <button type="button" class="btn btn-warning" onclick="window.history.back();">
+                            <i class="fa fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </form>
+</div>

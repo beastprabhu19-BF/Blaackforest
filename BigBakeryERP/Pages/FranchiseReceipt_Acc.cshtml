@@ -1,0 +1,478 @@
+@page
+@model BigBakeryERP.Pages.FranchiseReceiptAccModel
+@{
+    ViewData["Title"] = "Pending Franchise Invoice Receipt";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* --- Metronic Red Portlet Theme Styles --- */
+    .portlet { margin-bottom: 20px; border: 1px solid #e7ecf1; border-radius: 4px; background-color: #fff; }
+    .portlet.box.red { border: 1px solid #e7505a; }
+    .portlet > .portlet-title { padding: 0 15px; min-height: 48px; display: flex; align-items: center; justify-content: space-between; }
+    .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; }
+    .portlet > .portlet-title > .caption { font-size: 16px; line-height: 18px; font-weight: 700; text-transform: uppercase; }
+    .portlet > .portlet-body { padding: 15px; background-color: #fff; }
+
+    .form-group {
+        margin-bottom: 12px;
+    }
+    .form-group label {
+        font-weight: 600;
+        margin-bottom: 4px;
+        display: block;
+        color: #333;
+        font-size: 13px;
+    }
+    .form-control {
+        width: 100%;
+        height: 30px;
+        padding: 4px 8px;
+        font-size: 13px;
+        background-color: #fff;
+        border: 1px solid #c2cad8;
+        border-radius: 4px;
+    }
+    .table-container {
+        border: 1px solid #e7505a;
+        background: #fff;
+        margin-bottom: 15px;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    .table-header {
+        background-color: #e7505a;
+        color: white;
+        font-weight: bold;
+        padding: 8px 12px;
+        text-transform: uppercase;
+        font-size: 13px;
+    }
+    .table {
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 0;
+        border-collapse: collapse;
+    }
+    .table th {
+        background-color: #f9f9f9;
+        border-bottom: 2px solid #ddd;
+        font-weight: 600;
+        padding: 6px;
+        font-size: 12px;
+    }
+    .table td {
+        padding: 6px;
+        vertical-align: middle;
+        border-top: 1px solid #ddd;
+        font-size: 12px;
+    }
+    .table input.grid-input {
+        width: 100%;
+        height: 24px;
+        padding: 2px 5px;
+        font-size: 12px;
+        border: 1px solid #ccc;
+        border-radius: 3px;
+    }
+    .btn {
+        display: inline-block;
+        padding: 5px 12px;
+        font-size: 13px;
+        font-weight: bold;
+        text-align: center;
+        cursor: pointer;
+        border: 1px solid transparent;
+        border-radius: 4px;
+    }
+    .btn-success {
+        color: #fff;
+        background-color: #26C281;
+        border-color: #26C281;
+    }
+    .btn-success:hover {
+        background-color: #21a06a;
+    }
+    .btn-warning {
+        color: #fff;
+        background-color: #f0ad4e;
+        border-color: #eea236;
+    }
+    .btn-info {
+        color: #fff;
+        background-color: #5bc0de;
+        border-color: #46b8da;
+    }
+</style>
+
+<div class="container-fluid" style="padding: 15px;">
+    @Html.AntiForgeryToken()
+
+    <div class="portlet box red">
+        <div class="portlet-title">
+            <div class="caption">
+                <i class="fa fa-money"></i> Pending Franchise Invoice Receipt
+            </div>
+        </div>
+        <div class="portlet-body">
+            <!-- Receipt Configuration Form -->
+            <div class="row">
+                <div class="col-md-2 form-group">
+                    <label>Receipt No</label>
+                    <input type="text" id="receiptNo" class="form-control" value="@Model.NextReceiptNo" readonly style="background-color: #eee;" />
+                </div>
+                <div class="col-md-2 form-group">
+                    <label>Receipt Date</label>
+                    <input type="date" id="receiptDate" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3 form-group">
+                    <label>Select Customer / Branch</label>
+                    <select id="selectCustomer" class="form-control" onchange="loadPendingBills()">
+                        <option value="">-- Select Customer / Branch --</option>
+                        @foreach (var branch in Model.Branches)
+                        {
+                            <option value="@branch.TenantId">@branch.BranchName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 form-group">
+                    <label>Paid Amount</label>
+                    <input type="text" id="paidAmount" class="form-control" value="0.00" readonly style="background-color: #eee; font-weight: bold; text-align: right;" />
+                </div>
+                <div class="col-md-3 form-group">
+                    <label>Close Discount</label>
+                    <input type="text" id="closeDiscount" class="form-control" value="0.00" readonly style="background-color: #eee; font-weight: bold; text-align: right;" />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-2 form-group">
+                    <label>Pay Mode</label>
+                    <select id="payMode" class="form-control" onchange="togglePayModeDetails()">
+                        @foreach (var mode in Model.PaymentModes)
+                        {
+                            <option value="@mode.PaymentModeName">@mode.PaymentModeName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 form-group cheque-details" style="display: none;">
+                    <label>Bank Name</label>
+                    <input type="text" id="bankName" class="form-control" placeholder="Enter Bank Name" />
+                </div>
+                <div class="col-md-2 form-group cheque-details" style="display: none;">
+                    <label>Cheque/UTR No</label>
+                    <input type="text" id="chequeUtr" class="form-control" placeholder="Cheque/UTR No" />
+                </div>
+                <div class="col-md-2 form-group cheque-details" style="display: none;">
+                    <label>Cheque Date</label>
+                    <input type="date" id="chequeDate" class="form-control" />
+                </div>
+                <div class="col-md-3 form-group">
+                    <label>Remarks / Narration</label>
+                    <input type="text" id="remarks" class="form-control" placeholder="Remarks" />
+                </div>
+            </div>
+
+            <!-- Buttons Panel -->
+            <div style="margin-bottom: 20px; display: flex; gap: 8px;">
+                <button class="btn btn-success" type="button" onclick="processReceipt()"><i class="fa fa-check"></i> Process</button>
+                <button class="btn btn-warning" type="button" onclick="calculateGridTotals()"><i class="fa fa-calculator"></i> Calc</button>
+                <button class="btn btn-info" type="button" onclick="exportToExcel()"><i class="fa fa-file-excel-o"></i> Export to Excel</button>
+            </div>
+
+            <!-- Pending Bills Table Container -->
+            <div class="table-container">
+                <div class="table-header">Customer Cash Receive</div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped" id="pendingBillsTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px; text-align: center;">S.No</th>
+                                <th>Bill No</th>
+                                <th>DC No</th>
+                                <th>Bill Date</th>
+                                <th style="text-align: right;">Bill Amount</th>
+                                <th style="text-align: right;">Paid Amount</th>
+                                <th style="text-align: right;">Return Amount</th>
+                                <th style="text-align: right;">Credit Note</th>
+                                <th style="text-align: right;">Balance Amount</th>
+                                <th style="width: 130px; text-align: right;">Amount Received</th>
+                                <th style="width: 100px; text-align: right;">Close Discount</th>
+                                <th>Narration</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pendingBillsBody">
+                            <tr class="info-row">
+                                <td colspan="12" style="text-align: center; color: #999; padding: 25px;">
+                                    Select a customer/branch from the dropdown above to load unpaid invoices.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script>
+    document.getElementById('receiptDate').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('chequeDate').value = new Date().toISOString().substring(0, 10);
+
+    function togglePayModeDetails() {
+        const mode = ($('#payMode').val() || '').toLowerCase();
+        if (mode.includes('cheque') || mode.includes('bank') || mode.includes('online') || mode.includes('gpay') || mode.includes('phonepe') || mode.includes('upi') || mode.includes('net') || mode.includes('neft') || mode.includes('rtgs') || mode.includes('transfer')) {
+            $('.cheque-details').show();
+        } else {
+            $('.cheque-details').hide();
+        }
+    }
+
+    function loadPendingBills() {
+        const branchTenantId = $('#selectCustomer').val();
+        const body = $('#pendingBillsBody');
+        body.empty();
+
+        if (!branchTenantId) {
+            body.append(`
+                <tr class="info-row">
+                    <td colspan="12" style="text-align: center; color: #999; padding: 25px;">
+                        Select a customer/branch from the dropdown above to load unpaid invoices.
+                    </td>
+                </tr>
+            `);
+            $('#paidAmount').val('0.00');
+            $('#closeDiscount').val('0.00');
+            return;
+        }
+
+        body.append(`
+            <tr class="loading-row">
+                <td colspan="12" style="text-align: center; color: #555; padding: 20px;">
+                    <i class="fa fa-spinner fa-spin"></i> Loading pending invoices...
+                </td>
+            </tr>
+        `);
+
+        $.ajax({
+            url: `?handler=PendingBills&branchTenantId=${branchTenantId}`,
+            type: 'GET',
+            success: function(res) {
+                body.empty();
+                if (!res || res.length === 0) {
+                    body.append(`
+                        <tr class="info-row">
+                            <td colspan="12" style="text-align: center; color: #d9534f; font-weight: bold; padding: 25px;">
+                                No pending invoices found for this customer.
+                            </td>
+                        </tr>
+                    `);
+                    return;
+                }
+
+                res.forEach(bill => {
+                    let displayDate = bill.billDate;
+                    try {
+                        const parts = bill.billDate.split('-');
+                        if (parts.length === 3) {
+                            displayDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+                        }
+                    } catch(e) {}
+
+                    body.append(`
+                        <tr data-bill-id="${bill.billId}">
+                            <td style="text-align: center;">${bill.sNo}</td>
+                            <td>${bill.billNo}</td>
+                            <td><span class="label label-default">${bill.dcNo}</span></td>
+                            <td>${displayDate}</td>
+                            <td style="text-align: right;" class="bill-amt">${bill.billAmount.toFixed(2)}</td>
+                            <td style="text-align: right;">${bill.paidAmount.toFixed(2)}</td>
+                            <td style="text-align: right;">${bill.returnAmount.toFixed(2)}</td>
+                            <td style="text-align: right;">${bill.creditNote.toFixed(2)}</td>
+                            <td style="text-align: right; font-weight: bold;" class="balance-amt">${bill.balanceAmount.toFixed(2)}</td>
+                            <td>
+                                <input type="number" class="grid-input received-amt" value="0.00" min="0" max="${bill.balanceAmount}" step="0.01" style="text-align: right;" oninput="onInputChanged(this)" />
+                            </td>
+                            <td>
+                                <input type="number" class="grid-input close-disc" value="0.00" min="0" max="${bill.balanceAmount}" step="0.01" style="text-align: right;" oninput="onInputChanged(this)" />
+                            </td>
+                            <td>
+                                <input type="text" class="grid-input row-narration" placeholder="Narration" />
+                            </td>
+                        </tr>
+                    `);
+                });
+            },
+            error: function() {
+                body.empty();
+                body.append(`
+                    <tr class="info-row">
+                        <td colspan="12" style="text-align: center; color: #d9534f; font-weight: bold; padding: 25px;">
+                            Error loading data. Please refresh or try again.
+                        </td>
+                    </tr>
+                `);
+            }
+        });
+    }
+
+    function onInputChanged(element) {
+        const row = $(element).closest('tr');
+        const balance = parseFloat(row.find('.balance-amt').text()) || 0;
+        const received = parseFloat(row.find('.received-amt').val()) || 0;
+        const disc = parseFloat(row.find('.close-disc').val()) || 0;
+
+        if (received + disc > balance) {
+            alert('Sum of Amount Received and Close Discount cannot exceed Balance Amount.');
+            if (element.classList.contains('received-amt')) {
+                $(element).val((balance - disc).toFixed(2));
+            } else {
+                $(element).val((balance - received).toFixed(2));
+            }
+        }
+
+        calculateGridTotals();
+    }
+
+    function calculateGridTotals() {
+        let totalPaid = 0;
+        let totalDisc = 0;
+
+        $('.received-amt').each(function() {
+            totalPaid += parseFloat($(this).val()) || 0;
+        });
+
+        $('.close-disc').each(function() {
+            totalDisc += parseFloat($(this).val()) || 0;
+        });
+
+        $('#paidAmount').val(totalPaid.toFixed(2));
+        $('#closeDiscount').val(totalDisc.toFixed(2));
+    }
+
+    function processReceipt() {
+        const customer = $('#selectCustomer').val();
+        if (!customer) {
+            alert('Please select a customer.');
+            return;
+        }
+
+        const totalPaid = parseFloat($('#paidAmount').val()) || 0;
+        const totalDisc = parseFloat($('#closeDiscount').val()) || 0;
+
+        if (totalPaid <= 0 && totalDisc <= 0) {
+            alert('Please enter Amount Received or Close Discount for at least one invoice.');
+            return;
+        }
+
+        const billsList = [];
+        $('#pendingBillsBody tr').each(function() {
+            const billId = $(this).data('bill-id');
+            if (billId) {
+                const received = parseFloat($(this).find('.received-amt').val()) || 0;
+                const disc = parseFloat($(this).find('.close-disc').val()) || 0;
+                const narration = $(this).find('.row-narration').val();
+
+                if (received > 0 || disc > 0) {
+                    billsList.push({
+                        billId: billId,
+                        receivedAmount: received,
+                        closeDiscount: disc,
+                        narration: narration
+                    });
+                }
+            }
+        });
+
+        const payMode = $('#payMode').val() || '';
+        const isBankOrCheque = (function(mode) {
+            const m = mode.toLowerCase();
+            return m.includes('cheque') || m.includes('bank') || m.includes('online') || m.includes('gpay') || m.includes('phonepe') || m.includes('upi') || m.includes('net') || m.includes('neft') || m.includes('rtgs') || m.includes('transfer');
+        })(payMode);
+
+        const requestData = {
+            receiptNo: $('#receiptNo').val(),
+            receiptDate: $('#receiptDate').val(),
+            branchTenantId: customer,
+            totalPaidAmount: totalPaid,
+            totalCloseDiscount: totalDisc,
+            payMode: payMode,
+            bankName: isBankOrCheque ? $('#bankName').val() : null,
+            chequeUtr: isBankOrCheque ? $('#chequeUtr').val() : null,
+            chequeDate: isBankOrCheque ? $('#chequeDate').val() : null,
+            remarks: $('#remarks').val(),
+            bills: billsList
+        };
+
+        const token = $('input[name="__RequestVerificationToken"]').val();
+
+        $.ajax({
+            url: '?handler=ProcessReceipt',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(requestData),
+            headers: {
+                'RequestVerificationToken': token
+            },
+            success: function(res) {
+                if (res.success) {
+                    alert(res.message);
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + res.message);
+                }
+            },
+            error: function(xhr, status, error) {
+                alert('An error occurred during submission: ' + error);
+            }
+        });
+    }
+
+    function exportToExcel() {
+        const branchName = $('#selectCustomer option:selected').text().trim();
+        if ($('#pendingBillsBody tr.info-row').length > 0) {
+            alert('No data to export.');
+            return;
+        }
+
+        let csv = [];
+        const rows = document.querySelectorAll("#pendingBillsTable tr");
+        
+        for (let i = 0; i < rows.length; i++) {
+            let row = [], cols = rows[i].querySelectorAll("td, th");
+            
+            for (let j = 0; j < cols.length; j++) {
+                let cellText = "";
+                const input = cols[j].querySelector("input");
+                if (input) {
+                    cellText = input.value;
+                } else {
+                    cellText = cols[j].innerText.trim();
+                }
+                cellText = cellText.replace(/"/g, '""');
+                row.push('"' + cellText + '"');
+            }
+            csv.push(row.join(","));
+        }
+        
+        const csvString = csv.join("\n");
+        const filename = "PendingInvoices_" + (branchName ? branchName.replace(/\s+/g, '_') : "export") + "_" + new Date().toISOString().substring(0, 10) + ".csv";
+        
+        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+        if (navigator.msSaveBlob) {
+            navigator.msSaveBlob(blob, filename);
+        } else {
+            const link = document.createElement("a");
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", filename);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+    }
+</script>

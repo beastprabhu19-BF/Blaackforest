@@ -1,0 +1,74 @@
+@page
+@model BigBakeryERP.Pages.OCPProductionPlanPrintModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Print Production Plan</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 14px; margin: 20px; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h2 { margin: 0; padding: 0; font-size: 24px; }
+        .info-box { border: 1px solid #ddd; padding: 10px; margin-bottom: 20px; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #000; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; font-weight: bold; }
+        .text-right { text-align: right; }
+        @@media print {
+            body { margin: 0; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="no-print" style="text-align: right; margin-bottom: 10px;">
+        <button onclick="window.print()" style="padding: 10px 20px; font-size: 16px; cursor: pointer;">Print</button>
+        <button onclick="window.close()" style="padding: 10px 20px; font-size: 16px; cursor: pointer;">Close</button>
+    </div>
+
+    <div class="header">
+        <h2>PRODUCTION PLAN</h2>
+    </div>
+
+    <div class="info-box">
+        <strong>Plan ID:</strong> PLAN-@Model.PlanHeader.PlanId.ToString().PadLeft(5, '0') <br/>
+        <strong>Plan Date:</strong> @Model.PlanHeader.PlanDate.ToString("dd-MMM-yyyy") <br/>
+        <strong>Delivery Date:</strong> @Model.PlanHeader.DeliveryDate.ToString("dd-MMM-yyyy") <br/>
+        <strong>Production Unit:</strong> @Model.PlanHeader.ProductionName
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 50px;">#</th>
+                <th>Item Name</th>
+                <th style="width: 80px;">UOM</th>
+                <th style="width: 150px;" class="text-right">Planned Qty</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Requirements?.PlannedItems != null && Model.Requirements.PlannedItems.Any())
+            {
+                int i = 1;
+                foreach (var item in Model.Requirements.PlannedItems)
+                {
+                    <tr>
+                        <td>@(i++)</td>
+                        <td>@item.ItemName</td>
+                        <td>@item.Uom</td>
+                        <td class="text-right">@item.PlannedQty.ToString("0.000")</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="4" style="text-align: center;">No items found.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</body>
+</html>

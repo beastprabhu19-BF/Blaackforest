@@ -1,0 +1,121 @@
+﻿@page
+@model BigBakeryERP.Pages.PrimaryUomModel
+@{
+
+    ViewData["Title"] = "PrimaryUom";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- ✅ UOM List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-list"></i> Primary UOM Master
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="searchUom" class="form-control form-control-sm" placeholder="Search Primary UOM..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="uomTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Primary UOM</th>
+                                    <th>Value</th>
+                                
+                                    <th style="width:70px;">Edit</th>
+                                    <th style="width:70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.PrimaryUomList != null && Model.PrimaryUomList.Count > 0)
+                                {
+                                    foreach (var item in Model.PrimaryUomList)
+                                    {
+                                        <tr>
+                                            <td>@item.PrimaryName</td>
+                                            <td>@item.PrimaryValue</td>
+
+                                            <td class="text-center">
+                                                <a asp-page-handler="Edit" asp-route-id="@item.PrimaryUomid" class="text-primary" title="Edit">
+                                                    <i class="fa fa-pencil-square-o fa-lg"></i>
+                                                </a>
+                                            </td>
+                                            <td class="text-center">
+                                                <a asp-page-handler="Delete" asp-route-id="@item.PrimaryUomid"
+                                                   onclick="return confirm('Are you sure you want to delete this Primary UOM?');"
+                                                   class="text-danger" title="Delete">
+                                                    <i class="fa fa-trash fa-lg"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted">No records found</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ✅ Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> @(Model.Form.PrimaryUomid > 0 ? "Edit Primary UOM" : "Add Primary UOM")
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <form method="post">
+                        <input type="hidden" asp-for="Form.PrimaryUomid" />
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Primary Unit Of Measure</label>
+                            <input asp-for="Form.PrimaryName" class="form-control" placeholder="Enter Unit Of Measure" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Value</label>
+                            <input asp-for="Form.PrimaryValue" type="number" step="0.01" class="form-control" placeholder="Enter Value" required />
+                        </div>
+
+                  
+
+                        <div class="form-actions d-flex">
+                            <button type="submit" class="btn btn-success w-50">
+                                <i class="fa fa-check"></i> Save
+                            </button>
+                            <a asp-page="./PrimaryUom_Master" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

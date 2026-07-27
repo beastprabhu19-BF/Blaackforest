@@ -1,0 +1,301 @@
+@page
+@model BigBakeryERP.Pages.SupplierPaymentAccModel
+@{
+    ViewData["Title"] = "Supplier Payment Entry";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-money"></i> Supplier Payment Entry
+                </div>
+                <div class="tools">
+                    <a href="javascript:;" class="collapse"> </a>
+                    <a href="javascript:;" class="reload" onclick="location.reload()"> </a>
+                </div>
+            </div>
+            <div class="portlet-body form">
+                <form method="post">
+                    <!-- Payment Header Form -->
+                    <div class="form-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="control-label">Store</label>
+                                    <select id="ddlStore" class="form-control" asp-items="Model.StoreList" onchange="loadPendingBills()">
+                                        <option value="">-- All Stores --</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="control-label">Supplier <span class="required">*</span></label>
+                                    <select id="ddlSupplier" class="form-control" onchange="loadPendingBills()">
+                                        <option value="">-- Select Supplier --</option>
+                                    </select>
+                                </div>
+                            </div>
+                             <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="control-label">Payment Date <span class="required">*</span></label>
+                                    <input type="date" id="txtPaymentDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label class="control-label">Payment Mode <span class="required">*</span></label>
+                                    <select id="ddlPayMode" class="form-control">
+                                        <option value="">-- Select Mode --</option>
+                                        @foreach (var item in Model.PaymentModeList)
+                                        {
+                                            var p = (dynamic)item;
+                                            <option value="@p.id">@p.name</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="control-label">Reference No</label>
+                                    <input type="text" id="txtRefNo" class="form-control" placeholder="Cheque No / Transaction ID" />
+                                </div>
+                            </div>
+                             <div class="col-md-8">
+                                <div class="form-group">
+                                    <label class="control-label">Remarks</label>
+                                    <input type="text" id="txtRemarks" class="form-control" placeholder="Optional notes" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr/>
+
+                    <!-- Pending Bills Table -->
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h4 class="form-section bold">Pending Bills</h4>
+                            <div class="table-scrollable">
+                                <table class="table table-striped table-bordered table-hover" id="tblBills">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 50px;" class="text-center"> Select </th>
+                                            <th> Bill No </th>
+                                            <th> Bill Date </th>
+                                            <th style="text-align: right"> Bill Amount </th>
+                                            <th style="text-align: right"> Paid </th>
+                                            <th style="text-align: right"> Pending </th>
+                                            <th style="width: 150px; text-align: right"> Payment Amount </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbodyBills">
+                                        <tr><td colspan="7" class="text-center">Select a supplier to load pending bills</td></tr>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <th colspan="6" style="text-align: right; font-size: 16px;">Total Paying:</th>
+                                            <th style="text-align: right; font-size: 16px;" id="lblTotalPaying">0.00</th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions right">
+                         <button type="button" class="btn default" onclick="window.location.href='/SupplierPaymentList_Acc'">Cancel</button>
+                        <button type="button" class="btn green" onclick="submitPayment()">
+                            <i class="fa fa-check"></i> Save Payment
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function(){
+            loadSuppliers();
+        });
+
+        function loadSuppliers(){
+             $.get('?handler=Suppliers', function(res){
+                var opts = '<option value="">-- Select Supplier --</option>';
+                res.forEach(function(x){
+                    opts += `<option value="${x.id}">${x.name}</option>`;
+                });
+                $('#ddlSupplier').html(opts);
+            });
+        }
+
+        function loadPendingBills() {
+            var sid = $('#ddlSupplier').val();
+            var storeId = $('#ddlStore').val();
+            if(!sid) {
+                $('#tbodyBills').html('<tr><td colspan="7" class="text-center">Select a supplier to load pending bills</td></tr>');
+                return;
+            }
+
+            // Loading state
+            $('#tbodyBills').html('<tr><td colspan="7" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading...</td></tr>');
+
+            var url = '?handler=PendingBills&supplierId=' + sid;
+            if(storeId) {
+                url += '&storeId=' + storeId;
+            }
+
+            $.get(url, function(res){
+                if(!res || res.length == 0) {
+                     $('#tbodyBills').html('<tr><td colspan="7" class="text-center">No pending bills found for this supplier.</td></tr>');
+                     return;
+                }
+
+                var html = '';
+                res.forEach(function(x, idx){
+                    var isPaid = x.pending <= 0;
+                    var badge = isPaid ? '<span class="badge badge-success">Paid</span>' : '';
+                    var disabled = isPaid ? 'disabled' : '';
+                    var rowClass = isPaid ? 'active' : ''; // grey out
+
+                    html += `
+                        <tr data-id="${x.purchaseId}" data-pending="${x.pending}" class="${rowClass}">
+                            <td class="text-center">
+                                ${!isPaid ? `<input type="checkbox" class="chk-bill" onchange="toggleRow(this)" />` : ''}
+                            </td>
+                            <td>${x.billNo}</td>
+                            <td>${x.billDate}</td>
+                            <td align="right">₹${x.total.toLocaleString()}</td>
+                            <td align="right">₹${x.paid.toLocaleString()}</td>
+                            <td align="right" class="text-danger bold">
+                                ₹${x.pending.toLocaleString()}
+                                ${badge}
+                            </td>
+                            <td align="right">
+                                ${!isPaid ? `
+                                <input type="number" class="form-control input-sm text-right txt-pay" 
+                                    style="width: 120px;" 
+                                    readonly 
+                                    max="${x.pending}" 
+                                    oninput="calculateTotal()"
+                                    data-max="${x.pending}"
+                                />` : '--'}
+                            </td>
+                        </tr>`;
+                });
+                $('#tbodyBills').html(html);
+                calculateTotal();
+            });
+        }
+
+        function toggleRow(chk) {
+            var row = $(chk).closest('tr');
+            var txt = row.find('.txt-pay');
+            var pending = parseFloat(row.data('pending'));
+
+            if($(chk).is(':checked')) {
+                txt.prop('readonly', false);
+                txt.val(pending); // Auto fill full pending amount
+                txt.focus();
+            } else {
+                txt.prop('readonly', true);
+                txt.val('');
+            }
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            var total = 0;
+            $('.txt-pay').each(function(){
+                var val = parseFloat($(this).val()) || 0;
+                var max = parseFloat($(this).data('max'));
+                
+                // Validate
+                if(val > max) {
+                    $(this).css('border-color', 'red');
+                } else {
+                    $(this).css('border-color', '');
+                }
+
+                total += val;
+            });
+            $('#lblTotalPaying').text(total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+        }
+
+        function submitPayment() {
+            var supplierId = $('#ddlSupplier').val();
+            var date = $('#txtPaymentDate').val();
+            var mode = $('#ddlPayMode').val();
+
+            if(!supplierId) { alert('Please select a Supplier'); return; }
+            if(!date) { alert('Please select Payment Date'); return; }
+            if(!mode) { alert('Please select Payment Mode'); return; }
+
+            var bills = [];
+            var hasError = false;
+
+            $('.chk-bill:checked').each(function(){
+                var row = $(this).closest('tr');
+                var pid = row.data('id');
+                var amt = parseFloat(row.find('.txt-pay').val()) || 0;
+                var max = parseFloat(row.data('pending'));
+
+                if(amt <= 0) {
+                    alert('Payment amount must be greater than 0 for selected bills.');
+                    hasError = true;
+                    return false;
+                }
+                if(amt > max) {
+                    alert('Payment amount cannot exceed pending amount for Bill #' + row.find('td:eq(1)').text());
+                    hasError = true;
+                    return false;
+                }
+
+                bills.push({ PurchaseId: parseInt(pid), PayAmount: amt });
+            });
+
+            if(hasError) return;
+            if(bills.length == 0) { alert('Please select at least one bill to pay.'); return; }
+
+            if(!confirm('Are you sure you want to save this payment of ₹' + $('#lblTotalPaying').text() + '?')) return;
+
+            var payload = {
+                SupplierId: parseInt(supplierId),
+                PaymentDate: date,
+                PayModeId: parseInt(mode),
+                RefNo: $('#txtRefNo').val(),
+                Remarks: $('#txtRemarks').val(),
+                Bills: bills
+            };
+            
+            // Send JSON
+            $.ajax({
+                type: "POST",
+                url: "?handler=SavePayment",
+                contentType: "application/json",
+                data: JSON.stringify(payload),
+                headers: {
+                    "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (res) {
+                    if(res.success) {
+                        alert(res.message);
+                        window.location.href = '/SupplierPaymentList_Acc';
+                    } else {
+                        alert(res.message);
+                    }
+                },
+                error: function(err) {
+                    console.error(err);
+                    alert('Error saving payment: ' + (err.responseText || err.statusText));
+                }
+            });
+        }
+    </script>
+}

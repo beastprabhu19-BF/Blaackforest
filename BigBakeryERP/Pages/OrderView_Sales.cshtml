@@ -1,0 +1,552 @@
+@page
+@model BigBakeryERP.Pages.OrderViewModel
+@{
+    ViewData["Title"] = "Order Details";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+        }
+        .segment-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 5px;
+            background: #fff;
+            border-radius: 4px;
+        }
+        .segment-btn {
+            border: 1px solid #e1e1e1;
+            background: #f8f9fa;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            color: #666;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+        .segment-btn:hover {
+            background: #eee;
+        }
+        .segment-btn.active {
+            background: #d9534f;
+            color: #fff;
+            border-color: #d9534f;
+            box-shadow: 0 2px 4px rgba(217, 83, 79, 0.3);
+        }
+        .segment-count {
+            margin-left: 5px;
+            background: rgba(0,0,0,0.1);
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+        .segment-btn.active .segment-count {
+            background: rgba(255,255,255,0.2);
+        }
+        #orderTable tr:hover {
+            background-color: #fff9e6 !important;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Orders List -->
+        <div class="col-lg-12 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-list"></i> ORDER DETAILS
+                    </div>
+
+                </div>
+
+                <div class="portlet-body">
+                    <!-- Segment Navigation -->
+                    <div class="segment-nav no-print">
+                        <button type="button" class="segment-btn active" data-segment="today">Today</button>
+                        <button type="button" class="segment-btn" data-segment="upcoming">Upcoming</button>
+                        <button type="button" class="segment-btn" data-segment="pending">Pending</button>
+                        <button type="button" class="segment-btn" data-segment="delivered">Delivered</button>
+                        <button type="button" class="segment-btn" data-segment="cancelled">Cancelled</button>
+                    </div>
+
+                    <!-- Search + Filter -->
+                    <div class="d-flex align-items-center mb-3 flex-wrap" style="gap: 1rem;">
+                        <input type="text" id="orderSearch" class="form-control form-control-sm" placeholder="Search All" style="width: 200px;" />
+
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+
+                        <div>
+                            @if (Model.CanAdd)
+                            {
+                                <a asp-page="/OrderForm_Sales" class="btn btn-primary btn-sm">
+                                    <i class="fa fa-plus"></i> ADD NEW ORDER
+                                </a>
+                            }
+                        </div>
+                    </div>
+                    <br />
+
+
+                    <!-- Orders Table -->
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered table-sm align-middle text-center">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 45px;">Book No</th>
+                                    <th style="width: 100px;">Customer Name</th>
+                                    <th style="width: 110px;">Mobile</th>
+                                    <th style="width: 45px;">Order No</th>
+                                    <th style="width: 110px;">Total Amount</th>
+                                    <th style="width: 110px;">Paid Amount</th>
+                                    <th style="width: 90px;">Balance</th>
+                                    <th style="width: 100px;">Delivery Date</th>
+                                    <th style="width: 100px;">Order Date</th>
+                                    <th style="width: 80px;">Refund Amount</th>
+                                    <th style="width: 50px;">Edit Status</th>
+                                    <th style="width: 100px;">Delivery Status</th>
+                                    <th style="width: 120px;">Payment Mode</th>
+                                    <th style="width: 220px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orderTable">
+                                 @{
+                                     var today = DateTime.Today;
+                                 }
+                                 @foreach (var order in Model.OrderList)
+                                 {
+                                     var segment = "other";
+                                     if (order.DeliveryStatus?.Equals("Cancelled", StringComparison.OrdinalIgnoreCase) == true)
+                                     {
+                                         if (order.DeliveryDate.Date >= today.AddDays(-1) && order.DeliveryDate.Date <= today.AddDays(1))
+                                         {
+                                             segment = "cancelled";
+                                         }
+                                         else
+                                         {
+                                             segment = "other-cancelled";
+                                         }
+                                     }
+                                     else if (order.DeliveryStatus?.Equals("Delivered", StringComparison.OrdinalIgnoreCase) == true)
+                                     {
+                                         segment = "delivered";
+                                     }
+                                     else if (order.DeliveryDate.Date == today)
+                                     {
+                                         segment = "today";
+                                     }
+                                     else if (order.DeliveryDate.Date > today)
+                                     {
+                                         segment = "upcoming";
+                                     }
+
+                                    <tr data-segment="@segment" data-delivery-status="@order.DeliveryStatus" data-balance="@order.Balance">
+                                        <td>@order.BookNo</td>
+                                        <td>@order.CustomerName</td>
+                                        <td>@order.Mobile</td>
+                                        <td>@order.OrderNo</td>
+                                        <td>@order.TotalAmount.ToString("N2")</td>
+                                        <td>@order.PaidAmount.ToString("N2")</td>
+                                        <td>@order.Balance.ToString("N2")</td>
+                                        <td>@order.DeliveryDate.ToString("dd/MMM/yyyy")</td>
+                                        <td>@order.OrderDate.ToString("dd/MM/yyyy")</td>
+                                        <td>@order.RefundAmount.ToString("N2")</td>
+                                        <td>@order.EditStatus</td>
+                                        <td>@order.DeliveryStatus</td>
+                                        <td>
+                                            <div class="d-flex align-items-center justify-content-center gap-2">
+                                                <span class="badge @(order.IPayMode == 0 ? "bg-info" : "bg-secondary")" style="font-size: 11px;">
+                                                    @(order.IPayMode == 0 ? "Multi-Payment" : order.PaymentModeName)
+                                                </span>
+                                                @if (Model.CanEdit)
+                                                {
+                                                    <button type="button" class="btn btn-xs btn-link p-0" onclick="openEditPaymentModal(@order.OrderId, @order.IPayMode)" title="Edit Payment Mode">
+                                                        <i class="fa fa-pencil text-warning"></i>
+                                                    </button>
+                                                }
+                                            </div>
+                                        </td>
+
+                                        <!-- ✅ All icons aligned on the same row -->
+                                        <td style="white-space: nowrap; text-align: center; width: 250px;">
+                                            <div class="d-flex justify-content-center align-items-center flex-nowrap" style="gap: 6px;">
+
+                                                <!-- Print -->
+                                                <button type="button" class="btn btn-light border p-1" style="width:40px; height:30px;" title="Print" onclick="printOrder('@order.OrderId')">
+                                                    <i class="fa fa-print" style="font-size:13px;"></i>
+                                                </button>
+
+                                                <!-- Edit -->
+                                                @if (Model.CanEdit)
+                                                {
+                                                    <a href="/OrderForm_Sales?id=@order.OrderId" class="btn btn-light border p-1" style="width:40px; height:30px; display: inline-flex; align-items: center; justify-content: center;" title="Edit Order">
+                                                        <i class="fa fa-pencil text-warning" style="font-size:13px;"></i>
+                                                    </a>
+                                                }
+
+                                                <!-- KOT Print -->
+                                                <!--       <button class="btn btn-light border p-1" style="width:40px; height:30px;" title="KOT Print" onclick="kotPrint('@order.OrderNo')">
+                                                    <i class="fa fa-cutlery" style="font-size:13px;"></i>
+                                                </button>  -->
+
+                                                <!-- Cancel -->
+                                                @if (Model.CanEdit)
+                                                {
+                                                    <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Are you sure you want to cancel this order?');"
+                                                          style="display:inline-flex; margin:0; padding:0;">
+                                                        <input type="hidden" name="orderId" value="@order.OrderId" />
+                                                        <button type="submit" class="btn btn-danger p-1" style="width:40px; height:30px;" title="Cancel Order">
+                                                            <i class="fa fa-times" style="font-size:13px;"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+
+                                                <!-- Payment -->
+                                                 @if (Model.CanEdit)
+                                                 {
+                                                     <form method="post" asp-page-handler="Payment" style="display:inline;" onsubmit="return checkPaymentBalance(@order.Balance, '@order.DeliveryStatus', @order.PaymentCount)">
+                                                         <input type="hidden" name="orderId" value="@order.OrderId" />
+                                                         <button type="submit" class="btn btn-success p-1" style="width:50px; height:30px;" title="Payment">
+                                                             <i class="fa fa-credit-card" style="font-size:13px;"></i>
+                                                         </button>
+                                                     </form>
+                                                 }
+
+                                            </div>
+                                        </td>
+
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Payment Mode Modal -->
+<div id="editPaymentModal" style="display: none; position: fixed; z-index: 10000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4);">
+    <div style="background-color: #fefefe; margin: 10% auto; padding: 0; border: 1px solid #888; width: 500px; border-radius: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+        <div style="padding: 15px; background-color: #f0ad4e; color: white; border-radius: 5px 5px 0 0; display: flex; justify-content: space-between; align-items: center;">
+            <h4 style="margin: 0;">Update Payment Mode</h4>
+            <button onclick="closeEditPaymentModal()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+        </div>
+        <div style="padding: 20px;">
+            <form method="post" asp-page-handler="UpdateOrderPaymentMode" onsubmit="return validateAndPrepareSplitData()">
+                <input type="hidden" id="edit-payment-orderid" name="orderId" />
+                <input type="hidden" id="edit-payment-total-amount" />
+                <input type="hidden" id="edit-payment-splitdata" name="splitDataJson" />
+
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600;">
+                        <input type="checkbox" id="edit-payment-ismulti" name="isMultiPayment" value="true" onchange="toggleEditSplitUI()" style="width: 18px; height: 18px;" />
+                        <input type="hidden" name="isMultiPayment" value="false" />
+                        Multi-Payment (Split)
+                    </label>
+                </div>
+
+                <div id="single-payment-section" class="form-group" style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Select Payment Mode</label>
+                    <select id="edit-payment-modeid" name="paymentModeId" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 3px;">
+                        @foreach (var mode in Model.PaymentModes)
+                        {
+                            <option value="@mode.PaymentId">@mode.PaymentModeName</option>
+                        }
+                    </select>
+                </div>
+
+                <div id="multi-payment-section" style="display: none; border: 1px solid #ddd; padding: 10px; border-radius: 4px; background: #f9f9f9;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h5 style="margin: 0; font-size: 14px; font-weight: 600;">Split Breakdown</h5>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="addEditSplitRow()">+ Add Mode</button>
+                    </div>
+                    <table class="table table-bordered" style="font-size: 12px; margin-bottom: 5px;">
+                        <thead>
+                            <tr style="background: #eee;">
+                                <th>Mode</th>
+                                <th style="width: 120px;">Amount</th>
+                                <th style="width: 40px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="edit-split-tbody">
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th style="text-align: right;">Total Split:</th>
+                                <th id="edit-split-total-label" style="text-align: right;">0.00</th>
+                                <th></th>
+                            </tr>
+                            <tr>
+                                <th style="text-align: right;">Order Total:</th>
+                                <th id="edit-order-total-label" style="text-align: right;">0.00</th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <p id="edit-split-error" style="color: red; font-size: 12px; margin: 5px 0; display: none;">Split total must match Order total!</p>
+                </div>
+
+                <div style="text-align: right; margin-top: 20px;">
+                    <button type="button" class="btn btn-default" onclick="closeEditPaymentModal()" style="background: #eee; padding: 6px 12px; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">Cancel</button>
+                    <button type="submit" class="btn btn-warning" style="background: #f0ad4e; color: white; padding: 6px 12px; border: none; border-radius: 3px; cursor: pointer; margin-left: 10px;">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        let activeSegment = "today"; // Default to Today
+        const orderSearch = document.getElementById("orderSearch");
+        const resetSearch = document.getElementById("resetSearch");
+        const orderRows = document.querySelectorAll("#orderTable tr");
+        const segmentButtons = document.querySelectorAll(".segment-btn");
+
+        function applyFilters() {
+            const searchText = orderSearch.value.toLowerCase();
+
+            orderRows.forEach(row => {
+                const segment = row.getAttribute("data-segment");
+                const deliveryStatus = (row.getAttribute("data-delivery-status") || "").toLowerCase();
+                const balance = parseFloat(row.getAttribute("data-balance")) || 0;
+                const rowText = row.textContent.toLowerCase();
+
+                const matchesSearch = rowText.includes(searchText);
+                
+                let matchesSegment = false;
+                if (activeSegment === "pending") {
+                    matchesSegment = (deliveryStatus !== "cancelled" && segment !== "cancelled" && segment !== "other-cancelled") && 
+                                     (deliveryStatus !== "delivered" || balance > 0);
+                } else {
+                    matchesSegment = (segment === activeSegment);
+                }
+
+                if (matchesSearch && matchesSegment) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            });
+            updateCounts();
+        }
+
+        function updateCounts() {
+            const counts = { today: 0, upcoming: 0, pending: 0, delivered: 0, cancelled: 0 };
+            orderRows.forEach(row => {
+                const seg = row.getAttribute("data-segment");
+                if (counts.hasOwnProperty(seg)) {
+                    counts[seg]++;
+                }
+                const deliveryStatus = (row.getAttribute("data-delivery-status") || "").toLowerCase();
+                const balance = parseFloat(row.getAttribute("data-balance")) || 0;
+                if (deliveryStatus !== "cancelled" && seg !== "cancelled" && seg !== "other-cancelled" && (deliveryStatus !== "delivered" || balance > 0)) {
+                    counts.pending++;
+                }
+            });
+
+            segmentButtons.forEach(btn => {
+                const seg = btn.getAttribute("data-segment");
+                const countSpan = btn.querySelector(".segment-count");
+                if (countSpan) countSpan.remove();
+                
+                const newSpan = document.createElement("span");
+                newSpan.className = "segment-count";
+                newSpan.innerText = counts[seg];
+                btn.appendChild(newSpan);
+            });
+        }
+
+        // 🔍 Search Filter
+        orderSearch.addEventListener("keyup", applyFilters);
+
+        // 🔁 Reset Search
+        resetSearch.addEventListener("click", function () {
+            orderSearch.value = "";
+            activeSegment = "today";
+            segmentButtons.forEach(btn => btn.classList.remove("active"));
+            const todayBtn = document.querySelector('.segment-btn[data-segment="today"]');
+            if (todayBtn) todayBtn.classList.add("active");
+            applyFilters();
+        });
+
+        // 🔀 Segment Toggle
+        segmentButtons.forEach(btn => {
+            btn.addEventListener("click", function () {
+                activeSegment = this.getAttribute("data-segment");
+                segmentButtons.forEach(b => b.classList.remove("active"));
+                this.classList.add("active");
+                applyFilters();
+            });
+        });
+
+        applyFilters(); // Initial load with Today active
+    });
+
+
+
+    // 🖨 Print Actions
+    function printOrder(orderId) { 
+        window.open('/OFPrint?orderId=' + orderId, '_blank'); 
+    }
+    function kotPrint(orderNo) { alert("KOT print: " + orderNo); }
+    function openPayment(orderNo) { alert("Open payment for order: " + orderNo); }
+
+    function checkPaymentBalance(balance, status, paymentCount) {
+        if (balance <= 0 && status === 'Delivered') {
+            alert("Order is Fully Paid and Delivered!");
+            return false;
+        }
+        if (paymentCount >= 3 && balance > 0) {
+            alert("Maximum limit of 3 payments reached for this order!");
+            return false;
+        }
+        return true;
+    }
+
+    // Payment Edit Logic
+    function openEditPaymentModal(orderId, currentModeId) {
+        document.getElementById('edit-payment-orderid').value = orderId;
+        document.getElementById('edit-payment-modeid').value = currentModeId;
+        
+        // Reset Multi-payment UI
+        document.getElementById('edit-payment-ismulti').checked = (currentModeId == 0);
+        document.getElementById('edit-split-tbody').innerHTML = '';
+        document.getElementById('edit-split-error').style.display = 'none';
+        
+        // Fetch order details via AJAX
+        fetch(`/OrderView_Sales?handler=GetOrderDetails&id=${orderId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+                const total = parseFloat(data.total || 0);
+                document.getElementById('edit-payment-total-amount').value = total;
+                document.getElementById('edit-order-total-label').textContent = total.toFixed(2);
+                
+                if (data.isSplit && data.paymentBreakdown) {
+                    data.paymentBreakdown.forEach(p => {
+                        const modeId = findPaymentModeIdByName(p.mode);
+                        addEditSplitRow(modeId, p.amount);
+                    });
+                }
+                
+                toggleEditSplitUI();
+                document.getElementById('editPaymentModal').style.display = 'block';
+            });
+    }
+
+    function findPaymentModeIdByName(name) {
+        const select = document.getElementById('edit-payment-modeid');
+        for (let option of select.options) {
+            if (option.text === name) return option.value;
+        }
+        return "";
+    }
+
+    function toggleEditSplitUI() {
+        const isMulti = document.getElementById('edit-payment-ismulti').checked;
+        document.getElementById('single-payment-section').style.display = isMulti ? 'none' : 'block';
+        document.getElementById('multi-payment-section').style.display = isMulti ? 'block' : 'none';
+        
+        if (isMulti && document.getElementById('edit-split-tbody').children.length === 0) {
+            addEditSplitRow();
+        }
+        updateEditSplitTotal();
+    }
+
+    function addEditSplitRow(modeId = "", amount = "") {
+        const tbody = document.getElementById('edit-split-tbody');
+        const row = document.createElement('tr');
+        
+        const mainSelect = document.getElementById('edit-payment-modeid');
+        let optionsHtml = "";
+        for (let opt of mainSelect.options) {
+            const selected = opt.value == modeId ? "selected" : "";
+            optionsHtml += `<option value="${opt.value}" ${selected}>${opt.text}</option>`;
+        }
+
+        row.innerHTML = `
+            <td><select class="split-mode-select" style="width:100%; padding:4px;">${optionsHtml}</select></td>
+            <td><input type="number" class="split-amount-input" value="${amount}" step="0.01" oninput="updateEditSplitTotal()" style="width:100%; padding:4px; text-align:right;" /></td>
+            <td style="text-align:center;"><button type="button" onclick="this.closest('tr').remove(); updateEditSplitTotal();" style="border:none; background:none; color:red; cursor:pointer;"><i class="fa fa-trash"></i></button></td>
+        `;
+        tbody.appendChild(row);
+        updateEditSplitTotal();
+    }
+
+    function updateEditSplitTotal() {
+        let total = 0;
+        document.querySelectorAll('.split-amount-input').forEach(input => {
+            total += parseFloat(input.value || 0);
+        });
+        document.getElementById('edit-split-total-label').textContent = total.toFixed(2);
+        
+        const orderTotal = parseFloat(document.getElementById('edit-payment-total-amount').value || 0);
+        const errorMsg = document.getElementById('edit-split-error');
+        if (Math.abs(total - orderTotal) > 0.01 && document.getElementById('edit-payment-ismulti').checked) {
+            errorMsg.style.display = 'block';
+        } else {
+            errorMsg.style.display = 'none';
+        }
+    }
+
+    function validateAndPrepareSplitData() {
+        const isMulti = document.getElementById('edit-payment-ismulti').checked;
+        if (!isMulti) return true;
+
+        let total = 0;
+        const splits = [];
+        let valid = true;
+
+        document.querySelectorAll('#edit-split-tbody tr').forEach(row => {
+            const modeId = row.querySelector('.split-mode-select').value;
+            const amount = parseFloat(row.querySelector('.split-amount-input').value || 0);
+            
+            if (!modeId || amount <= 0) valid = false;
+            
+            total += amount;
+            splits.push({ PaymentModeId: parseInt(modeId), Amount: amount });
+        });
+
+        const orderTotal = parseFloat(document.getElementById('edit-payment-total-amount').value || 0);
+        if (!valid || Math.abs(total - orderTotal) > 0.01 || splits.length === 0) {
+            alert("Please ensure all split rows are valid and the total matches the order total.");
+            return false;
+        }
+
+        document.getElementById('edit-payment-splitdata').value = JSON.stringify(splits);
+        return true;
+    }
+
+    function closeEditPaymentModal() {
+        document.getElementById('editPaymentModal').style.display = 'none';
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+        var editModal = document.getElementById('editPaymentModal');
+        if (event.target == editModal) {
+            closeEditPaymentModal();
+        }
+    }
+</script>
+
+

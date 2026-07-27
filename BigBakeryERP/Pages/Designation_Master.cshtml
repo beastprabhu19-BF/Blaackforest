@@ -1,0 +1,155 @@
+﻿@page
+@model BigBakeryERP.Pages.DesignationMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Designation Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Designation_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Designation_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Designation_Master");
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase"><i class="fa fa-list"></i> Designation Master</div>
+                </div>
+                <div class="portlet-body">
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="searchDesignation" class="form-control form-control-sm" placeholder="Search Designation Name ..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="designationTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Designation Name</th>
+                                    <th>Is Active</th>
+                                    <th style="width: 70px;">Edit</th>
+                                    <th style="width: 70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var desig in Model.DesignationList)
+                                {
+                                    <tr>
+                                        <td>@desig.Designation</td>
+                                        <td>@(desig.IsActive == "Yes" ? "Yes" : "No")</td>
+
+                                        <td class="text-center">
+                                            @if (canEdit)
+                                            {
+                                                <a asp-page="DesignationMaster" asp-page-handler="Edit" asp-route-id="@desig.DesignationId">
+                                                    <i class="fa fa-pencil-square-o text-primary"></i>
+                                                </a>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            @if (canDelete)
+                                            {
+                                                <form method="post" asp-page-handler="Delete" asp-route-id="@desig.DesignationId" onsubmit="return confirm('Are you sure want to delete?');">
+                                                    <button type="submit" class="btn btn-link p-0">
+                                                        <i class="fa fa-trash text-danger"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+
+                                @if (!Model.DesignationList.Any())
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center">No designations found.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i>
+                        @(Model.Form.DesignationId > 0 ? "Edit Designation Master" : "Add Designation Master")
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <form method="post">
+                        <input type="hidden" asp-for="Form.DesignationId" />
+
+                        <div class="form-group mb-3">
+                            <label>Designation Name</label>
+                            <input asp-for="Form.Designation" class="form-control" placeholder="Enter Designation Name" required />
+                            <span asp-validation-for="Form.Designation" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Is Active</label>
+                            <select asp-for="Form.IsActive" class="form-control" required>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select>
+
+                        </div>
+
+                        <div class="form-actions d-flex">
+                            @{
+                                bool isEditMode = Model.Form.DesignationId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <a asp-page="DesignationMaster" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Simple Search Function
+        document.getElementById("searchDesignation").addEventListener("keyup", function () {
+            var value = this.value.toLowerCase();
+            var rows = document.querySelectorAll("#designationTable tbody tr");
+
+            rows.forEach(function (row) {
+                var text = row.textContent.toLowerCase();
+                row.style.display = text.includes(value) ? "" : "none";
+            });
+        });
+
+        // Reset Search
+        document.getElementById("resetSearch").addEventListener("click", function () {
+            document.getElementById("searchDesignation").value = "";
+            document.querySelectorAll("#designationTable tbody tr").forEach(r => r.style.display = "");
+        });
+    </script>
+}

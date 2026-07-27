@@ -1,0 +1,231 @@
+@page
+@model BigBakeryERP.Pages.IngredientItemMapping_MasterModel
+@{
+    ViewData["Title"] = "Ingredient to Finished Item Mapping";
+}
+
+@section Styles {
+    <style>
+        .portlet { margin-bottom: 10px; border: 1px solid #e7ecf1; border-radius: 4px; background-color: #fff; }
+        .portlet.box.red { border: 1px solid #e7505a; border-top: 0; }
+        .portlet > .portlet-title { padding: 0 10px; min-height: 38px; border-bottom: 1px solid #e7ecf1; display: flex; align-items: center; }
+        .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; }
+        .portlet > .portlet-title > .caption { font-size: 14px; line-height: 14px; padding: 5px 0; font-weight: 700; text-transform: uppercase; }
+        .portlet > .portlet-body { padding: 10px; }
+        .form-label { font-weight: 600; margin-bottom: 2px; font-size: 12px; }
+        .form-control { height: 30px; padding: 2px 8px; font-size: 13px; }
+        .table thead th { background-color: #f8f9fa; font-weight: 700; text-transform: uppercase; font-size: 10px; padding: 8px; }
+        .table td { padding: 6px 8px; font-size: 12px; }
+        h5.bold { margin-top: 0; margin-bottom: 8px; font-size: 14px; }
+        hr { margin: 10px 0; }
+    </style>
+}
+
+<div class="container-fluid p-2">
+    @Html.AntiForgeryToken()
+    <!-- MAPPING FORM -->
+    <div class="portlet box red">
+        <div class="portlet-title">
+            <div class="caption"><i class="fa fa-link"></i> INGREDIENT TO FINISHED ITEM MAPPING</div>
+        </div>
+        <div class="portlet-body">
+            <div class="row">
+                <!-- Ingredient Section -->
+                <div class="col-md-5">
+                    <h5 class="bold uppercase" style="color: #e7505a; border-bottom: 1px solid #eee; padding-bottom: 2px;">
+                        <i class="fa fa-cutlery"></i> Raw Ingredient Section
+                    </h5>
+                    <div class="form-group mb-2">
+                        <label class="form-label">Ingredient Category</label>
+                        <select id="ingredient-cat" class="form-control" asp-items="Model.IngredientCategories">
+                            <option value="">-- Select Category --</option>
+                        </select>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="form-label">Ingredient Item</label>
+                        <select id="ingredient-item" class="form-control">
+                            <option value="">-- Select Ingredient --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Spacer/Arrow -->
+                <div class="col-md-2 d-flex align-items-center justify-content-center">
+                    <div class="text-muted"><i class="fa fa-exchange fa-2x"></i></div>
+                </div>
+
+                <!-- Finished Goods Section -->
+                <div class="col-md-5">
+                    <h5 class="bold uppercase" style="color: #e7505a; border-bottom: 1px solid #eee; padding-bottom: 2px;">
+                        <i class="fa fa-tag"></i> Finished Goods / Items Section
+                    </h5>
+                    <div class="form-group mb-2">
+                        <label class="form-label">FG Category</label>
+                        <select id="fg-cat" class="form-control" asp-items="Model.ItemCategories">
+                            <option value="">-- Select Category --</option>
+                        </select>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="form-label">Finished Item</label>
+                        <select id="fg-item" class="form-control">
+                            <option value="">-- Select Item --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <hr />
+
+            <div class="row">
+                <div class="col-12 text-end">
+                    <button id="btnMap" class="btn btn-sm red bold uppercase">
+                        <i class="fa fa-plus"></i> Create Mapping
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAPPINGS GRID -->
+    <div class="portlet box red">
+        <div class="portlet-title">
+            <div class="caption"><i class="fa fa-table"></i> EXISTING MAPPINGS</div>
+        </div>
+        <div class="portlet-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Ingredient Category</th>
+                            <th>Ingredient Name</th>
+                            <th class="text-center" style="width: 50px;">-</th>
+                            <th>FG Category</th>
+                            <th>Finished Item Name</th>
+                            <th class="text-center" style="width: 80px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model.ExistingMappings)
+                        {
+                            <tr>
+                                <td class="small">@m.IngredientCategory</td>
+                                <td class="bold">@m.IngredientName</td>
+                                <td class="text-center text-muted"><i class="fa fa-arrow-right"></i></td>
+                                <td class="small">@m.ItemCategory</td>
+                                <td class="bold text-success">@m.ItemName</td>
+                                <td class="text-center">
+                                    <button class="btn btn-xs red btn-outline btn-delete" data-id="@m.MappingId">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.ExistingMappings.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted small p-3">No mappings found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            // Load Ingredients on Category Change
+            $('#ingredient-cat').change(function() {
+                loadIngredients($(this).val());
+            });
+
+            // Load Items on Category Change
+            $('#fg-cat').change(function() {
+                loadItems($(this).val());
+            });
+
+            function loadIngredients(catId) {
+                const $target = $('#ingredient-item');
+                $target.empty().append('<option value="">-- Select Ingredient --</option>');
+                if (!catId) return;
+
+                $.getJSON(`?handler=IngredientsByCategory&categoryId=${catId}`, function(data) {
+                    $.each(data, function(i, item) {
+                        $target.append(`<option value="${item.value}">${item.text}</option>`);
+                    });
+                });
+            }
+
+            function loadItems(catId) {
+                const $target = $('#fg-item');
+                $target.empty().append('<option value="">-- Select Item --</option>');
+                if (!catId) return;
+
+                $.getJSON(`?handler=ItemsByCategory&categoryId=${catId}`, function(data) {
+                    $.each(data, function(i, item) {
+                        $target.append(`<option value="${item.value}">${item.text}</option>`);
+                    });
+                });
+            }
+
+            // Save Mapping
+            $('#btnMap').click(function() {
+                const data = {
+                    ingredientId: $('#ingredient-item').val(),
+                    itemId: $('#fg-item').val()
+                };
+
+                if (!data.ingredientId || !data.itemId) {
+                    alert("Please select both raw Ingredient and Finished Item.");
+                    return;
+                }
+
+                $.ajax({
+                    type: "POST",
+                    url: "?handler=SaveMapping",
+                    data: data,
+                    headers: { "RequestVerificationToken": token },
+                    success: function(res) {
+                        if (res.success) {
+                            alert(res.message);
+                            location.reload();
+                        } else {
+                            alert(res.message);
+                        }
+                    },
+                    error: function() {
+                        alert("An error occurred while saving the mapping.");
+                    }
+                });
+            });
+
+            // Delete Mapping
+            $(document).on('click', '.btn-delete', function() {
+                if (!confirm("Are you sure you want to delete this mapping?")) return;
+                const id = $(this).data('id');
+                
+                $.ajax({
+                    type: "POST",
+                    url: "?handler=DeleteMapping",
+                    data: { mappingId: id },
+                    headers: { "RequestVerificationToken": token },
+                    success: function(res) {
+                        if (res.success) {
+                            location.reload();
+                        } else {
+                            alert(res.message);
+                        }
+                    },
+                    error: function() {
+                        alert("An error occurred while deleting the mapping.");
+                    }
+                });
+            });
+        });
+    </script>
+}

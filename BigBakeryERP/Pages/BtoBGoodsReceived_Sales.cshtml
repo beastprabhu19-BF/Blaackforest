@@ -1,0 +1,166 @@
+@page
+@model BigBakeryERP.Pages.BtoBGoodsReceivedSalesModel
+@{
+    ViewData["Title"] = "Branch to Branch Goods Received";
+}
+
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        /* --- Portlet Styles (Standard Red Theme) --- */
+        .portlet { margin-bottom: 15px; border: 1px solid #e7ecf1; border-radius: 4px; background-color: #fff; box-shadow: 0 2px 3px 2px rgba(0,0,0,.03); }
+        .portlet.box.red { border: 0; }
+        .portlet > .portlet-title { padding: 0 15px; background-color: #f6f7f9; border-bottom: 1px solid #e7ecf1; min-height: 48px; display: flex; align-items: center; }
+        .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; }
+        .portlet > .portlet-title > .caption { font-size: 16px; line-height: 18px; padding: 10px 0; font-weight: 600; text-transform: uppercase; }
+        .portlet-body { padding: 0; background: #fff; }
+        .filter-body { padding: 15px; }
+
+        /* --- Form & Inputs --- */
+        .form-label { font-weight: bold; font-size: 1.3rem; margin-bottom: 0.3rem; color: #333; }
+        .form-control-sm { font-size: 1.3rem; border-radius: 2px; }
+
+        /* --- Table Styles --- */
+        .table thead th { background-color: #f8f9fa; color: #333; font-weight: 600; font-size: 1.3rem; border-bottom: 2px solid #dee2e6; vertical-align: middle; }
+        .table tbody td { font-size: 1.3rem; vertical-align: middle; border: 1px solid #e7ecf1; padding: 8px; }
+        .scrollable-table { max-height: 500px; overflow-y: auto; }
+        
+        .received-row { background-color: #d1e7dd !important; }
+        .detail-header-info { padding: 10px 15px; background-color: #f9f9f9; border-bottom: 1px solid #eee; font-size: 1.3rem; color: #444; line-height: 1.6; }
+    </style>
+</head>
+
+<div class="portlet box red" style="border: 1px solid #e7ecf1;">
+    <div class="portlet-title">
+        <div class="caption"><i class="fa fa-list"></i> Branch to Branch Goods Received</div>
+    </div>
+    <div class="portlet-body filter-body">
+        <form method="post" asp-page-handler="Search">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">DC No</label>
+                    <input type="text" class="form-control form-control-sm" asp-for="SearchDcNo" placeholder="Search DC..." />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" class="form-control form-control-sm" asp-for="FilterDate" value="@Model.FilterDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Get Details</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption"><i class="fa fa-list"></i> Transfers In Transit</div>
+            </div>
+            <div class="portlet-body">
+                <div class="table-responsive scrollable-table">
+                    <table class="table table-bordered table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>DC No</th>
+                                <th>Date</th>
+                                <th>From Branch</th>
+                                <th class="text-center">Receive</th>
+                                <th class="text-center">View</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.PendingTransfers)
+                            {
+                                <tr class="master-row @(item.Status == "Received" ? "received-row" : "")">
+                                    <td class="bold">@item.DcNo</td>
+                                    <td>@item.DcDate.ToString("dd-MM-yyyy hh:mm tt")</td>
+                                    <td>@item.FromBranch</td>
+                                    <td class="text-center">
+                                        <button class="btn btn-success btn-sm py-0 px-2 btn-receive" 
+                                                data-dc="@item.DcNo" data-status="@item.Status" title="Receive Goods">
+                                            <i class="fa fa-plus-circle"></i>
+                                        </button>
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-info btn-sm py-0 px-2 btn-view-details" 
+                                                data-dc="@item.DcNo" title="View Details">
+                                            <i class="fa fa-info-circle"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption"><i class="fa fa-info"></i> Transfer Details</div>
+            </div>
+            <div class="portlet-body">
+                <div id="detailHeader" class="detail-header-info">
+                    <strong>Select a transfer to view details...</strong>
+                </div>
+                <div class="table-responsive scrollable-table" style="height: 400px;">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Item</th>
+                                <th class="text-end">Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailTableBody">
+                            <tr><td colspan="3" class="text-center text-muted">No items selected.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="secure-entry-form" method="post" asp-page-handler="GoToEntry">
+    @Html.AntiForgeryToken()
+    <input type="hidden" id="secure-dc-no" name="dcNo" />
+</form>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $('.btn-view-details').click(function() {
+            var dc = $(this).data('dc');
+            $('#detailTableBody').html('<tr><td colspan="3" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading...</td></tr>');
+            
+            $.ajax({
+                url: '?handler=TransferDetails',
+                data: { dcNo: dc },
+                success: function(items) {
+                    $('#detailHeader').html('<strong>DC No: ' + dc + '</strong>');
+                    var html = '';
+                    items.forEach(function(item) {
+                        html += '<tr><td>' + item.category + '</td><td>' + item.itemName + '</td><td class="text-end">' + item.transferQty.toFixed(4) + '</td></tr>';
+                    });
+                    $('#detailTableBody').html(html || '<tr><td colspan="3" class="text-center">No items found.</td></tr>');
+                }
+            });
+        });
+
+        $('.btn-receive').click(function() {
+            var dc = $(this).data('dc');
+            if ($(this).data('status') === 'Received') {
+                alert('This transfer has already been received.');
+                return;
+            }
+            $('#secure-dc-no').val(dc);
+            $('#secure-entry-form').submit();
+        });
+    });
+</script>

@@ -1,0 +1,143 @@
+@page
+@model BigBakeryERP.Pages.HomePage_MasterModel
+@{
+    ViewData["Title"] = "Mobile Home Page Configuration";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card card-primary">
+            <div class="card-header">
+                <h3 class="card-title">Mobile Home Page Configuration</h3>
+            </div>
+            
+            <form method="post">
+                <div class="card-body">
+                    
+                    <!-- SECTIONS CONFIGURATION -->
+                    <h4>Home Screen Sections (Order & Visibility)</h4>
+                    <table class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Section Name</th>
+                                <th>Visible</th>
+                                <th>Sort Order</th>
+                                <th>Display Title (Optional)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Config.Sections.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        @Model.Config.Sections[i].Name
+                                        <input type="hidden" name="Config.Sections[@i].Id" value="@Model.Config.Sections[i].Id" />
+                                        <input type="hidden" name="Config.Sections[@i].Name" value="@Model.Config.Sections[i].Name" />
+                                        <input type="hidden" name="Config.Sections[@i].Type" value="@Model.Config.Sections[i].Type" />
+                                    </td>
+                                    <td>
+                                        <div class="custom-control custom-switch">
+                                            <input type="checkbox" class="custom-control-input" id="vis_@i" name="Config.Sections[@i].IsVisible" value="true" @(Model.Config.Sections[i].IsVisible ? "checked" : "")>
+                                            <label class="custom-control-label" for="vis_@i"></label>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm" name="Config.Sections[@i].SortOrder" value="@Model.Config.Sections[i].SortOrder" style="width: 80px" />
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm" name="Config.Sections[@i].Title" value="@Model.Config.Sections[i].Title" />
+                                        
+                                        @if((Model.Config.Sections[i].Type == "Values" || Model.Config.Sections[i].Type == "Grid") && Model.AllCategories != null)
+                                        {
+                                            <div class="mt-2">
+                                                <small>Select Categories:</small>
+                                                <div style="max-height: 100px; overflow-y: auto; border: 1px solid #ddd; padding: 5px;">
+                                                    @foreach(var cat in Model.AllCategories)
+                                                    {
+                                                        var isChecked = Model.Config.Sections[i].CategoryIds != null && Model.Config.Sections[i].CategoryIds.Contains(cat.Categoryid);
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" 
+                                                                   name="Config.Sections[@i].CategoryIds" 
+                                                                   value="@cat.Categoryid" 
+                                                                   id="cat_@(i)_@cat.Categoryid"
+                                                                   @(isChecked ? "checked" : "")>
+                                                            <label class="form-check-label" for="cat_@(i)_@cat.Categoryid" style="font-size: 0.8rem;">
+                                                                @cat.Category
+                                                            </label>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+
+                                        @if(string.Equals(Model.Config.Sections[i].Type, "Image", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <div class="mt-2">
+                                                <small>Image URL for <b>@Model.Config.Sections[i].Id</b>:</small>
+                                                <input type="text" 
+                                                       class="form-control form-control-sm" 
+                                                       name="Config.Sections[@i].ImageUrl" 
+                                                       value="@Model.Config.Sections[i].ImageUrl" 
+                                                       placeholder="Paste image link here..." />
+                                                <small><a href="@Model.Config.Sections[i].ImageUrl" target="_blank">Preview</a></small>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <hr />
+
+                    <!-- BANNERS CONFIGURATION -->
+                    <h4>Main Banners</h4>
+                    <table class="table table-bordered" id="bannerTable">
+                        <thead>
+                            <tr>
+                                <th>Image URL</th>
+                                <th>Link (Optional)</th>
+                                <th>Sort Order</th>
+                                <th>Active</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Config.Banners.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm" name="Config.Banners[@i].ImageUrl" value="@Model.Config.Banners[i].ImageUrl" />
+                                        <small><a href="@Model.Config.Banners[i].ImageUrl" target="_blank">View</a></small>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm" name="Config.Banners[@i].LinkUrl" value="@Model.Config.Banners[i].LinkUrl" />
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm" name="Config.Banners[@i].SortOrder" value="@Model.Config.Banners[i].SortOrder" style="width: 70px" />
+                                    </td>
+                                    <td>
+                                        <input type="checkbox" name="Config.Banners[@i].IsActive" value="true" @(Model.Config.Banners[i].IsActive ? "checked" : "") />
+                                    </td>
+                                    <td>
+                                        <button type="submit" asp-page-handler="RemoveBanner" asp-route-index="@i" class="btn btn-danger btn-sm">Remove</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    
+                    <button type="submit" asp-page-handler="AddBanner" class="btn btn-success btn-sm mt-2"><i class="fas fa-plus"></i> Add New Banner</button>
+
+                </div>
+                <div class="card-footer">
+                    <button type="submit" asp-page-handler="Save" class="btn btn-primary">Save Configuration</button>
+                    @if(ViewData["Message"] != null)
+                    {
+                        <span class="text-success ml-3">@ViewData["Message"]</span>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

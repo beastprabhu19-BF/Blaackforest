@@ -1,0 +1,261 @@
+@page
+@model BigBakeryERP.Pages.DailyShopStockFlow_ReportModel
+@{
+    ViewData["Title"] = "Daily Shop Stock Flow Report";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<style>
+    .portlet.box.red { border: 1px solid #e7505a; }
+    .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; }
+    .table th { background-color: #f5f5f5; border-bottom: 2px solid #ddd; font-weight: 600; font-size: 13px; }
+    .table th { background-color: #f5f5f5; border-bottom: 2px solid #ddd; font-weight: 600; font-size: 13px; }
+    .table td { vertical-align: middle; font-size: 13px; }
+    .discrepancy { color: #e7505a; font-weight: bold; }
+</style>
+
+<div class="container-fluid" style="padding: 15px;">
+    <div class="portlet box red">
+        <div class="portlet-title">
+            <div class="caption">
+                <i class="fa fa-line-chart"></i> Daily Shop Stock Flow Report
+            </div>
+        </div>
+        <div class="portlet-body">
+            <!-- Filter Row -->
+            <div class="row" style="margin-bottom: 20px; background-color: #fcfcfc; padding: 15px; border: 1px solid #e7ecf1; border-radius: 4px;">
+                <div class="col-md-2">
+                    <label style="font-weight: 600;">Select Branch</label>
+                    @if (Model.IsAdmin)
+                    {
+                        <select id="branchSelect" class="form-control" asp-items="Model.Branches">
+                            <option value="">-- Select Branch --</option>
+                        </select>
+                    }
+                    else
+                    {
+                        <select id="branchSelect" class="form-control" asp-items="Model.Branches" disabled>
+                        </select>
+                    }
+                </div>
+                <div class="col-md-2">
+                    <label style="font-weight: 600;">From Date</label>
+                    <input type="date" id="fromDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-01")" />
+                </div>
+                <div class="col-md-2">
+                    <label style="font-weight: 600;">To Date</label>
+                    <input type="date" id="toDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-2">
+                    <label style="font-weight: 600;">Category</label>
+                    <select id="categorySelect" class="form-control" onchange="loadItems()">
+                        <option value="">-- All Categories --</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label style="font-weight: 600;">Item</label>
+                    <select id="itemSelect" class="form-control">
+                        <option value="">-- All Items --</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label>&nbsp;</label>
+                    <button class="btn btn-primary" type="button" style="width: 100%; height: 34px; line-height: 20px; font-weight: 600;" onclick="generateReport()">
+                        <i class="fa fa-search"></i> Generate
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loadingIndicator" style="display:none; text-align:center; padding: 20px; color:#666;">
+                <i class="fa fa-spinner fa-spin fa-2x"></i>
+                <p class="mt-2" id="loadingText">Generating flow report, please wait...</p>
+            </div>
+
+            <!-- Report Grid -->
+            <div id="reportContainer" style="display:none;">
+                <div class="text-right" style="margin-bottom: 10px;">
+                    <button class="btn btn-success btn-sm" onclick="exportToExcel()"><i class="fa fa-file-excel-o"></i> Export to Excel</button>
+                </div>
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto; border: 1px solid #dee2e6;">
+                    <table class="table table-bordered table-striped mb-0" id="reportTable">
+                        <thead style="position: sticky; top: 0; z-index: 1;">
+                            <tr>
+                                <th rowspan="2" style="vertical-align: middle;">Date</th>
+                                <th colspan="2" style="text-align: center;">Opening Stock</th>
+                                <th colspan="2" style="text-align: center;">GRN</th>
+                                <th colspan="2" style="text-align: center; background-color: #eef2f5;">Stock In Hand</th>
+                                <th colspan="2" style="text-align: center;">Sales</th>
+                                <th colspan="2" style="text-align: center;">Return</th>
+                                <th colspan="2" style="text-align: center; background-color: #eef2f5;">System Closing Stock</th>
+                                <th colspan="2" style="text-align: center; background-color: #d9edf7;">Physical Closing Stock</th>
+                            </tr>
+                            <tr>
+                                <th style="text-align: right;">Qty</th>
+                                <th style="text-align: right;">Val (₹)</th>
+                                <th style="text-align: right;">Qty</th>
+                                <th style="text-align: right;">Val (₹)</th>
+                                <th style="text-align: right; background-color: #eef2f5;">Qty</th>
+                                <th style="text-align: right; background-color: #eef2f5;">Val (₹)</th>
+                                <th style="text-align: right;">Qty</th>
+                                <th style="text-align: right;">Val (₹)</th>
+                                <th style="text-align: right;">Qty</th>
+                                <th style="text-align: right;">Val (₹)</th>
+                                <th style="text-align: right; background-color: #eef2f5;">Qty</th>
+                                <th style="text-align: right; background-color: #eef2f5;">Val (₹)</th>
+                                <th style="text-align: right; background-color: #d9edf7;">Qty</th>
+                                <th style="text-align: right; background-color: #d9edf7;">Val (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody">
+                            <!-- Populated via AJAX -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            loadCategories();
+        });
+
+        function loadCategories() {
+            fetch('?handler=Categories')
+                .then(response => response.json())
+                .then(data => {
+                    const select = $('#categorySelect');
+                    select.empty();
+                    select.append(new Option('-- All Categories --', ''));
+                    data.forEach(c => {
+                        select.append(new Option(c.categoryName, c.categoryId));
+                    });
+                })
+                .catch(err => console.error('Error loading categories:', err));
+        }
+
+        function loadItems() {
+            const category = $('#categorySelect').val();
+            const select = $('#itemSelect');
+            select.empty();
+            select.append(new Option('-- All Items --', ''));
+
+            if (!category) {
+                return;
+            }
+
+            fetch(`?handler=ItemsByCategory&categoryIds=${category}`)
+                .then(response => response.json())
+                .then(data => {
+                    data.forEach(i => {
+                        select.append(new Option(i.itemName, i.itemId));
+                    });
+                })
+                .catch(err => console.error('Error loading items:', err));
+        }
+
+        function generateReport() {
+            var branchId = $('#branchSelect').val();
+            var fromDate = $('#fromDate').val();
+            var toDate = $('#toDate').val();
+            
+            var category = $('#categorySelect').val() || '';
+            var item = $('#itemSelect').val() || '';
+
+            if (!branchId || !fromDate || !toDate) {
+                alert('Please select a Branch, From Date, and To Date.');
+                return;
+            }
+
+            if (new Date(toDate) < new Date(fromDate)) {
+                alert('To Date cannot be before From Date.');
+                return;
+            }
+
+            $('#reportContainer').hide();
+            $('#loadingText').text('Generating flow report, please wait...');
+            $('#loadingIndicator').show();
+
+            var url = `?handler=GenerateReport&branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}&categoryIds=${category}&itemIds=${item}`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    $('#loadingIndicator').hide();
+                    
+                    if (data.success) {
+                        const tbody = $('#reportTableBody');
+                        tbody.empty();
+
+                        if (data.rows && data.rows.length > 0) {
+                            data.rows.forEach(r => {
+                                var physBadge = r.hasPhysicalAdjustment ? ' <span class="badge" style="font-size: 10px; background-color: #28a745; color: white;">Adjusted</span>' : '';
+                                tbody.append(`
+                                    <tr>
+                                        <td><strong>${r.flowDate}</strong></td>
+                                        <td style="text-align: right;">${r.openingStock.toFixed(2)}</td>
+                                        <td style="text-align: right; color: #555;">₹${r.openingStockVal.toFixed(2)}</td>
+                                        <td style="text-align: right; color: #26C281;">+${r.grn.toFixed(2)}</td>
+                                        <td style="text-align: right; color: #26C281;">₹${r.grnVal.toFixed(2)}</td>
+                                        <td style="text-align: right; background-color: #eef2f5; font-weight: bold;">${r.stockInHand.toFixed(2)}</td>
+                                        <td style="text-align: right; background-color: #eef2f5; font-weight: bold; color: #333;">₹${r.stockInHandVal.toFixed(2)}</td>
+                                        <td style="text-align: right; color: #f2784b;"><strong>${r.salesQty.toFixed(2)}</strong></td>
+                                        <td style="text-align: right; color: #337ab7;"><strong>₹${r.sales.toFixed(2)}</strong></td>
+                                        <td style="text-align: right; color: #e7505a;">-${r.return.toFixed(2)}</td>
+                                        <td style="text-align: right; color: #e7505a;">₹${r.returnVal.toFixed(2)}</td>
+                                        <td style="text-align: right; background-color: #eef2f5; font-weight: bold;">${r.systemClosingStock.toFixed(2)}</td>
+                                        <td style="text-align: right; background-color: #eef2f5; font-weight: bold; color: #205081;">₹${r.systemClosingStockVal.toFixed(2)}</td>
+                                        <td style="text-align: right; background-color: #d9edf7; font-weight: bold; color: #2b542c;">${r.physicalClosingStock.toFixed(2)}${physBadge}</td>
+                                        <td style="text-align: right; background-color: #d9edf7; font-weight: bold; color: #2b542c;">₹${r.physicalClosingStockVal.toFixed(2)}</td>
+                                    </tr>
+                                `);
+                            });
+                            $('#reportContainer').show();
+                        } else {
+                            tbody.append('<tr><td colspan="15" class="text-center text-muted">No data available for this selection.</td></tr>');
+                            $('#reportContainer').show();
+                        }
+                    } else {
+                        alert(data.message || 'Error generating report.');
+                    }
+                })
+                .catch(err => {
+                    console.error('Error fetching report:', err);
+                    $('#loadingIndicator').hide();
+                    alert('Failed to connect to the server.');
+                });
+        }
+
+        function exportToExcel() {
+            let table = document.getElementById("reportTable");
+            let rows = table.querySelectorAll("tr");
+            let csv = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                let row = [], cols = rows[i].querySelectorAll("td, th");
+                for (let j = 0; j < cols.length; j++) {
+                    let text = cols[j].innerText.replace(/"/g, '""'); // Escape double quotes
+                    row.push('"' + text + '"');
+                }
+                csv.push(row.join(","));
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8," + csv.join("\n");
+            let encodedUri = encodeURI(csvContent);
+            let link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            
+            var from = document.getElementById('fromDate').val;
+            var to = document.getElementById('toDate').val;
+            link.setAttribute("download", `DailyShopStockFlow_${from}_to_${to}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+}

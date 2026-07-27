@@ -1,0 +1,261 @@
+@page
+@model BigBakeryERP.Pages.OverallProcessModel
+@{
+    ViewData["Title"] = "Overall Process";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overall Process</title>
+    <!-- Use similar styles to portlet/cards -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        .dispatch-card {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+        .dispatch-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            background-color: #3598dc; /* Blue similar to existing tables */
+            color: #fff;
+            padding: 10px 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-body {
+            padding: 15px;
+            font-size: 14px;
+        }
+        .card-row {
+            margin-bottom: 8px;
+            display: flex;
+        }
+        .card-label {
+            font-weight: 600;
+            width: 120px;
+            color: #555;
+        }
+        .card-value {
+            flex: 1;
+            color: #333;
+        }
+        .production-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 100px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            background: #f9f9f9;
+            padding: 5px;
+            border-radius: 4px;
+        }
+        .production-list li {
+            border-bottom: 1px solid #eee;
+            padding: 2px 0;
+            font-size: 13px;
+        }
+        .production-list li:last-child {
+            border-bottom: none;
+        }
+        .card-footer {
+            padding: 10px 15px;
+            background: #f5f5f5;
+            text-align: right;
+            border-top: 1px solid #eee;
+        }
+        .btn-complete {
+            background-color: #26a69a; /* Teal/Greenish */
+            color: white;
+            border: none;
+            padding: 6px 15px;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-complete:hover {
+            background-color: #1e877d;
+            text-decoration: none;
+            color: white;
+        }
+        
+        /* Grid Layout */
+        .cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            margin-left: -15px;
+            margin-right: -15px;
+        }
+        .col-card {
+            padding: 0 15px;
+            flex: 0 0 33.3333%;
+            max-width: 33.3333%;
+        }
+        @@media (max-width: 992px) {
+            .col-card { flex: 0 0 50%; max-width: 50%; }
+        }
+        @@media (max-width: 768px) {
+            .col-card { flex: 0 0 100%; max-width: 100%; }
+        }
+        
+        .page-header {
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="row">
+        <div class="col-md-12">
+            <h3 class="page-title">
+                Overall Process <small>Dispatch Summary</small>
+            </h3>
+            
+            <!-- Filters & Color Legend -->
+            <div class="row" style="margin-bottom: 20px; display: flex; align-items: center; flex-wrap: wrap;">
+                <div class="col-md-4 col-xs-12" style="margin-bottom: 10px;">
+                    <form method="post" id="filterForm">
+                        <select class="form-control" name="SourceFilter" onchange="document.getElementById('filterForm').submit()">
+                            <option value="">All Sources</option>
+                            <option value="Production" selected="@(Model.SourceFilter == "Production")">Production</option>
+                            <option value="Icing" selected="@(Model.SourceFilter == "Icing")">Icing</option>
+                            <option value="Store" selected="@(Model.SourceFilter == "Store")">Store</option>
+                            <option value="Sales" selected="@(Model.SourceFilter == "Sales")">Shop</option>
+                        </select>
+                    </form>
+                </div>
+                <div class="col-md-8 col-xs-12" style="display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 40px; margin-bottom: 10px;">
+                    <div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+                        <div style="width: 55px; height: 18px; background-color: green; border: 1px solid #000; margin-bottom: 4px;"></div>
+                        <span style="font-size: 12px; font-weight: 600; color: #333;">within 10 Min From Dispatch</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+                        <div style="width: 55px; height: 18px; background-color: yellow; border: 1px solid #000; margin-bottom: 4px;"></div>
+                        <span style="font-size: 12px; font-weight: 600; color: #333;">within 20 Min From Dispatch</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+                        <div style="width: 55px; height: 18px; background-color: red; border: 1px solid #000; margin-bottom: 4px;"></div>
+                        <span style="font-size: 12px; font-weight: 600; color: #333;">Greater than 20 Min From Dispatch</span>
+                    </div>
+                </div>
+            </div>
+            
+             <div class="cards-container">
+                @if(Model.DispatchCards != null && Model.DispatchCards.Count > 0)
+                {
+                     @foreach(var card in Model.DispatchCards)
+                     {
+                         var minutesElapsed = (DateTime.Now - card.RawDispatchDate).TotalMinutes;
+                         string borderStyle = "border: 1px solid #e7505a;"; // Default: Red
+                         string headerStyle = "background-color: #e7505a; color: #fff;"; // Default: Red
+                         string badgeColor = "#e7505a"; // Default: Red
+                         
+                         if (minutesElapsed <= 10)
+                         {
+                             borderStyle = "border: 1px solid #26c281;"; // Green
+                             headerStyle = "background-color: #26c281; color: #fff;";
+                             badgeColor = "#26c281";
+                         }
+                         else if (minutesElapsed <= 20)
+                         {
+                             borderStyle = "border: 1px solid #f3c200;"; // Yellow
+                             headerStyle = "background-color: #f3c200; color: #333;"; // Dark text for contrast
+                             badgeColor = "#f3c200";
+                         }
+                         
+                         <div class="col-card">
+                             <div class="dispatch-card" id="dispatch-card-@card.DispatchId" style="@borderStyle">
+                                 <div class="card-header" style="@headerStyle">
+                                     <span><i class="fas fa-truck"></i> #@card.DispatchNo</span>
+                                     <span>
+                                         @if(!string.IsNullOrEmpty(card.Source))
+                                         {
+                                             <span class="badge" style="background-color: #fff; color: @badgeColor; margin-right: 5px;">@(string.IsNullOrEmpty(card.SourceName) ? (card.Source == "Sales" ? "Shop" : card.Source) : card.SourceName)</span>
+                                         }
+                                         <small>@card.DispatchDate</small>
+                                     </span>
+                                 </div>
+                                 <div class="card-body">
+                                     <div class="card-row">
+                                         <div class="card-label">Employee:</div>
+                                         <div class="card-value">@card.EmpName</div>
+                                     </div>
+                                     <div class="card-row">
+                                         <div class="card-label">Vehicle No:</div>
+                                         <div class="card-value">@card.VehicleNo</div>
+                                     </div>
+                                     <div class="card-row">
+                                         <div class="card-label">To @(card.Source == "Sales" ? "Shop" : card.Source):</div>
+                                     </div>
+                                     <ul class="production-list">
+                                         @foreach(var item in card.ProductionDetails)
+                                         {
+                                             <li>@item</li>
+                                         }
+                                         @if(card.ProductionDetails.Count == 0)
+                                         {
+                                             <li class="text-muted">No items</li>
+                                         }
+                                     </ul>
+                                 </div>
+                                 <div class="card-footer">
+                                     <form method="post" asp-page-handler="Complete" asp-route-id="@card.DispatchId" onsubmit="return hideCard(@card.DispatchId)">
+                                         <button type="submit" class="btn-complete">
+                                             <i class="fas fa-check-circle"></i> Complete
+                                         </button>
+                                     </form>
+                                 </div>
+                             </div>
+                         </div>
+                     }
+                }
+                else
+                {
+                    <div class="col-md-12">
+                        <div class="alert alert-info">
+                            No dispatch records found.
+                        </div>
+                    </div>
+                }
+             </div>
+        </div>
+    </div>
+    
+    <script>
+        function hideCard(id) {
+            var card = document.getElementById('dispatch-card-' + id);
+            if (card) {
+                // Fade out effect
+                card.style.transition = "opacity 0.5s";
+                card.style.opacity = "0";
+                
+                // Hide after transition
+                setTimeout(function() {
+                    card.style.display = 'none';
+                    // Check if parent column should also be hidden or if grid handles it?
+                    // Grid handles empty columns fine, but to be clean we could hide the column wrapper.
+                    // The wrapper is the parent of the card.
+                   if(card.parentElement && card.parentElement.classList.contains('col-card')) {
+                        card.parentElement.style.display = 'none';
+                   }
+                }, 500);
+            }
+            return true; // Allow form submission
+        }
+    </script>
+</body>
+</html>

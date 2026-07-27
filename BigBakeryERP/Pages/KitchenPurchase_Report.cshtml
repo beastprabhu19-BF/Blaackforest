@@ -1,0 +1,251 @@
+@page
+@model BigBakeryERP.Pages.KitchenPurchaseReportModel
+@{
+    ViewData["Title"] = "Kitchen Purchase Report";
+}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kitchen Purchase Report</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        /* --- Standard Portlet Styles --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+            box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        }
+
+            .portlet.box.red {
+                border: 0px solid #e7505a;
+                border-top: 0;
+            }
+
+                .portlet.box.red > .portlet-title {
+                    background-color: #e7505a;
+                    color: #fff;
+                    padding: 0px 15px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+
+                    .portlet.box.red > .portlet-title .caption {
+                        flex: 0 0 auto;
+                    }
+
+                    .portlet.box.red > .portlet-title .actions {
+                        flex: 0 0 auto;
+                        margin-left: auto;
+                    }
+
+        .caption {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .portlet-body {
+            padding: 15px;
+        }
+
+        /* --- Form & Table --- */
+        .form-label {
+            font-weight: bold;
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 0.3rem;
+        }
+
+        .form-control-sm, .form-select-sm {
+            font-size: 1.3rem;
+            border-radius: 2px;
+        }
+
+        .table thead th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #dee2e6;
+            vertical-align: middle;
+        }
+
+        .table tbody td {
+            font-size: 1.3rem;
+            vertical-align: middle;
+            border: 1px solid #e7ecf1;
+            padding: 8px;
+        }
+
+        .text-end, .text-right {
+            text-align: right !important;
+        }
+
+        .text-center {
+            text-align: center !important;
+        }
+
+        .btn {
+            font-size: 1.2rem;
+            padding: 6px 12px;
+        }
+
+        .btn-sm {
+            font-size: 1.1rem;
+            padding: 4px 8px;
+        }
+
+        .btn-xs {
+            font-size: 1rem;
+            padding: 2px 6px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* --- Scrollable Table Container --- */
+        .table-scrollable {
+            max-height: 600px; /* Fixed height container */
+            overflow-y: auto;  /* Enable vertical scroll */
+            overflow-x: auto;  /* Enable horizontal scroll if needed */
+            border: 1px solid #e7ecf1;
+        }
+        
+        /* Sticky Header */
+        .table-scrollable thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1000; /* Ensure it stays on top */
+            background-color: #f8f9fa; /* Ensure header is opaque */
+            box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.4); /* Optional shadow for better visibility */
+        }
+
+        /* --- Print --- */
+        @@media print {
+            @@page { size: landscape; margin: 1cm; }
+            body { background: #fff !important; }
+            .container { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+            .no-print, .portlet.box.red:first-of-type, form, hr, .btn, br, h4, i { display: none !important; }
+            .portlet.box.red:last-of-type { border: none !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+            .portlet-title { background-color: #e7505a !important; color: #fff !important; -webkit-print-color-adjust: exact; display: block !important; text-align: center !important; padding: 10px !important; }
+            .caption { display: block !important; width: 100% !important; font-size: 14pt !important; text-align: center !important; }
+            .table-scrollable { max-height: none !important; overflow: visible !important; border: none !important; }
+            .table { width: 100% !important; font-size: 10pt; border-collapse: collapse; margin-top: 10px; }
+            th, td { border: 1px solid #333 !important; padding: 6px !important; color: #000 !important; text-align: center !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="width: 1300px; max-width: 95vw;">
+        <!-- Filters Portlet -->
+        <div class="portlet box red mb-3 no-print">
+            <div class="portlet-title">
+                <div class="caption"><i class="fa fa-filter"></i> Report Filters</div>
+            </div>
+            <div class="portlet-body">
+                <form method="post">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Search Text</label>
+                            <input type="text" class="form-control" asp-for="SearchText" placeholder="Search Text">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">From date</label>
+                            <input type="date" class="form-control" asp-for="FromDate">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">To date</label>
+                            <input type="date" class="form-control" asp-for="ToDate">
+                        </div>
+                         <div class="col-md-3">
+                            <label class="form-label">Supplier</label>
+                            <select class="form-control" asp-for="SelectedSupplier" asp-items="Model.SupplierList">
+                                <option value="All">All</option>
+                            </select>
+                        </div>
+                    </div>
+                     <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Select Company</label>
+                            <select class="form-control" asp-for="SelectedCompany" asp-items="Model.CompanyList">
+                                <option value="All">All</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">RawMaterials</label>
+                             <select class="form-control" asp-for="SelectedRawMaterial" asp-items="Model.RawMaterialList">
+                                <option value="All">All</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">BrandName</label>
+                             <select class="form-control" asp-for="SelectedBrand" asp-items="Model.BrandList">
+                                <option value="All">All</option>
+                            </select>
+                        </div>
+                         <div class="col-md-3 d-flex align-items-end gap-2">
+                            <button type="submit" class="btn btn-primary">Search</button>
+                            <button type="button" class="btn btn-dark" onclick="window.print()">Print</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Data Portlet -->
+        <div class="portlet box red mb-3">
+            <div class="portlet-title">
+                <div class="caption"><i class="fa fa-list"></i> @Model.ReportHeaderInfo</div>
+            </div>
+            <div class="portlet-body">
+                <div class="table-scrollable">
+                    <table class="table table-bordered table-striped table-hover text-center mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>CompanyName</th>
+                                <th>IngredientName</th>
+                                <th>Brand Name</th>
+                                <th>SupplierName</th>
+                                <th>BillDate</th>
+                                <th>Qty</th>
+                                <th>Rate</th>
+                                <th>Payment</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ReportList)
+                            {
+                                <tr>
+                                    <td>@item.CompanyName</td>
+                                    <td>@item.IngredientName</td>
+                                    <td>@item.BrandName</td>
+                                    <td>@item.SupplierName</td>
+                                    <td>@item.BillDate.ToString("dd/MMM/yyyy")</td>
+                                    <td>@item.Qty</td>
+                                    <td>@item.Rate.ToString("0.00")</td>
+                                    <td>@item.Payment</td>
+                                </tr>
+                            }
+                             @if (Model.ReportList.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="8" class="text-center">No data available</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

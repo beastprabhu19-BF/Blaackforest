@@ -1,0 +1,399 @@
+@page
+@model BigBakeryERP.Pages.VendorSalesReportModel
+@{
+    ViewData["Title"] = "Vendor Sales Report";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vendor Sales Report</title>
+
+    <style>
+        @@media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #report-data-section, #report-data-section * {
+                visibility: visible;
+            }
+
+            #report-data-section {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                border: none;
+                box-shadow: none;
+            }
+
+            .no-print, .no-print * {
+                display: none !important;
+            }
+
+            .container {
+                width: 1425px;
+            }
+        }
+
+        /* +++ STYLES FOR THE NEW CUSTOM MODAL +++ */
+
+        /* This is the new anchor for the modal */
+        .portlet-body {
+            position: relative;
+        }
+
+        #simple-modal-overlay {
+            display: none;
+            position: absolute; /* Changed from fixed */
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1050;
+            border-radius: 12px; /* Match the portlet's border-radius */
+        }
+
+        #simple-modal {
+            display: none;
+            position: absolute; /* Changed from fixed */
+            top: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            max-width: 90vw;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1055;
+        }
+
+        #simple-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+            #simple-modal-header h5 {
+                margin: 0;
+                font-size: 1.25rem;
+            }
+
+            #simple-modal-header .btn-close {
+                border: none;
+                background: transparent;
+                font-size: 1.5rem;
+                font-weight: bold;
+                color: #000;
+                opacity: 0.5;
+                cursor: pointer;
+            }
+
+        #simple-modal-body {
+            padding: 1rem;
+            max-height: 60vh; /* Add scroll for long lists */
+            overflow-y: auto;
+        }
+
+        /* +++ END OF NEW STYLES +++ */
+    </style>
+</head>
+<body>
+    <div class="container" style="width: 1300px; max-width: 95vw;">
+
+
+        <form id="report-filters-form">
+            @Html.AntiForgeryToken() <div class="portlet box red mb-3 no-print">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold uppercase">Vendor Sales Report</div>
+                </div>
+                <div class="portlet-body p-3">
+                    <div class="row g-3 align-items-end">
+
+                        <div class="col-md-3">
+                            <div>  <label class="form-label">Filter By Branch</label> </div>
+                            <div>
+                                <select id="filter-branch" name="branchTenantId" class="form-control form-control-sm" asp-items="Model.Branches">
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div>
+                                <label class="form-label">Payment Mode</label>
+                            </div>
+                            <div>
+                                <select id="filter-payment" name="paymentModeId" class="form-control form-control-sm" asp-items="Model.PaymentModes">
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div> <label class="form-label">Filter By Vendor</label> </div>
+                            <div>
+                                <select id="filter-vendor" name="vendorId" class="form-control form-control-sm" asp-items="Model.Vendors">
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">From Date</label>
+                            <input id="filter-from-date" name="fromDate" class="form-control form-control-sm" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">To Date</label>
+                            <input id="filter-to-date" name="toDate" class="form-control form-control-sm" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="chkDiscountSales" name="discountOnly" value="true">
+                                <label class="form-check-label" for="chkDiscountSales">Discount Sales Only</label>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="button" class="btn btn-success" id="btnGenerate">Generate Report</button>
+                        <button type="button" class="btn btn-warning" id="btnPrint">Print</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="portlet box red mb-3" id="report-data-section" style="display: none;">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-list-alt"></i> Report Data
+                </div>
+            </div>
+            <div class="portlet-body p-3">
+                <h5 class="text-danger" style="font-weight: 600;" id="report-store-info"></h5>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover text-center align-middle" id="report-table">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Branch</th>
+                                <th>BillNo.</th>
+                                <th style="width: 50px;">Info</th>
+                                <th style="width: 110px;">Bill Date</th>
+                                <th style="width: 110px;">Tax</th>
+                                <th>Sales Type</th>
+                                <th>Bill Type</th>
+                                <th class="text-end">Net-Amount</th>
+                                <th class="text-end">Discount-Amount</th>
+                                <th class="text-end">Total Amount</th>
+                                <th>Vendor Name</th>
+                                <th>Mobile No</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body">
+                            <tr>
+                                <td colspan="12" class="text-center">Click "Generate Report" to see data.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-3">
+                    <div><strong>Total Net amount:</strong> <span id="total-net-amount">0.00</span></div>
+                    <div><strong>Total Disc amount:</strong> <span id="total-disc-amount">0.00</span></div>
+                    <div><strong>Total amount:</strong> <span id="total-amount">0.00</span></div>
+                </div>
+
+                <hr>
+
+                <div id="simple-modal-overlay" class="no-print"></div>
+                <div id="simple-modal" class="no-print">
+                    <div id="simple-modal-header">
+                        <h5 id="salesDetailModalLabel">Bill Details</h5>
+                        <button type="button" id="simple-modal-close" class="btn-close">&times;</button>
+                    </div>
+                 <div id="simple-modal-body">
+
+                        <div class="mb-3">
+                            <strong>Payment Type:</strong> <span id="sales-detail-payment-type">Loading...</span>
+                        </div>
+
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th class="text-end">Qty</th>
+                                    <th class="text-end">Unit Price</th>
+                                    <th class="text-end">Total Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sales-detail-table-body">
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            var token = $('input[name="__RequestVerificationToken"]').val();
+            var lastFocusedButton = null;
+
+            // 1. "Generate Report" Button Click
+            $('#btnGenerate').on('click', function() {
+                var $btn = $(this);
+                $btn.prop('disabled', true).text('Generating...');
+                var formData = $('#report-filters-form').serialize();
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=GenerateReport',
+                    data: formData,
+                    headers: { "RequestVerificationToken": token },
+                    success: function(response) {
+                        if (response.success) {
+                            var $tableBody = $('#report-table-body');
+                            $tableBody.empty();
+
+                            if (response.rows.length > 0) {
+                                $.each(response.rows, function(index, row) {
+                                    var htmlRow = `
+                                        <tr>
+                                            <td>${row.branchName}</td>
+                                            <td>${row.billNo}</td>
+                                            <td>
+                                                <button type="button"
+                                                        class="btn btn-info btn-sm btn-show-details"
+                                                        data-id="${row.salesId}"
+                                                        title="View Details">
+                                                    <i class="fa fa-info"></i>
+                                                </button>
+                                            </td>
+                                            <td>${row.billDate}</td>
+                                            <td class="text-end">${row.tax.toFixed(2)}</td>
+                                            <td>${row.salesType}</td>
+                                            <td>${row.billType}</td>
+                                            <td class="text-end">${row.netAmount.toFixed(2)}</td>
+                                            <td class="text-end">${row.discountAmount.toFixed(2)}</td>
+                                            <td class="text-end">${row.totalAmount.toFixed(2)}</td>
+                                            <td>${row.vendorName}</td>
+                                            <td>${row.mobileNo}</td>
+                                        </tr>
+                                    `;
+                                    $tableBody.append(htmlRow);
+                                });
+                            } else {
+                                var noDataRow = '<tr><td colspan="12" class="text-center">No sales data found for the selected filters.</td></tr>';
+                                $tableBody.append(noDataRow);
+                            }
+                            $('#total-net-amount').text(response.totals.totalNetAmount.toFixed(2));
+                            $('#total-disc-amount').text(response.totals.totalDiscountAmount.toFixed(2));
+                            $('#total-amount').text(response.totals.totalAmount.toFixed(2));
+                            $('#report-store-info').text(response.storeInfo);
+                            $('#report-data-section').show();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function() {
+                        alert('An unexpected error occurred. Please try again.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).text('Generate Report');
+                    }
+                });
+            });
+
+            // 2. "Print" Button Click
+            $('#btnPrint').on('click', function() {
+                window.print();
+            });
+
+            // 3. "Export to Excel" Button Click
+            $('#btnExportExcel').on('click', function() {
+                var fromDate = $('#filter-from-date').val();
+                var toDate = $('#filter-to-date').val();
+                var table2excel = new Table2Excel();
+                table2excel.export(document.querySelectorAll("#report-table"), `VendorSales_${fromDate}_to_${toDate}`);
+            });
+
+        // 4. "Show Details" icon click
+            $('#report-table-body').on('click', '.btn-show-details', function() {
+                var salesId = $(this).data('id');
+                lastFocusedButton = this;
+
+                // Get the modal elements
+                var $tableBody = $('#sales-detail-table-body');
+                var $paymentType = $('#sales-detail-payment-type');
+
+                // Set loading state (colspan is 4)
+                $paymentType.text('Loading...');
+                $tableBody.html('<tr><td colspan="4" class="text-center">Loading details...</td></tr>');
+
+                // Show our simple modal
+                $('#simple-modal-overlay, #simple-modal').show();
+
+                $.ajax({
+                    type: 'GET',
+                    url: `?handler=SalesDetails&salesId=${salesId}`,
+                    success: function(response) {
+                        if (response.success) {
+
+                            // 1. Set Payment Type
+                            $paymentType.text(response.details.paymentType);
+                            $tableBody.empty(); // Clear loading text
+
+                            // 2. Set Items (using response.details.items)
+                            if (response.details.items.length > 0) {
+                                $.each(response.details.items, function(i, item) {
+                                    var itemRow = `
+                                        <tr>
+                                            <td>${item.productName}</td>
+                                            <td class="text-end">${item.quantity}</td>
+                                            <td class="text-end">${item.unitPrice.toFixed(2)}</td>
+                                            <td class="text-end">${item.totalAmount.toFixed(2)}</td>
+                                        </tr>
+                                    `;
+                                    $tableBody.append(itemRow);
+                                });
+                            } else {
+                                $tableBody.html('<tr><td colspan="4" class="text-center">No items found for this bill.</td></tr>');
+                            }
+                        } else {
+                            $paymentType.text('Error');
+                            $tableBody.html(`<tr><td colspan="4" class="text-center text-danger">${response.message}</td></tr>`);
+                        }
+                    },
+                    error: function() {
+                        $paymentType.text('Error');
+                        $tableBody.html('<tr><td colspan="4" class="text-center text-danger">Failed to load details.</td></tr>');
+                    }
+                });
+            });
+
+            // 5. Custom Modal Close Button
+            $('#simple-modal-close').on('click', function() {
+                $('#simple-modal-overlay, #simple-modal').hide();
+                if (lastFocusedButton) {
+                    lastFocusedButton.focus(); // Return focus
+                    lastFocusedButton = null;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+@page
+@model BigBakeryERP.Pages.ProductionToIcingTransferProductionModel
+@{
+    ViewData["Title"] = "Production to Icing Transfer";
+}
+
+@section Styles {
+    <style>
+        .portlet { margin-bottom: 15px; border: 1px solid #e7ecf1; border-radius: 4px; background-color: #fff; }
+        .portlet.box.red { border: 1px solid #e7505a; border-top: 0; }
+        .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; padding: 0 15px; min-height: 48px; display: flex; align-items: center; }
+        .caption { font-size: 18px; font-weight: 700; text-transform: uppercase; }
+        .portlet-body { padding: 15px; }
+        .form-label { font-weight: 600; margin-bottom: 5px; font-size: 1.3rem; }
+        .form-control-sm, .form-select-sm { font-size: 1.3rem; }
+        .table thead th { background-color: #f8f9fa; vertical-align: bottom; }
+        .text-end { text-align: right !important; }
+        .text-center { text-align: center !important; }
+        .d-flex { display: flex !important; }
+        .gap-2 { gap: 0.5rem; }
+        .justify-content-between { justify-content: space-between !important; }
+        .align-items-center { align-items: center !important; }
+        .bold { font-weight: 700 !important; }
+        .uppercase { text-transform: uppercase !important; }
+        
+        #btnNewEntry:hover { background-color: #fcfcfc !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        #btnBackToList:hover { background-color: #f1f1f1 !important; }
+    </style>
+}
+
+<div class="container-fluid" style="padding: 20px;">
+    
+    <!-- GRID SECTION (Initially Visible) -->
+    <div id="grid-section">
+        <div class="portlet box red mb-3">
+            <div class="portlet-title justify-content-between align-items-center">
+                <div class="caption">
+                    <i class="fa fa-list"></i>
+                    <span class="caption-subject bold uppercase">Transfer History</span>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn btn-sm" id="btnNewEntry" style="background-color: #fff; color: #e7505a !important; border: 1px solid #fff; font-weight: bold; border-radius: 4px !important; padding: 5px 15px; font-size: 13px !important; display: inline-block !important;">
+                        <i class="fa fa-plus"></i> New Transfer
+                    </button>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <input type="text" id="grid-search" class="form-control form-control-sm" placeholder="Search history...">
+                    </div>
+                </div>
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-striped table-bordered align-middle" id="history-grid">
+                        <thead>
+                            <tr style="background-color: #f8f9fa;">
+                                <th>Date</th>
+                                <th>DC No</th>
+                                <th>From Production</th>
+                                <th>To Icing</th>
+                                <th>Sent By</th>
+                                <th>Status</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.TransferHistory != null && Model.TransferHistory.Any())
+                            {
+                                foreach (var history in Model.TransferHistory)
+                                {
+                                    <tr>
+                                        <td>@history.DCDate.ToString("dd-MMM-yyyy HH:mm")</td>
+                                        <td>@history.DCNo</td>
+                                        <td>@history.FromProduction</td>
+                                        <td>@history.ToIcing</td>
+                                        <td>@history.SentBy</td>
+                                        <td><span class="label label-sm label-success">@history.Status</span></td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-info btn-sm btn-view-details" data-id="@history.Id" data-dc="@history.DCNo">
+                                                <i class="fa fa-eye"></i> View
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="7" class="text-center">No transfer history found.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CREATION SECTION (Initially Hidden) -->
+    <div id="creation-section" style="display: none;">
+        <div class="mb-3">
+            <button type="button" class="btn btn-sm btn-default" id="btnBackToList" style="border: 1px solid #666; color: #333;">
+                <i class="fa fa-arrow-left"></i> Back to List
+            </button>
+        </div>
+
+        <form id="transfer-form">
+            @Html.AntiForgeryToken()
+            <div class="portlet box red mb-3">
+                <div class="portlet-title">
+                    <div class="caption"><i class="fa fa-exchange-alt"></i> New Production to Icing Transfer</div>
+                </div>
+                <div class="portlet-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                             <label class="form-label">Source Production</label>
+                             <select id="from-production" name="FromProductionId" class="form-control form-control-sm"
+                                     asp-items="Model.FromProductionList" disabled="@(!Model.IsAdmin ? "disabled" : null)">
+                             </select>
+                             @if(!Model.IsAdmin) { <input type="hidden" name="FromProductionId" value="@Model.FromProductionId" /> }
+                        </div>
+                        <div class="col-md-3">
+                             <label class="form-label">Destination Icing</label>
+                             <select id="to-icing" name="ToIcingId" class="form-control form-control-sm"
+                                     asp-items="Model.ToIcingList" required>
+                             </select>
+                        </div>
+                         <div class="col-md-2">
+                            <label class="form-label">Category</label>
+                            <select id="filter-category" class="form-control form-control-sm" asp-items="Model.Categories"></select>
+                        </div>
+                        <div class="col-md-2">
+                             <label class="form-label">DC No</label>
+                             <input type="text" id="dc-no-input" class="form-control form-control-sm" name="DCNo" value="@Model.DCNo" readonly />
+                        </div>
+                        <div class="col-md-2">
+                             <label class="form-label">DC Date</label>
+                             <input type="date" class="form-control form-control-sm" name="DCDate" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                         <div class="col-md-3 mt-2">
+                             <label class="form-label">Sent By</label>
+                             <input type="text" class="form-control form-control-sm" name="SentBy" placeholder="Enter Name" />
+                        </div>
+                         <div class="col-md-5 mt-2">
+                             <label class="form-label">Remarks</label>
+                             <input type="text" class="form-control form-control-sm" name="Remarks" placeholder="Any notes" />
+                        </div>
+                        <div class="col-md-4 mt-2 d-flex justify-content-end gap-2">
+                             <button type="button" class="btn btn-primary" id="btnAddToQueue">Add to Queue</button>
+                             <button type="submit" class="btn btn-success" id="btnSubmit">Submit Transfer</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+             <div id="hidden-inputs"></div>
+        </form>
+
+        <div class="row g-3">
+            <div class="col-md-7">
+                <div class="portlet box red">
+                    <div class="portlet-title"><div class="caption">Production Stock</div></div>
+                    <div class="portlet-body">
+                        <input type="text" id="search-box" class="form-control form-control-sm mb-2" placeholder="Search item..." />
+                        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                            <table class="table table-striped table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Item</th>
+                                        <th class="text-end">Stock</th>
+                                        <th style="width: 100px;">Qty</th>
+                                        <th>Unit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stock-table-body">
+                                    <tr><td colspan="5" class="text-center">Select source production to load stock.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-5">
+                <div class="portlet box red">
+                     <div class="portlet-title"><div class="caption">Transfer Queue</div></div>
+                     <div class="portlet-body">
+                         <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                             <table class="table table-striped table-bordered">
+                                 <thead>
+                                     <tr>
+                                         <th>Item</th>
+                                         <th style="width: 120px;">Qty</th>
+                                         <th></th>
+                                     </tr>
+                                 </thead>
+                                 <tbody id="queue-table-body"></tbody>
+                             </table>
+                         </div>
+                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- VIEW MODAL -->
+<div class="modal fade" id="viewModal" tabindex="-1" role="dialog" aria-hidden="true" style="z-index: 10050;">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #e7505a; color: white;">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true" style="color: white; opacity: 1;">&times;</button>
+                <h4 class="modal-title"><i class="fa fa-info-circle"></i> Transfer Details - <span id="view-dc-no"></span></h4>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3" style="margin-bottom: 15px;">
+                    <div class="col-md-6"><strong>From:</strong> <span id="view-from"></span></div>
+                    <div class="col-md-6"><strong>To:</strong> <span id="view-to"></span></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover">
+                        <thead>
+                            <tr style="background-color: #f9f9f9;">
+                                <th>Category</th>
+                                <th>Item</th>
+                                <th class="text-end">Qty</th>
+                                <th>Unit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="view-items-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function() {
+            var queuedIndex = 0;
+            var token = $('input[name="__RequestVerificationToken"]').val();
+
+            // Toggle Logic
+            $('#btnNewEntry').on('click', function() {
+                $.ajax({
+                    url: '?handler=NextDCNo',
+                    success: function(data) {
+                        $('#dc-no-input').val(data.dcNo);
+                        $('#grid-section').hide();
+                        $('#creation-section').show();
+                        loadItems();
+                    }
+                });
+            });
+
+            $('#btnBackToList').on('click', function() {
+                $('#creation-section').hide();
+                $('#grid-section').show();
+            });
+
+            // Grid Search
+            $('#grid-search').on('keyup', function() {
+                var val = $(this).val().toLowerCase();
+                $('#history-grid tbody tr').filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(val) > -1)
+                });
+            });
+
+            // View Details
+            $(document).on('click', '.btn-view-details', function() {
+                var id = $(this).data('id');
+                var dc = $(this).data('dc');
+                var $btn = $(this);
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+
+                $.ajax({
+                    url: '?handler=TransferDetails',
+                    data: { transferId: id },
+                    success: function(res) {
+                        if(res.success) {
+                            $('#view-dc-no').text(dc);
+                            $('#view-from').text(res.from);
+                            $('#view-to').text(res.to);
+                            var tbody = $('#view-items-body');
+                            tbody.empty();
+                            $.each(res.items, function(i, item) {
+                                tbody.append(`<tr><td>${item.category}</td><td>${item.item}</td><td class="text-end">${item.qty.toFixed(3)}</td><td>${item.unit}</td></tr>`);
+                            });
+                            $('#viewModal').modal('show');
+                        } else {
+                            alert('Error: ' + res.message);
+                        }
+                    },
+                    error: function() {
+                        alert('Error loading details.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html('<i class="fa fa-eye"></i> View');
+                    }
+                });
+            });
+
+            function loadItems() {
+                var fromId = $('#from-production').is(':disabled') ? 
+                             $('input[name="FromProductionId"]').val() : $('#from-production').val();
+                
+                var catId = $('#filter-category').val();
+
+                if(!fromId) return;
+
+                $.ajax({
+                    url: '?handler=Items',
+                    data: { fromProductionId: fromId, categoryId: catId },
+                    success: function(items) {
+                        var tbody = $('#stock-table-body');
+                        tbody.empty();
+                        if(items.length === 0) {
+                            tbody.html('<tr><td colspan="5" class="text-center">No items found in stock.</td></tr>');
+                            return;
+                        }
+                        
+                        $.each(items, function(i, item) {
+                            var row = `
+                                <tr class="stock-row" 
+                                    data-itemid="${item.itemId}" 
+                                    data-catid="${item.categoryId}"
+                                    data-item="${item.item}"
+                                    data-category="${item.category}"
+                                    data-unit="${item.unit}"
+                                    data-stock="${item.stock}">
+                                    <td>${item.category}</td>
+                                    <td>${item.item}</td>
+                                    <td class="text-end">${item.stock.toFixed(3)}</td>
+                                    <td><input type="number" class="form-control form-control-sm qty-input" min="0" value="0" step="0.001"></td>
+                                    <td>${item.unit}</td>
+                                </tr>
+                            `;
+                            tbody.append(row);
+                        });
+                    }
+                });
+            }
+
+            $('#from-production, #filter-category').change(loadItems);
+
+            $('#search-box').on('keyup', function() {
+                var val = $(this).val().toLowerCase();
+                $('#stock-table-body tr').filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(val) > -1)
+                });
+            });
+
+            $('#btnAddToQueue').click(function() {
+                var added = false;
+                var hasStockError = false;
+                $('#stock-table-body tr.stock-row').each(function() {
+                     var row = $(this);
+                     var qty = parseFloat(row.find('.qty-input').val()) || 0;
+                     if(qty > 0) {
+                          var data = row.data();
+                          // Block if exceeds stock
+                          if(qty > data.stock) {
+                              Swal.fire('Error', `Transfer quantity (${qty}) for "${data.item}" cannot exceed available Stock (${data.stock}).`, 'error');
+                              hasStockError = true;
+                              return;
+                          }
+                          
+                          addToQueue(data, qty);
+                          row.find('.qty-input').val(0);
+                          added = true;
+                     }
+                });
+                if(!added && !hasStockError) Swal.fire('Info', 'Please enter quantity for items to add.', 'info');
+            });
+
+            function addToQueue(data, qty) {
+                 var exists = $('#queue-table-body tr').filter(function() { return $(this).data('itemid') == data.itemid; });
+                 if(exists.length > 0) {
+                      var input = exists.find('.q-qty');
+                      var newQty = parseFloat(input.val()) + qty;
+                      if(newQty > data.stock) {
+                          Swal.fire('Error', `Total transfer quantity (${newQty.toFixed(3)}) for "${data.item}" would exceed available Stock (${data.stock}).`, 'error');
+                          return;
+                      }
+                      input.val(newQty.toFixed(3));
+                      updateHidden(exists.data('index'), newQty);
+                 } else {
+                     var tr = `
+                        <tr data-itemid="${data.itemid}" data-index="${queuedIndex}" data-stock="${data.stock}" data-item="${data.item}">
+                             <td>${data.item}</td>
+                             <td><input type="number" class="form-control form-control-sm q-qty" value="${qty.toFixed(3)}" data-stock="${data.stock}" data-item="${data.item}" /></td>
+                             <td><button type="button" class="btn btn-danger btn-sm del-btn"><i class="fa fa-times"></i></button></td>
+                        </tr>
+                     `;
+                     $('#queue-table-body').append(tr);
+                     
+                     var hidden = `
+                        <div id="h-${queuedIndex}">
+                            <input type="hidden" name="TransferItems[${queuedIndex}].ItemId" value="${data.itemid}" />
+                            <input type="hidden" name="TransferItems[${queuedIndex}].CategoryId" value="${data.catid}" />
+                            <input type="hidden" name="TransferItems[${queuedIndex}].Unit" value="${data.unit}" />
+                            <input type="hidden" name="TransferItems[${queuedIndex}].TransferQty" value="${qty}" class="h-qty" />
+                        </div>
+                     `;
+                     $('#hidden-inputs').append(hidden);
+                     queuedIndex++;
+                 }
+            }
+
+            $(document).on('click', '.del-btn', function() {
+                 var tr = $(this).closest('tr');
+                 var idx = tr.data('index');
+                 tr.remove();
+                 $('#h-' + idx).remove();
+            });
+
+            $(document).on('change', '.q-qty', function() {
+                 var tr = $(this).closest('tr');
+                 var val = parseFloat($(this).val()) || 0;
+                 var stock = parseFloat($(this).data('stock')) || 0;
+                 var item = $(this).data('item') || 'Item';
+                 if (val > stock) {
+                     Swal.fire('Error', `Transfer quantity for "${item}" (${val}) cannot exceed available Stock (${stock}).`, 'error');
+                     val = stock;
+                     $(this).val(stock.toFixed(3));
+                 }
+                 updateHidden(tr.data('index'), val);
+            });
+
+            function updateHidden(idx, qty) {
+                $('#h-' + idx).find('.h-qty').val(qty);
+            }
+
+            $('#transfer-form').submit(function(e) {
+                 e.preventDefault();
+                 
+                 if($('#queue-table-body tr').length === 0) {
+                     Swal.fire('Error', 'Queue is empty. Add items first.', 'error');
+                     return;
+                 }
+
+                 Swal.fire({
+                    title: 'Confirm',
+                    text: "Submit this transfer?",
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Submit'
+                 }).then((result) => {
+                    if (result.isConfirmed) {
+                        var btn = $('#btnSubmit');
+                        btn.prop('disabled', true).text('Submitting...');
+                        
+                        $.ajax({
+                            type: 'POST',
+                            url: '?handler=SubmitTransfer',
+                            data: $(this).serialize(),
+                            headers: { "RequestVerificationToken": token },
+                            success: function(res) {
+                                if(res.success) {
+                                    Swal.fire('Success', res.message, 'success').then(() => {
+                                        location.reload();
+                                    });
+                                } else {
+                                    Swal.fire('Error', res.message, 'error');
+                                    btn.prop('disabled', false).text('Submit Transfer');
+                                }
+                            },
+                            error: function() {
+                                Swal.fire('Error', 'Server error.', 'error');
+                                btn.prop('disabled', false).text('Submit Transfer');
+                            }
+                        });
+                    }
+                 });
+            });
+        });
+    </script>
+}

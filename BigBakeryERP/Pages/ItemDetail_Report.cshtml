@@ -1,0 +1,377 @@
+@page
+@model BigBakeryERP.Pages.ItemDetail_ReportModel
+@{
+    ViewData["Title"] = "Item Master";
+}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Item Master</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    
+    <style>
+        /* --- Standard Portlet Styles --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+            box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        }
+
+        .portlet.box.blue {
+            border: 0px solid #3598dc;
+            border-top: 0;
+        }
+
+        .portlet.box.blue > .portlet-title {
+            background-color: #3598dc;
+            color: #fff;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .caption {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .portlet-body {
+            padding: 15px;
+        }
+
+        /* --- Form & Table --- */
+        .form-label {
+            font-weight: bold;
+            font-size: 1.3rem; /* Adjusted for density */
+            color: #333;
+            margin-bottom: 0.2rem;
+        }
+
+        .form-control-sm, .form-select-sm {
+            font-size: 1.3rem;
+            border-radius: 2px;
+        }
+
+        .category-checkbox-list {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #ced4da;
+            padding: 5px;
+            background: #fff;
+        }
+        
+        .category-checkbox-item {
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .table thead th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #dee2e6;
+            vertical-align: middle;
+            text-align: center;
+        }
+
+        .table tbody td {
+            font-size: 1.3rem;
+            vertical-align: middle;
+            border: 1px solid #e7ecf1;
+            padding: 5px;
+        }
+
+        .text-end {
+            text-align: right !important;
+        }
+        
+        .fw-bold { font-weight: 700 !important; }
+
+        /* --- Print --- */
+        @@media print {
+            .no-print {
+                display: none !important;
+            }
+            #report-data-section {
+                display: block !important;
+            }
+        }
+
+        .pagination li {
+            cursor: pointer;
+        }
+
+        .pagination .active a {
+            background-color: #0d6efd;
+            color: #fff !important;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container-fluid" style="padding: 20px;">
+
+        <!-- Filter Section -->
+        <div class="portlet box red no-print">
+            <div class="portlet-title">
+                <div class="caption"><i class="fas fa-filter"></i> Filter By</div>
+            </div>
+            <div class="portlet-body">
+                <div class="row align-items-center g-2">
+                    <!-- Dropdown -->
+                    <div class="col-md-3">
+                        <select id="filter-by" class="form-control form-control-sm">
+                            <option value="Select by">Select by</option>
+                            <option value="Category">Category</option>
+                            <option value="Item">Item</option>
+                            <option value="S.No">S.No</option>
+                        </select>
+                    </div>
+
+                    <!-- Input -->
+                    <div class="col-md-4">
+                        <input type="text" id="filter-value" class="form-control form-control-sm" />
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="col-md-auto">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnSearch">Search</button>
+                    </div>
+                    <div class="col-md-auto">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnReset">Reset</button>
+                    </div>
+                    <div class="col-md-auto">
+                        <button type="button" class="btn btn-success btn-sm" id="btnExport">Export to Excel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Table Section -->
+        <div class="portlet box red" id="report-data-section">
+            <div class="portlet-title">
+                <div class="caption"><i class="fas fa-chart-bar"></i>Items Report</div>
+            </div>
+            <div class="portlet-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover" id="item-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 30%;">Category</th>
+                                <th style="width: 50%;">Item</th>
+                                <th style="width: 20%;">Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- Rows will be injected here -->
+                            <tr>
+                                <td colspan="3" class="text-center text-muted">No data loaded. Click Search.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex justify-content-center mt-3 no-print">
+                    <ul class="pagination" id="pagination"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            
+            // Auto-load on page ready if desired, or wait for Search
+            loadData();
+
+            $('#btnSearch').click(function () {
+                loadData();
+            });
+
+            $('#btnReset').click(function () {
+                $('#filter-by').val('Select by');
+                $('#filter-value').val('');
+                loadData();
+            });
+
+            $('#btnExport').click(function () {
+                var table2excel = new Table2Excel();
+                table2excel.export(document.querySelectorAll("#item-table"), "ItemMaster_Report");
+            });
+
+            function loadData() {
+                var filterBy = $('#filter-by').val();
+                var filterValue = $('#filter-value').val();
+                
+                $('#btnSearch').prop('disabled', true).text('Searching...');
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=Search',
+                    data: {
+                        filterBy: filterBy,
+                        filterValue: filterValue
+                    },
+                    success: function (data) {
+                        buildTable(data);
+                    },
+                    error: function () {
+                        alert('Error loading data.');
+                    },
+                    complete: function () {
+                        $('#btnSearch').prop('disabled', false).text('Search');
+                    }
+                });
+            }
+
+            function buildTable(rows) {
+                var $tbody = $('#table-body');
+                $tbody.empty();
+
+                if (!rows || rows.length === 0) {
+                    $tbody.html('<tr><td colspan="3" class="text-center text-muted">No records found.</td></tr>');
+                    return;
+                }
+
+                $.each(rows, function (i, row) {
+                    var html = `
+                        <tr>
+                            <td>${row.category || ''}</td>
+                            <td>${row.item || ''}</td>
+                            <td>${parseFloat(row.rate).toFixed(2)}</td>
+                        </tr>
+                    `;
+                    $tbody.append(html);
+                });
+            }
+        });
+    </script>
+    <script>
+        $(document).ready(function () {
+
+            let allRows = [];
+            let currentPage = 1;
+            let pageSize = 10; // ?? rows per page
+
+            loadData();
+
+            $('#btnSearch').click(function () {
+                currentPage = 1;
+                loadData();
+            });
+
+            $('#btnReset').click(function () {
+                $('#filter-by').val('Select by');
+                $('#filter-value').val('');
+                currentPage = 1;
+                loadData();
+            });
+
+            function loadData() {
+                $('#btnSearch').prop('disabled', true).text('Searching...');
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=Search',
+                    data: {
+                        filterBy: $('#filter-by').val(),
+                        filterValue: $('#filter-value').val()
+                    },
+                    success: function (data) {
+                        allRows = data || [];
+                        renderPage();
+                        buildPagination();
+                    },
+                    complete: function () {
+                        $('#btnSearch').prop('disabled', false).text('Search');
+                    }
+                });
+            }
+
+            function renderPage() {
+                let start = (currentPage - 1) * pageSize;
+                let end = start + pageSize;
+                let pageRows = allRows.slice(start, end);
+
+                let $tbody = $('#table-body');
+                $tbody.empty();
+
+                if (pageRows.length === 0) {
+                    $tbody.html('<tr><td colspan="3" class="text-center">No records found</td></tr>');
+                    return;
+                }
+
+                $.each(pageRows, function (i, row) {
+                    $tbody.append(`
+                        <tr>
+                            <td>${row.category || ''}</td>
+                            <td>${row.item || ''}</td>
+                            <td class="text-end">${parseFloat(row.rate).toFixed(2)}</td>
+                        </tr>
+                    `);
+                });
+            }
+
+            function buildPagination() {
+                let totalPages = Math.ceil(allRows.length / pageSize);
+                let $pagination = $('#pagination');
+                $pagination.empty();
+
+                if (totalPages <= 1) return;
+
+                // Previous
+                $pagination.append(`
+                    <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                        <a class="page-link">«</a>
+                    </li>
+                `);
+
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i <= 5 || i === totalPages || Math.abs(i - currentPage) <= 1) {
+                        $pagination.append(`
+                            <li class="page-item ${i === currentPage ? 'active' : ''}">
+                                <a class="page-link">${i}</a>
+                            </li>
+                        `);
+                    } else if (i === 6) {
+                        $pagination.append(`<li class="page-item disabled"><a class="page-link">...</a></li>`);
+                    }
+                }
+
+                // Next
+                $pagination.append(`
+                    <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                        <a class="page-link">»</a>
+                    </li>
+                `);
+            }
+
+            // Pagination click
+            $('#pagination').on('click', 'li:not(.disabled) a', function () {
+                let text = $(this).text();
+
+                if (text === '«') currentPage--;
+                else if (text === '»') currentPage++;
+                else currentPage = parseInt(text);
+
+                renderPage();
+                buildPagination();
+            });
+
+        });
+    </script>
+
+</body>
+</html>

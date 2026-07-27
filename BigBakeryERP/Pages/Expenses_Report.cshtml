@@ -1,0 +1,202 @@
+@page
+@model BigBakeryERP.Pages.ExpensesReportModel
+@{
+    ViewData["Title"] = "Expenses Report";
+}
+
+<style>
+    .portlet {
+        background-color: #fff;
+        border: 1px solid #e7ecf1;
+        margin-bottom: 20px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+        .portlet.box.red {
+            border: 1px solid #475569;
+        }
+        .portlet.box.red > .portlet-title {
+            background-color: #475569;
+            color: #fff;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+        }
+
+    .caption {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .portlet-body {
+        padding: 15px;
+    }
+
+    /* --- Form & Table --- */
+    .form-label {
+        font-weight: bold;
+        font-size: 1.3rem;
+        color: #333;
+        margin-bottom: 0.3rem;
+    }
+
+    .form-control-sm, .form-select-sm {
+        font-size: 1.3rem;
+        border-radius: 2px;
+    }
+
+    .table thead th {
+        background-color: #f8f9fa;
+        color: #333;
+        font-weight: 700;
+        font-size: 1.3rem;
+        border: 1px solid #dee2e6;
+        vertical-align: middle;
+        text-align: center;
+        padding: 10px;
+    }
+
+    .table tbody td {
+        font-size: 1.3rem;
+        vertical-align: middle;
+        border: 1px solid #e7ecf1;
+        padding: 8px;
+        text-align: right;
+    }
+
+        .table tbody td:first-child, .table tbody td:nth-child(2), .table tbody td:nth-child(3), .table tbody td:nth-child(4), .table tbody td:nth-child(5) {
+            text-align: left;
+        }
+
+    .text-end {
+        text-align: right !important;
+    }
+
+    /* --- Buttons --- */
+    .btn {
+        font-weight: 500;
+        font-size: 0.9rem;
+        border-radius: 2px;
+    }
+
+    .btn-primary {
+        background-color: #337ab7;
+        border-color: #2e6da4;
+        color: #fff;
+    }
+
+    .btn-success {
+        background-color: #5cb85c;
+        border-color: #4cae4c;
+        color: #fff;
+    }
+
+    .btn-default {
+        background-color: #fff;
+        border-color: #ccc;
+        color: #333;
+    }
+
+    /* --- Print --- */
+    @@media print {
+        @@page { size: landscape; margin: 1cm; }
+        .no-print, .portlet.box.red:first-of-type, form, hr, .btn, br { display: none !important; }
+        .portlet.box.red:last-of-type { border: none !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
+        .table-responsive { overflow: visible !important; }
+        .table { width: 100% !important; font-size: 10pt; border-collapse: collapse; }
+        th, td { border: 1px solid #333 !important; padding: 4px !important; color: #000 !important; }
+        .portlet-title { background-color: #475569 !important; color: #fff !important; -webkit-print-color-adjust: exact; }
+    }
+</style>
+
+<div class="container" style="width: 1300px; max-width: 95vw; margin-top: 15px;">
+
+    <div class="portlet box red no-print">
+        <div class="portlet-title">
+            <div class="caption"><i class="fa fa-filter"></i> Report Filters</div>
+        </div>
+        <div class="portlet-body">
+            <form method="post">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">Branch</label>
+                        <select class ="form-control form-control-sm" asp-for="BranchId" asp-items="Model.BranchList" disabled="@(!Model.IsAdmin ? "disabled" : null)">
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">From Date</label>
+                        <input type="date" class="form-control form-control-sm" asp-for="FromDate"
+                               value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">To Date</label>
+                        <input type="date" class="form-control form-control-sm" asp-for="ToDate"
+                               value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                </div>
+                <hr />
+
+                <div class="row mt-2">
+                    <div class="col-md-12 ">
+                        <button type="submit" class="btn btn-primary btn-sm me-2 px-4">Get Report</button>
+                        <button type="button" class="btn btn-default btn-sm me-2 px-3" onclick="window.print()">Print</button>
+                        <button type="submit" class="btn btn-success btn-sm px-3" asp-page-handler="ExportExcel">Export-Excel</button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+    <div class="portlet box red">
+        <div class="portlet-title">
+            <div class="caption"><i class="fa fa-table"></i> @Model.ReportHeaderInfo</div>
+        </div>
+        <div class="portlet-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;">S.No</th>
+                            <th style="width: 10%;">Date</th>
+                            <th style="width: 15%;">Branch</th>
+                            <th style="width: 20%;">Expense Name</th>
+                            <th style="width: 35%;">Description</th>
+                            <th style="width: 15%;">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.ReportList.Count > 0)
+                        {
+                            int sn = 1;
+                            foreach (var item in Model.ReportList)
+                            {
+                                <tr>
+                                    <td>@sn</td>
+                                    <td>@item.Date.ToString("dd/MMM/yyyy")</td>
+                                    <td>@item.BranchName</td>
+                                    <td>@item.ExpenseName</td>
+                                    <td>@item.Description</td>
+                                    <td>@item.Amount.ToString("N2")</td>
+                                </tr>
+                                sn++;
+                            }
+                            <tr style="font-weight: bold; background-color: #f9f9f9;">
+                                <td colspan="5" class="text-end">Total:</td>
+                                <td>@Model.TotalAmount.ToString("N2")</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center py-4">No records found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>

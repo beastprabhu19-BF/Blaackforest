@@ -1,0 +1,240 @@
+@page
+@model BigBakeryERP.Pages.OFPrintModel
+@{
+    Layout = null; // Standardizing for reliable printing
+    var i = 0;
+}
+
+<style>
+    body {
+        font-family: Calibri, sans-serif;
+        font-size: 12px;
+        margin: 0;
+        padding: 10px;
+    }
+
+    table {
+        width: 500px;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 3px;
+    }
+
+    .header {
+        text-align: center;
+    }
+
+    .header h1 {
+        font-weight: bold;
+        font-size: 18px;
+        margin: 0;
+    }
+
+    .details-table th, .details-table td {
+        border: 1px solid black;
+        text-align: left;
+    }
+
+    .text-right {
+        text-align: right;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .font-bold {
+        font-weight: bold;
+    }
+
+    .font-large {
+        font-size: 14px;
+    }
+
+    .border-bottom {
+        border-bottom: 1px solid black;
+    }
+
+    @@media print {
+        body { margin: 0; padding: 0; }
+        .no-print { display: none; }
+    }
+</style>
+
+<body onload="window.print()">
+    @if (Model.Order != null)
+    {
+        <div>
+            <!-- Branch & Brand Header -->
+            <table class="header">
+                <tr>
+                    <td>
+                        @if (!string.IsNullOrEmpty(Model.SubCompany?.LogoPath))
+                        {
+                            <img src="~/@Model.SubCompany.LogoPath" alt="Logo" style="width: 120px;" /><br />
+                        }
+                        <h1 style="font-size: 20px;">@Model.Branch?.BranchName</h1>
+                        @Model.Branch?.Address<br />
+                        <label class="font-bold">Mobile:</label> @Model.Branch?.MobileNo | 
+                        <label class="font-bold">GSTIN:</label> @Model.Branch?.GSTIN<br />
+                        <label class="font-bold">FSSAI NO:</label> @Model.Branch?.FSSAINo
+                    </td>
+                </tr>
+                <tr><td class="border-bottom" style="height: 5px;"></td></tr>
+                <tr><td style="text-align: center; font-size: 16px; font-weight: bold; padding: 5px;">TAX INVOICE</td></tr>
+                <tr><td class="border-bottom" style="height: 5px;"></td></tr>
+            </table>
+
+            <!-- Customer & Order Details -->
+            <table>
+                <tr>
+                    <td style="width: 50%;">
+                        <label class="font-bold">Invoice To:</label> @Model.Order.OrderCustomerName<br />
+                        <label class="font-bold">Contact:</label> @Model.Order.OrderMobileNo
+                    </td>
+                    <td style="width: 50%; text-align: right;">
+                        <label class="font-bold">Bill No:</label> @Model.Order.BookNo<br />
+                        <label class="font-bold">Date:</label> @Model.Order.DeliveryDate?.ToString("dd-MMM-yyyy")
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <label class="font-bold">Order No:</label> @Model.Order.OrderId
+                    </td>
+                    <td style="text-align: right;">
+                        <label class="font-bold">Order Date:</label> @Model.Order.OrderDate.ToString("dd-MMM-yyyy")
+                    </td>
+                </tr>
+                <tr><td colspan="2" class="border-bottom" style="height: 5px;"></td></tr>
+            </table>
+
+            <!-- Item Details -->
+            <table style="margin-top: 10px; table-layout: fixed; width: 500px;" class="details-table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px; text-align: center;">S.No</th>
+                        <th style="width: 260px; text-align: left;">Item</th>
+                        <th class="text-right" style="width: 70px;">Price</th>
+                        <th class="text-center" style="width: 50px;">Qty</th>
+                        <th class="text-right" style="width: 80px;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.TransOrders)
+                    {
+                        i++;
+                        <tr>
+                            <td class="text-center" style="width: 40px;">@i</td>
+                            <td style="width: 260px;">
+                                @item.SetNarration
+                                <div style="font-size: 10px; color: #555;">GST @item.Gst?.ToString("F0")%</div>
+                            </td>
+                            <td class="text-right" style="width: 70px;">@item.Rate?.ToString("N2")</td>
+                            <td class="text-center" style="width: 50px;">@item.Qty?.ToString("F0")</td>
+                            <td class="text-right" style="width: 80px;">@item.Amount?.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <!-- Totals & Tax -->
+            <table style="margin-top: 10px;">
+                <tr>
+                    <td style="width: 60%; vertical-align: top;">
+                        <label class="font-bold">Total Items:</label> @Model.TransOrders.Count
+                    </td>
+                    <td style="width: 40%;">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td>SubTotal:</td>
+                                <td class="text-right">@Model.Order.Total?.ToString("N2")</td>
+                            </tr>
+                            <tr>
+                                <td>CGST:</td>
+                                <td class="text-right">@Model.Order.Cgst?.ToString("N2")</td>
+                            </tr>
+                            <tr>
+                                <td>SGST:</td>
+                                <td class="text-right">@Model.Order.Sgst?.ToString("N2")</td>
+                            </tr>
+                            <tr>
+                                <td class="font-bold" style="font-size: 14px;">Total (INR):</td>
+                                <td class="text-right font-bold" style="font-size: 14px;">@Model.Order.NetAmount?.ToString("N2")</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr><td colspan="2" class="border-bottom" style="height: 5px;"></td></tr>
+            </table>
+
+            <!-- Payment Details History -->
+            <div style="margin-top: 10px;">
+                <label class="font-bold font-large">Payment Details History:</label>
+                <table class="details-table" style="width: 500px; margin-top: 5px; table-layout: fixed;">
+                    <thead>
+                        <tr>
+                            <th style="width: 300px; text-align: left;">Payment Date</th>
+                            <th class="text-right" style="width: 120px;">Paid Amount</th>
+                            <th style="width: 80px; text-align: left; padding-left: 5px;">Pay Mode</th>
+                        </tr>
+                    </thead>
+                     <tbody>
+                        @foreach (var pay in Model.PaymentHistory)
+                        {
+                            <tr>
+                                <td style="width: 300px;">@pay.Date.ToString("dd-MMM-yyyy")</td>
+                                <td class="text-right" style="width: 120px;">@pay.Amount.ToString("N2")</td>
+                                <td style="width: 80px; padding-left: 5px;">@pay.Mode</td>
+                            </tr>
+                        }
+                        @if (Model.Order.BalanceToBePaid > 0)
+                        {
+                            <tr>
+                                <td style="width: 300px;">@Model.Order.BalanceDate?.ToString("dd-MMM-yyyy")</td>
+                                <td class="text-right" style="width: 120px;">@Model.Order.BalanceToBePaid?.ToString("N2")</td>
+                                <td style="width: 80px; padding-left: 5px;">@Model.BalancePaymentModeName</td>
+                            </tr>
+                        }
+                        @if (!Model.PaymentHistory.Any() && !(Model.Order.BalanceToBePaid > 0))
+                        {
+                            <tr><td colspan="3" class="text-center">No payment records found.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Signatures -->
+            <table style="margin-top: 20px;">
+                <tr>
+                    <td style="width: 50%;">
+                        <label class="font-bold">Supervisor:</label> @Model.Order.OrderTakenBy
+                    </td>
+                    <td style="width: 50%; text-align: right;">
+                        <label class="font-bold">Cashier:</label> ________________
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Footer -->
+            <table style="margin-top: 30px; text-align: center;">
+                <tr>
+                    <td>
+                        <div style="font-size: 11px;">Kindly Refrigerate Our Fresh Cream products</div>
+                        <div class="font-bold" style="font-size: 14px; margin-top: 5px;">WWW.BLAACKFORESTCAKES.COM</div>
+                        <div style="margin-top: 5px; font-size: 11px;">
+                            Customer Care: 90928 10928 / 90928 20928<br />
+                            customercare@@blaackforestcakes.com
+                        </div>
+                        <div class="font-bold" style="margin-top: 10px; font-size: 13px;">THANK YOU VISIT AGAIN</div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div style="text-align: center; padding: 20px;">Order not found or an error occurred.</div>
+    }
+</body>

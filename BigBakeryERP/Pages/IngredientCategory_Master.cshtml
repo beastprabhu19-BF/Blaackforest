@@ -1,0 +1,232 @@
+@page
+@model BigBakeryERP.Pages.IngredientCategoryModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Ingredient Category Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/IngredientCategory_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/IngredientCategory_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/IngredientCategory_Master");
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-list"></i> Ingredient Category Master
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="categorySearch" class="form-control form-control-sm" placeholder="Search Category..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+                    <br />
+
+                    <div class="table-responsive">
+                        <table id="categoryTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Category Name</th>
+                                    <th>Is Active</th>
+                                    <th style="width: 70px;">Edit</th>
+                                    <th style="width: 70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.CategoryList != null && Model.CategoryList.Count > 0)
+                                {
+                                    foreach (var item in Model.CategoryList)
+                                    {
+                                        <tr>
+                                            <td>@item.IngreCategory</td>
+                                            <td>@item.IsActive</td>
+                                            <td>
+                                                @if (canEdit)
+                                                {
+                                                    <form method="post" asp-page-handler="Edit" style="display:inline;">
+                                                        <input type="hidden" name="id" value="@item.IngCatID" />
+                                                        <button type="submit" class="btn btn-link p-0" title="Edit">
+                                                            <i class="fa fa-pencil-square-o"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (canDelete)
+                                                {
+                                                    <form method="post" asp-page-handler="Delete" style="display:inline;"
+                                                          onsubmit="return confirm('Are you sure you want to delete this category?');">
+                                                        <input type="hidden" name="id" value="@item.IngCatID" />
+                                                        <button type="submit" class="btn btn-link text-danger p-0" title="Delete">
+                                                            <i class="fa fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted">No categories found.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-12 mb-3">
+
+            <div class="portlet box green">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-upload"></i> Bulk Upload from Excel
+                    </div>
+                </div>
+                <div class="portlet-body form">
+                    <form method="post" enctype="multipart/form-data" asp-page-handler="UploadExcel">
+                        <div class="form-body">
+                            <div class="form-group mb-3">
+                                <label class="control-label">Select File (.xls, .xlsx)</label>
+                                <input asp-for="ExcelUploadFile" type="file" class="form-control" accept=".xls,.xlsx" required />
+                            </div>
+                            <div class="form-group mb-3">
+                                <label class="control-label">Template</label>
+                                <br />
+                                <a href="/IngredientCategory_Master?handler=DownloadTemplate" class="btn btn-default">
+                                    <i class="fa fa-download"></i> Download Template
+                                </a>
+                                <span class="help-block">Headers: IngreCategory, IsActive</span>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            @if (canAdd)
+                            {
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa fa-upload"></i> Upload File
+                                </button>
+                            }
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> Add Category/Group
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <p class="card-subtitle">
+                        <span id="blinkText" style="font-weight:bold;">
+                            Need To Add Ingredient Category Name and Code
+                        </span>
+                    </p>
+
+                    <form method="post" asp-page-handler="Save">
+                        <input type="hidden" asp-for="IngredientCategory.IngCatID" />
+
+                        <div class="form-group mb-3">
+                            <label>Ingredient Category Name</label>
+                            <input asp-for="IngredientCategory.IngreCategory" class="form-control" placeholder="To Add New Category" required />
+                            <span asp-validation-for="IngredientCategory.IngreCategory" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Is Active</label>
+                            <select asp-for="IngredientCategory.IsActive" class="form-control" required>
+                                <option value="">-- Select Status --</option>
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                            </select>
+                            <span asp-validation-for="IngredientCategory.IsActive" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-actions d-flex">
+                            @{
+                                bool isEditMode = Model.IngredientCategory?.IngCatID > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> @(Model.IngredientCategory?.IngCatID > 0 ? "Update" : "Save")
+                                </button>
+                            }
+                            <a asp-page="/IngredientCategory_Master" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </a>
+                        </div>
+                    </form>
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success mt-3">@TempData["Success"]</div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger mt-3">@TempData["Error"]</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Blink animation
+    const text = document.getElementById('blinkText');
+    const colors = ['dodgerblue', 'red', 'green', 'orange', 'purple'];
+    let i = 0;
+    setInterval(() => {
+        text.style.visibility = (text.style.visibility === 'hidden') ? 'visible' : 'hidden';
+        if (text.style.visibility === 'visible') {
+            text.style.color = colors[i];
+            i = (i + 1) % colors.length;
+        }
+    }, 500);
+
+    // Search
+    document.getElementById("categorySearch").addEventListener("keyup", function () {
+        let search = this.value.toLowerCase();
+        document.querySelectorAll("#categoryTable tbody tr").forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(search) ? "" : "none";
+        });
+    });
+
+    document.getElementById("resetSearch").addEventListener("click", function () {
+        document.getElementById("categorySearch").value = "";
+        document.querySelectorAll("#categoryTable tbody tr").forEach(row => row.style.display = "");
+    });
+
+    // Hide success/error messages automatically after 3 seconds
+    setTimeout(() => {
+        document.querySelectorAll('.alert-success, .alert-danger').forEach(alert => {
+            if(alert) alert.style.display = 'none';
+        });
+    }, 3000);
+</script>
+
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

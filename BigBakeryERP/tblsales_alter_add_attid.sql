@@ -1,0 +1,2 @@
+ALTER TABLE "tblsales"
+ADD COLUMN "attid" INTEGER;

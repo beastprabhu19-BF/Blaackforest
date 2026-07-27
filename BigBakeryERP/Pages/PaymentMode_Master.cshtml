@@ -1,0 +1,165 @@
+@page
+@model BigBakeryERP.Pages.PaymentModeMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Payment Mode Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/PaymentMode_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/PaymentMode_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/PaymentMode_Master");
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .portlet.box.red {
+            border-top: 3px solid #e7505a;
+        }
+
+        .portlet-title {
+            padding: 10px;
+            background: #e7505a;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Payment Mode List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-list"></i> Payment Mode Master
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <!-- Search Row -->
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="paymentModeSearch" class="form-control form-control-sm" placeholder="Search Payment Mode..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+                    <br />
+
+                    <!-- Table -->
+                    <div class="table-responsive">
+                        <table id="paymentModeTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 10%;">ID</th>
+                                    <th>Payment Mode Name</th>
+                                    <th style="width: 60px;">Edit</th>
+                                    <th style="width: 60px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.PaymentModeList != null && Model.PaymentModeList.Count > 0)
+                                {
+                                    foreach (var item in Model.PaymentModeList)
+                                    {
+                                        <tr>
+                                            <td>@item.PaymentId</td>
+                                            <td>@item.PaymentModeName</td>
+                                            <td>
+                                                @if (canEdit)
+                                                {
+                                                    <a asp-page-handler="Edit"
+                                                       asp-route-id="@item.PaymentId"
+                                                       asp-route-companyId="@item.CompanyId"
+                                                       class="text-primary">
+                                                        <i class="fa fa-pencil-square-o"></i>
+                                                    </a>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (canDelete)
+                                                {
+                                                    <form method="post" asp-page-handler="Delete" class="d-inline">
+                                                        <input type="hidden" name="id" value="@item.PaymentId" />
+                                                        <input type="hidden" name="companyId" value="@item.CompanyId" />
+                                                        <button type="submit" class="btn btn-link p-0 text-danger" onclick="return confirm('Are you sure want to delete this?');">
+                                                            <i class="fa fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="4" class="text-center">No Payment Modes Found.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i>
+                        @(Model.PaymentMode?.PaymentId > 0 ? "Edit Payment Mode" : "Add Payment Mode")
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <form method="post" asp-page-handler="Save">
+                        <input type="hidden" asp-for="PaymentMode.PaymentId" />
+                        <input type="hidden" asp-for="PaymentMode.CompanyId" />
+
+                        <div class="form-group mb-3">
+                            <label>Payment Mode</label>
+                            <input type="text" asp-for="PaymentMode.PaymentModeName" class="form-control" placeholder="Enter Payment Mode" required />
+                        </div>
+
+                        <div class="form-actions d-flex justify-content-between">
+                            @{
+                                bool isEditMode = Model.PaymentMode?.PaymentId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <a asp-page="/PaymentMode_Master" asp-route-companyId="@Model.PaymentMode?.CompanyId" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Search filter
+        document.getElementById("paymentModeSearch").addEventListener("keyup", function () {
+            var value = this.value.toLowerCase();
+            var rows = document.querySelectorAll("#paymentModeTable tbody tr");
+            rows.forEach(r => {
+                r.style.display = r.textContent.toLowerCase().includes(value) ? "" : "none";
+            });
+        });
+
+        document.getElementById("resetSearch").addEventListener("click", function () {
+            document.getElementById("paymentModeSearch").value = "";
+            document.querySelectorAll("#paymentModeTable tbody tr").forEach(r => r.style.display = "");
+        });
+    </script>
+}

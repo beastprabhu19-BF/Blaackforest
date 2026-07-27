@@ -1,0 +1,519 @@
+@page
+@model BigBakeryERP.Pages.ItemMasterModel
+@{
+    ViewData["Title"] = "Item Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";  // ✅ Path to your layout file
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"]</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+
+
+</head>
+
+<body class="page-header-fixed page-sidebar-closed-hide-logo page-container-bg-solid page-md">
+
+
+    <style>
+        .page-content-wrapper {
+            overflow-y: auto !important;
+        }
+
+        button#btnUpload123 {
+            margin-left: -20px;
+        }
+
+        .page-content {
+            overflow-x: hidden;
+        }
+
+        .icheck-inline label {
+            display: inline-block;
+            margin-right: 15px;
+        }
+
+
+
+        .d-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        label {
+            font-weight: 500;
+        }
+
+        select.form-control {
+            color: #333333 !important;
+            background-color: #ffffff !important;
+        }
+
+        /* Ensure visibility: Black Text on White Background */
+        select.form-control option {
+            color: #000000 !important;
+            background-color: #ffffff !important;
+            -webkit-text-fill-color: #000000 !important;
+        }
+
+        /* Compact Layout Overrides - Slightly Spaced */
+        .portlet-body { padding: 15px !important; }
+        .form-body { padding: 0 !important; }
+        .form-group { margin-bottom: 8px !important; }
+        .form-control { height: 32px !important; padding: 3px 6px !important; font-size: 14px !important; }
+        select.form-control { padding-top: 3px !important; padding-bottom: 3px !important; }
+        label { font-size: 13px !important; margin-bottom: 3px !important; font-weight: 600; }
+        .form-section { margin: 12px 0 12px 0 !important; font-size: 16px !important; padding-bottom: 5px; border-bottom: 1px solid #eee; }
+        .table td, .table th { padding: 6px 8px !important; font-size: 14px; vertical-align: middle !important; }
+        .btn-sm { padding: 3px 10px !important; font-size: 13px; }
+        .portlet-title { padding: 10px 15px !important; min-height: auto !important; }
+    </style>
+
+
+
+    <!-- BEGIN CONTENT BODY -->
+    <!-- BEGIN PAGE HEADER-->
+    <!-- BEGIN THEME PANEL -->
+    <!-- END THEME PANEL -->
+    <!-- END PAGE HEADER-->
+
+    <div class="row">
+        <div class="tab-pane" id="tab_1">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="fa fa-gift"></i>Add Item
+                    </div>
+                    <div class="tools">
+                        <a href="javascript:;" class="collapse"> </a>
+                        <a href="#portlet-config" data-toggle="modal" class="config"> </a>
+                        <a href="javascript:;" class="reload"> </a>
+                        <a href="javascript:;" class="remove"> </a>
+                    </div>
+                </div>
+                </div>
+                <div class="portlet-body form">
+                    
+                    <!-- IMPORT SECTION -->
+                    <div style="padding: 15px; border-bottom: 1px solid #eee; margin-bottom: 15px; background: #f9f9f9;">
+                         <form method="post" enctype="multipart/form-data" asp-page-handler="Import">
+                            <div class="d-flex align-items-center gap-4">
+                                <div>
+                                    <label class="control-label fw-bold" style="margin-right:10px;">Bulk Import Items (Excel):</label>
+                                    <input type="file" name="ImportFile" accept=".xlsx" class="form-control d-inline-block" style="width: auto; display: inline-block;" required />
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="margin-top:0;">
+                                    <i class="fa fa-upload"></i> Import
+                                </button>
+                                 <a href="/Item_Master?handler=DownloadSample" class="btn btn-link btn-sm">
+                                     <i class="fa fa-download"></i> Download Sample Excel
+                                 </a>
+                                 <span>|</span>
+                                 <a href="/Item_Master?handler=DownloadAvailableItems" class="btn btn-link btn-sm">
+                                     <i class="fa fa-download"></i> Download Available Items (for MRP 2 update)
+                                 </a>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- BEGIN FORM-->
+                    <form method="post" class="horizontal-form" enctype="multipart/form-data" asp-page-handler="Save">
+                        <input type="hidden" asp-for="Item.ItemId" />
+                        <div class="form-body">
+
+                            <div class="row">
+                                <!-- Row 1 -->
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Serial No</label>
+                                        <input type="text" asp-for="Item.SerialNo" class="form-control" readonly />
+                                    </div>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">Select Category <span class="text-danger">*</span></label>
+                                        <select asp-for="Item.CategoryId" class="form-control" asp-items="Model.Categories" required>
+                                            <option value="">--Select Category--</option>
+                                        </select>
+                                        <span asp-validation-for="Item.CategoryId" class="text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">Select Sub Category</label>
+                                        <select asp-for="Item.SubCategoryId" class="form-control" asp-items="Model.SubCategories">
+                                            <option value="">--Select SubCategory--</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">Item Name <span class="text-danger">*</span></label>
+                                        <input type="text" asp-for="Item.ItemName" class="form-control" required />
+                                        <span asp-validation-for="Item.ItemName" class="text-danger"></span>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="row">
+                                <!-- Row 2 -->
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Print Item Name <span class="text-danger">*</span></label>
+                                        <input type="text" asp-for="Item.PrintItemName" class="form-control" required />
+                                        <span asp-validation-for="Item.PrintItemName" class="text-danger"></span>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>HSN Code</label>
+                                        <input type="text" asp-for="Item.HSNCode" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">UOM</label>
+                                        <select asp-for="Item.UOM" class="form-control" asp-items="Model.UomList">
+                                            <option value="">--Select UOM--</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">Food type</label>
+                                        <select asp-for="Item.FoodType" class="form-control">
+                                            <option value="VEG">VEG</option>
+                                            <option value="NON-VEG">NON-VEG</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <!-- Row 3 -->
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Bar Code</label>
+                                        <input type="text" asp-for="Item.BarCode" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Description</label>
+                                        <input type="text" asp-for="Item.Description" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Production UOM</label>
+                                        <select asp-for="Item.ProductionUOM" class="form-control">
+                                            <option value="KG">KG</option>
+                                            <option value="BOX">BOX</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Production Buffer</label>
+                                        <input type="text" asp-for="Item.MinimumQty" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Buffer Quantity</label>
+                                        <input type="text" asp-for="Item.BufferQty" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Prod Min Qty</label>
+                                        <input type="text" asp-for="Item.ProdMinQty" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Min Qty</label>
+                                        <input type="text" asp-for="Item.MinQty" class="form-control" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <!-- Row 4 -->
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Item Create Date</label>
+                                        <input type="text" class="form-control" value="@DateTime.Now.ToString("dd/MM/yyyy hh:mm tt")" readonly />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Item Created By</label>
+                                        <input type="text" class="form-control" value="@(User?.FindFirst("UserName")?.Value ?? User?.Identity?.Name ?? "Admin")" readonly />
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Image Upload</label>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <input type="file" asp-for="UploadFile" class="form-control-file" />
+                                           
+                                            <img id="img_Photo" src="" alt="Preview" style="width: 60px; border: 1px solid #ccc; border-radius: 5px; display: none;" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Rate & Type</label>
+                                        <select asp-for="Item.RateType" id="rateType" class="form-control">
+                                            <option value="Inclusive">Inclusive</option>
+                                            <option value="Exclusive">Exclusive</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label">Select Tax</label>
+                                        <select asp-for="Item.TaxRate" id="taxRate" class="form-control" asp-items="Model.Taxes">
+                                            <option value="">--Select Tax--</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>MRP Price : IND <span class="text-danger">*</span></label>
+                                        <input type="text" asp-for="Item.MRPPrice" id="mrpPrice" class="form-control" required />
+                                        <span asp-validation-for="Item.MRPPrice" class="text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Rate (Exclusive of Tax)</label>
+                                        <input type="text" id="basePrice" class="form-control" readonly />
+                                    </div>
+                                </div>
+                            </div>
+                             <div class="row">
+                                 <div class="col-md-3">
+                                     <div class="form-group">
+                                         <label>MRP Price 2</label>
+                                         <input type="text" asp-for="Item.MRPPrice2" id="mrpPrice2" class="form-control" />
+                                         <span asp-validation-for="Item.MRPPrice2" class="text-danger"></span>
+                                     </div>
+                                 </div>
+                                 <div class="col-md-3">
+                                     <div class="form-group">
+                                         <label>Rate 2 (Exclusive of Tax)</label>
+                                         <input type="text" id="basePrice2" class="form-control" readonly />
+                                     </div>
+                                 </div>
+                             </div>
+                             <br />
+
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="form-group">
+
+                                        <div class="d-flex gap-4 flex-wrap">
+                                            <div class="text-center">
+                                                <b>        <label>Display Online</label></b>
+                                                <div class="d-flex flex-column mt-1 gap-1">
+                                                    <label><input type="radio" asp-for="Item.IsDisplayOnline" value="true" /> Yes</label>
+                                                    <label><input type="radio" asp-for="Item.IsDisplayOnline" value="false" /> No</label>
+                                                </div>
+                                            </div>
+
+                                            <div class="text-center">
+                                                <b> <label>Is Open Rate Required</label></b>
+                                                <div class="d-flex flex-column mt-1 gap-1">
+                                                    <label><input type="radio" asp-for="Item.IsOpenRateRequired" value="true" /> Yes</label>
+                                                    <label><input type="radio" asp-for="Item.IsOpenRateRequired" value="false" /> No</label>
+                                                </div>
+                                            </div>
+
+                                            <div class="text-center">
+                                                <b>  <label>Qty Type</label></b>
+                                                <div class="d-flex flex-column mt-1 gap-1">
+                                                    <label><input type="radio" asp-for="Item.QtyType" value="Each" /> Each</label>
+                                                    <label><input type="radio" asp-for="Item.QtyType" value="Decimal Value" /> Decimal Value</label>
+                                                </div>
+                                            </div>
+
+                                            <div class="text-center">
+                                                <b>   <label>Addon's</label></b>
+                                                <div class="d-flex flex-column mt-1 gap-1">
+                                                    <label><input type="radio" asp-for="Item.IsAddon" value="true" /> Yes</label>
+                                                    <label><input type="radio" asp-for="Item.IsAddon" value="false" /> No</label>
+                                                </div>
+                                            </div>
+
+                                            <div class="text-center">
+                                                <b>    <label>Maintenance Stock</label></b>
+                                                <div class="d-flex flex-column mt-1 gap-1">
+                                                    <label><input type="radio" asp-for="Item.MaintenanceStock" value="true" /> Yes</label>
+                                                    <label><input type="radio" asp-for="Item.MaintenanceStock" value="false" /> No</label>
+                                                </div>
+                                            </div>
+
+                                            <div class="text-center">
+                                                <b>  <label>Is Negative Stock Allowed</label></b>
+                                                <div class="d-flex flex-column mt-1 gap-1">
+                                                    <label><input type="radio" asp-for="Item.IsNegativeStockAllowed" value="true" /> Yes</label>
+                                                    <label><input type="radio" asp-for="Item.IsNegativeStockAllowed" value="false" /> No</label>
+                                                </div>
+                                            </div>
+
+                                            <div class="text-center">
+                                                <b>   <label>Kot Required</label></b>
+                                                <div class="d-flex flex-column mt-1 gap-1">
+                                                    <label><input type="radio" asp-for="Item.IsKOTRequired" value="true" /> Yes</label>
+                                                    <label><input type="radio" asp-for="Item.IsKOTRequired" value="false" /> No</label>
+                                                </div>
+                                            </div>
+
+                                            <div class="text-center">
+                                                <b><label>Cooking instruction Required</label></b>
+                                                <div class="d-flex flex-column mt-2 gap-1">
+                                                    <label><input type="radio" asp-for="Item.IsCookingInstructionRequired" value="true" /> Yes</label>
+                                                    <label><input type="radio" asp-for="Item.IsCookingInstructionRequired" value="false" /> No</label>
+                                                </div>
+                                            </div>
+
+
+                                            <div class="text-center">
+                                                <b>  <label>Is Barcode Required</label></b>
+                                                <div class="d-flex flex-column mt-1 gap-1">
+                                                    <label><input type="radio" asp-for="Item.IsBarcodeRequired" value="true" /> Yes</label>
+                                                    <label><input type="radio" asp-for="Item.IsBarcodeRequired" value="false" /> No</label>
+                                                </div>
+                                            </div>
+
+                                             <div class="text-center">
+                                                 <b>  <label>Status (Is Active)</label></b>
+                                                 <div class="d-flex flex-column mt-1 gap-1">
+                                                     <label><input type="radio" asp-for="Item.IsActive" value="true" /> Active</label>
+                                                     <label><input type="radio" asp-for="Item.IsActive" value="false" /> Inactive</label>
+                                                 </div>
+                                             </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+
+                        <div class="form-actions d-flex">
+                            @{
+                                bool canAdd = await PermissionService.CanAddAsync(User, "/Item_Master");
+                                bool canEdit = await PermissionService.CanEditAsync(User, "/Item_Master");
+                                bool isEditMode = Model.Item.ItemId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2" asp-page-handler="Save">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <button type="reset" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- END FORM-->
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+</body>
+</html>
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(document).ready(function () {
+            // Alert for TempData Message
+            var message = '@TempData["Message"]';
+            if (message) {
+                alert(message);
+            }
+
+            // Show existing image if available
+            var existingImagePath = '@Model.Item.ImagePath';
+            if (existingImagePath && existingImagePath.length > 0) {
+                $('#img_Photo').attr('src', existingImagePath).show();
+            }
+
+            // Preview new image on selection
+            $('input[type="file"]').change(function (e) {
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    $('#img_Photo').attr('src', e.target.result).show();
+                }
+                if(this.files && this.files[0]) {
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+
+             function calculateTax() {
+                 var rateType = $('#rateType').val();
+                 var taxRate = parseFloat($('#taxRate').val()) || 0;
+                 var mrpPrice = parseFloat($('#mrpPrice').val());
+                 var mrpPrice2 = parseFloat($('#mrpPrice2').val());
+
+                 if (!isNaN(mrpPrice)) {
+                     if (rateType === 'Inclusive') {
+                         var basePrice = mrpPrice / (1 + taxRate / 100);
+                         $('#basePrice').val(basePrice.toFixed(2));
+                     } else if (rateType === 'Exclusive') {
+                         $('#basePrice').val(mrpPrice.toFixed(2));
+                     }
+                 } else {
+                     $('#basePrice').val('');
+                 }
+
+                 if (!isNaN(mrpPrice2)) {
+                     if (rateType === 'Inclusive') {
+                         var basePrice2 = mrpPrice2 / (1 + taxRate / 100);
+                         $('#basePrice2').val(basePrice2.toFixed(2));
+                     } else if (rateType === 'Exclusive') {
+                         $('#basePrice2').val(mrpPrice2.toFixed(2));
+                     }
+                 } else {
+                     $('#basePrice2').val('');
+                 }
+             }
+
+             $('#rateType, #taxRate, #mrpPrice, #mrpPrice2').on('change keyup', calculateTax);
+
+             // Trigger calculation on load (for edit mode)
+             calculateTax();
+
+        });
+    </script>
+}

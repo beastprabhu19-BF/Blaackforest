@@ -1,0 +1,442 @@
+@page
+@model BigBakeryERP.Pages.BranchStockReportModel
+@{
+    ViewData["Title"] = "Branch Stock Report";
+}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Branch Stock Report</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        .excel-text { mso-number-format: "\@@"; }
+        /* --- Standard Portlet Styles --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+            box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        }
+
+            .portlet.box.red {
+                border: 0px solid #e7505a;
+                border-top: 0;
+            }
+
+                .portlet.box.red > .portlet-title {
+                    background-color: #e7505a;
+                    color: #fff;
+                    padding: 10px 15px;
+                    display: flex;
+                    align-items: center;
+                }
+
+        .caption {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .portlet-body {
+            padding: 15px;
+        }
+
+        /* --- Form & Table --- */
+        .form-label {
+            font-weight: bold;
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 0.3rem;
+        }
+
+        .form-control-sm, .form-select-sm {
+            font-size: 1.3rem;
+            border-radius: 2px;
+        }
+
+        .table thead th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #dee2e6;
+            vertical-align: middle;
+        }
+
+        .table tbody td {
+            font-size: 1.3rem;
+            vertical-align: middle;
+            border: 1px solid #e7ecf1;
+            padding: 8px;
+        }
+
+        .text-end {
+            text-align: right !important;
+        }
+
+        .print-only {
+            display: none;
+        }
+
+        /* --- Print --- */
+        @@media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+                margin-bottom: 0 !important;
+            }
+
+            .print-only > div {
+                margin-bottom: 5px !important;
+                padding-bottom: 5px !important;
+            }
+
+            .portlet {
+                margin-top: 0 !important;
+                padding-top: 0 !important;
+            }
+
+            .portlet-body {
+                padding-top: 0 !important;
+            }
+
+            #report-store-info {
+                margin-top: 0 !important;
+                margin-bottom: 10px !important;
+            }
+
+            /* Make all printed text bold, larger, and Times New Roman */
+            body, table, th, td, h2, p, div, span, strong {
+                font-weight: bold !important;
+                font-family: 'Times New Roman', Times, serif !important;
+            }
+
+            #report-table {
+                font-size: 16px !important;
+            }
+            #report-table th, #report-table td {
+                font-size: 16px !important;
+                padding: 8px 6px !important;
+            }
+
+            #report-data-section {
+                display: block !important;
+            }
+
+            .portlet {
+                border: none !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .portlet-title {
+                display: none !important;
+            }
+
+            /* High specificity overrides to strip sidebar and page layout margins on print */
+            body, 
+            .page-container, 
+            .page-content-wrapper, 
+            .page-content-wrapper .page-content,
+            body.page-sidebar-closed .page-content-wrapper .page-content,
+            body.page-sidebar-closed-hide-logo .page-content-wrapper .page-content,
+            .page-content,
+            .container {
+                margin: 0 !important;
+                padding: 0 !important;
+                margin-left: 0 !important;
+                padding-left: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                float: none !important;
+                background: #fff !important;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+
+        /* Responsive layout for receipt and thermal printers */
+        @@media print and (max-width: 120mm) {
+            body {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .container {
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            .print-header-meta {
+                flex-direction: column !important;
+                gap: 5px !important;
+                align-items: flex-start !important;
+                font-size: 11px !important;
+            }
+
+            .print-only h2 {
+                font-size: 18px !important;
+            }
+
+            #report-table {
+                width: 100% !important;
+                font-size: 13px !important;
+                border-collapse: collapse !important;
+                border: none !important;
+            }
+
+            #report-table th {
+                padding: 5px 2px !important;
+                font-size: 13px !important;
+                border-top: 1px solid #000 !important;
+                border-bottom: 1px solid #000 !important;
+                border-left: none !important;
+                border-right: none !important;
+            }
+
+            #report-table td {
+                padding: 5px 2px !important;
+                font-size: 12px !important;
+                border: none !important;
+                word-wrap: break-word !important;
+            }
+
+            /* Add a dashed bottom border on the last row */
+            #report-table tbody tr:last-child td {
+                border-bottom: 1px dashed #000 !important;
+            }
+
+            /* Set explicit widths for the 4-column grid on 80mm thermal paper */
+            #report-table th:nth-child(1), #report-table td:nth-child(1) {
+                width: 25% !important;
+                text-align: left !important;
+            }
+            #report-table th:nth-child(2), #report-table td:nth-child(2) {
+                width: 40% !important;
+                text-align: left !important;
+            }
+            #report-table th:nth-child(3), #report-table td:nth-child(3) {
+                width: 18% !important;
+                text-align: right !important;
+            }
+            #report-table th:nth-child(4), #report-table td:nth-child(4) {
+                width: 17% !important;
+                text-align: right !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="width: 1300px; max-width: 95vw;">
+        <!-- Print Header -->
+        <div class="print-only mb-4">
+            <div style="text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px;">
+                <h2 style="font-weight: bold; margin: 0; text-transform: uppercase;">Branch Stock Report</h2>
+                <div class="print-header-meta" style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 1.2rem;">
+                    <div><strong>Branch:</strong> <span id="print-branch-name"></span></div>
+                    <div><strong>Category:</strong> <span id="print-category-name"></span></div>
+                    <div><strong>Date/Time:</strong> <span id="print-date-time"></span></div>
+                </div>
+            </div>
+        </div>
+
+
+        <form id="report-filters-form">
+            @Html.AntiForgeryToken()
+            <div class="portlet box red mb-3 no-print">
+                <div class="portlet-title">
+                    <div class="caption"><i class="fa fa-file-text-o"></i>Branch Stock Report</div>
+                </div>
+                <div class="portlet-body">
+
+                    <!-- Row 1: Filters -->
+                    <div class="row">
+
+                        <div class="col-md-4">
+                            <label class="form-label">Select Branch</label>
+                            <select id="filter-branch" name="branchTenantId" class="form-control form-control-sm" asp-items="Model.Branches" disabled="@(!Model.IsAdmin ? "disabled" : null)">
+                                @if (Model.IsAdmin)
+                                {
+                                    <option value="">-- Select Branch --</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Select Category</label>
+                            <select id="filter-category" name="categoryId" class="form-control form-control-sm" asp-items="Model.Categories">
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Search Item</label>
+                            <input type="text" id="filter-search" name="searchTerm"
+                                   class="form-control form-control-sm"
+                                   placeholder="Enter item name..." />
+                        </div>
+
+                    </div>
+
+                    <!-- Row 2: Buttons (Left Aligned) -->
+                    <div class="row" style="margin-top: 15px;">
+                        <div class="col-md-12">
+                            <button type="button" class="btn btn-success btn-sm" id="btnGenerate">Generate Report</button>
+                            <button type="button" class="btn btn-warning btn-sm" id="btnPrint">Print</button>
+                            <button type="button" class="btn btn-primary btn-sm" id="btnExportExcel">Export Excel</button>
+                        </div>
+                    </div>
+
+                </div>
+
+
+            </div>
+        </form>
+
+        <div class="portlet box red" id="report-data-section" style="display: none;">
+            <div class="portlet-title">
+                <div class="caption"><i class="fa fa-list-alt"></i> Stock Data</div>
+            </div>
+            <div class="portlet-body">
+                <h5 class="text-danger fw-bold mb-3" id="report-store-info"></h5>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover" id="report-table">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Item Name</th>
+                                <th class="text-end">Quantity</th>
+                                <th class="text-end">Value</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            Table2Excel.extend((cell, cellText) => {
+                if (cell.classList.contains('excel-text')) {
+                    return {
+                        t: 's',
+                        v: cellText
+                    };
+                }
+                return null;
+            });
+
+            var token = $('input[name="__RequestVerificationToken"]').val();
+
+            // 1. Generate Report Button
+            $('#btnGenerate').on('click', function() {
+                var $btn = $(this);
+                $btn.prop('disabled', true).text('Generating...');
+
+                // Clear search box when reloading data
+                $('#filter-search').val('');
+
+                var branchId = $('#filter-branch').val();
+                var categoryId = $('#filter-category').val();
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=GenerateReport',
+                    data: { branchTenantId: branchId, categoryId: categoryId }, // Passes categoryId
+                    success: function(response) {
+                        buildTableBody(response);
+
+                        var branchName = $("#filter-branch option:selected").text();
+                        if(branchName === "-- Select Branch --" || branchName === "") branchName = "All Branches";
+                        $('#report-store-info').text("Stock Report for: " + branchName);
+
+                        $('#report-data-section').show();
+                    },
+                    error: function() {
+                        alert('Error generating report.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).text('Generate Report');
+                    }
+                });
+            });
+
+            // 2. Client-Side Search Logic (Filters the table instantly)
+            $('#filter-search').on('keyup', function() {
+                var value = $(this).val().toLowerCase();
+                $("#report-table-body tr").filter(function() {
+                    // Toggle visibility based on text match
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+                });
+            });
+
+            function buildTableBody(rows) {
+                var $tbody = $('#report-table-body');
+                $tbody.empty();
+
+                if (!rows || rows.length === 0) {
+                    $tbody.html('<tr><td colspan="4" class="text-center">No stock data found.</td></tr>');
+                    return;
+                }
+
+                $.each(rows, function(i, row) {
+                    var html = `
+                        <tr>
+                            <td class="excel-text">${row.category}</td>
+                            <td class="excel-text">${row.itemName}</td>
+                            <td class="text-end">${parseFloat(row.quantity).toFixed(0)} ${row.unit}</td>
+                            <td class="text-end">${parseFloat(row.value).toFixed(2)}</td>
+                        </tr>
+                    `;
+                    $tbody.append(html);
+                });
+            }
+
+            // Print Button
+            $('#btnPrint').on('click', function() {
+                var branchName = $("#filter-branch option:selected").text();
+                if(branchName === "-- Select Branch --" || branchName === "") branchName = "All Branches";
+                $('#print-branch-name').text(branchName);
+
+                var catName = $("#filter-category option:selected").text();
+                if(catName === "-- Select Category --" || catName === "") catName = "All Categories";
+                $('#print-category-name').text(catName);
+
+                var now = new Date();
+                var dateTimeStr = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                $('#print-date-time').text(dateTimeStr);
+
+                window.print();
+            });
+
+            // Export Excel
+            $('#btnExportExcel').on('click', function() {
+                var table2excel = new Table2Excel();
+                table2excel.export(document.querySelectorAll("#report-table"), "BranchStockReport");
+            });
+        });
+    </script>
+</body>
+</html>

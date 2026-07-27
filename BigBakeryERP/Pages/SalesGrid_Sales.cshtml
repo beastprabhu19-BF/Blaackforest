@@ -1,0 +1,736 @@
+@page
+@model BigBakeryERP.Pages.SalesGridSalesModel
+@{
+    ViewData["Title"] = "Sales Details";
+}
+<input type="hidden" id="setting_CancelCode" value="@Model.CancelCode" />
+
+<style>
+    .portlet {
+        background-color: #fff;
+        border: 1px solid #e7ecf1;
+        margin-bottom: 20px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .portlet.box.red > .portlet-title {
+        background-color: #e7505a;
+        color: #fff;
+        padding: 10px 15px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .caption {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .actions {
+        margin-left: auto;
+    }
+
+    .portlet-body {
+        padding: 15px;
+    }
+
+    .filter-section {
+        background-color: #f8f9fa;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-radius: 4px;
+    }
+
+    .filter-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+
+    .filter-item {
+        flex: 1;
+        min-width: 150px;
+    }
+
+    .filter-item label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .filter-item input,
+    .filter-item select {
+        width: 100%;
+        padding: 6px 10px;
+        border: 1px solid #ddd;
+        border-radius: 3px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table {
+        width: 100%;
+        table-layout: auto;
+        white-space: nowrap;
+    }
+
+    .table thead th {
+        background-color: #f8f9fa;
+        color: #333;
+        font-weight: 700;
+        font-size: 1.1rem;
+        border: 1px solid #dee2e6;
+        vertical-align: middle;
+        text-align: center;
+        padding: 10px 8px;
+        white-space: nowrap;
+    }
+
+    .table tbody td {
+        font-size: 1.1rem;
+        vertical-align: middle;
+        border: 1px solid #e7ecf1;
+        padding: 8px;
+        text-align: center;
+    }
+
+    .table tbody td.text-left {
+        text-align: left;
+    }
+
+    .table tbody td.text-right {
+        text-align: right;
+    }
+
+    .badge {
+        padding: 5px 10px;
+        border-radius: 3px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .badge-success {
+        background-color: #5cb85c;
+        color: white;
+    }
+
+    .badge-danger {
+        background-color: #d9534f;
+        color: white;
+    }
+
+    .badge-info {
+        background-color: #5bc0de;
+        color: white;
+    }
+
+    .btn {
+        padding: 4px 8px;
+        font-size: 0.85rem;
+        border-radius: 3px;
+        cursor: pointer;
+        border: none;
+        white-space: nowrap;
+        margin: 2px;
+    }
+
+    .btn-primary {
+        background-color: #337ab7;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background-color: #286090;
+    }
+
+    .btn-info {
+        background-color: #5bc0de;
+        color: white;
+    }
+
+    .btn-info:hover {
+        background-color: #46b8da;
+    }
+
+    .btn-warning {
+        background-color: #f0ad4e;
+        color: white;
+    }
+
+    .btn-warning:hover {
+        background-color: #ec971f;
+    }
+
+    .btn-danger {
+        background-color: #d9534f;
+        color: white;
+    }
+
+    .btn-danger:hover {
+        background-color: #c9302c;
+    }
+
+    .btn-sm {
+        padding: 4px 8px;
+        font-size: 0.8rem;
+    }
+
+    .text-right {
+        text-align: right !important;
+    }
+</style>
+
+<div class="portlet box red">
+    <div class="portlet-title">
+        <div class="caption">
+            <i class="fa fa-list"></i> SALES DETAILS
+        </div>
+        <div class="actions">
+            @if (Model.CanAdd)
+            {
+                <a asp-page="/Billing_Sales" class="btn btn-primary btn-sm">
+                    <i class="fa fa-plus"></i> ADD NEW BILL
+                </a>
+            }
+        </div>
+    </div>
+    <div class="portlet-body">
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <form method="get">
+                <div class="filter-row">
+                    <div class="filter-item">
+                        <label>Daily BillNo</label>
+                        <input type="text" name="SearchBillNo" value="@Model.SearchBillNo" placeholder="Enter Bill No" />
+                    </div>
+                    <div class="filter-item">
+                        <label>Select From Date</label>
+                        <input type="date" name="FromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="filter-item">
+                        <label>Enter Attc</label>
+                        <input type="text" placeholder="Enter Attc" />
+                    </div>
+                    <div class="filter-item" style="flex: 0;">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-search"></i> Search
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <p style="margin-bottom: 10px; font-weight: 600;">Last 5 Sales Bills: @Model.SalesList.Count</p>
+
+        <!-- Bill Details Table -->
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Bill No</th>
+                        <th>Daily Bill No</th>
+                        <th>Contact Name</th>
+                        <th>Total Amount</th>
+                        <th>Attender</th>
+                        <th>Payment Mode</th>
+                        <th>Cancel Sales</th>
+                        <th>View Details</th>
+                        <th>Print</th>
+                        <th>Preview Print</th>
+                        <th>Kot Print</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.SalesList != null && Model.SalesList.Count > 0)
+                    {
+                        foreach (var sale in Model.SalesList)
+                        {
+                            <tr>
+                                <td>@sale.BillNo</td>
+                                <td>@sale.DailyBillNo</td>
+                                <td class="text-left">@sale.ContactName</td>
+                                <td class="text-right">@sale.TotalAmount.ToString("N2")</td>
+                                <td>@sale.Attender</td>
+                                <td>
+                                    @sale.PaymentModeName
+                                    @if (Model.CanEdit)
+                                    {
+                                        <button type="button" class="btn btn-warning btn-sm" onclick="openEditPaymentModal(@sale.SalesId, @sale.IPayMode)" title="Edit Payment Mode">
+                                            <i class="fa fa-pencil"></i>
+                                        </button>
+                                    }
+                                </td>
+                                <td>
+                                    @if (Model.CanDelete && sale.Status != "Cancelled")
+                                    {
+                                        <form method="post" asp-page-handler="Cancel" asp-route-id="@sale.SalesId" style="display:inline;" onsubmit="return confirmAndAuthorizeCancel();">
+                                            <button type="submit" class="btn btn-danger btn-sm">
+                                                <i class="fa fa-times"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-info btn-sm" onclick="viewBillDetails(@sale.SalesId)">
+                                        <i class="fa fa-eye"></i>
+                                    </button>
+                                </td>
+                                <td>
+                                    <form method="post" asp-page-handler="Print" asp-route-id="@sale.SalesId" style="display:inline;">
+                                        <button type="submit" class="btn btn-primary btn-sm">
+                                            <i class="fa fa-print"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <form method="post" asp-page-handler="Preview" asp-route-id="@sale.SalesId" style="display:inline;">
+                                        <button type="submit" class="btn btn-warning btn-sm">
+                                            <i class="fa fa-file-text"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <form method="post" asp-page-handler="KotPrint" asp-route-id="@sale.SalesId" style="display:inline;" target="_blank">
+                                        <button type="submit" class="btn btn-info btn-sm">
+                                            <i class="fa fa-cutlery"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="11" style="text-align: center; padding: 20px;">
+                                No sales records found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Bill Details Modal -->
+<div id="billDetailsModal" style="display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4);">
+    <div style="background-color: #fefefe; margin: 3% auto; padding: 0; border: 1px solid #888; width: 85%; max-width: 1100px; border-radius: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+        <div style="padding: 15px; background-color: #e7505a; color: white; border-radius: 5px 5px 0 0; display: flex; justify-content: space-between; align-items: center;">
+            <h4 style="margin: 0;">
+                Bill Details 
+                <button id="viewItemsBtn" onclick="toggleItemsView()" style="background: #fff; color: #e7505a; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; margin-left: 10px; font-weight: bold;">
+                    i
+                </button>
+            </h4>
+            <button onclick="closeBillDetails()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+        </div>
+        <div style="padding: 20px;">
+            <!-- Bill Header Info (Horizontal) -->
+            <div id="billHeaderSection" style="overflow-x: auto;">
+                <table class="table table-bordered" style="font-size: 0.85rem; margin-bottom: 0; min-width: 100%;">
+                    <thead>
+                        <tr style="background-color: #f8f9fa;">
+                            <th style="min-width: 80px;">Bill No.</th>
+                            <th style="min-width: 120px;">Customer Name</th>
+                            <th style="min-width: 140px;">Bill Date</th>
+                            <th style="min-width: 100px;">Sales Type</th>
+                            <th style="min-width: 80px;">Status</th>
+                            <th style="min-width: 90px;">Cancel status</th>
+                            <th style="min-width: 90px;">Net Amount</th>
+                            <th style="min-width: 90px;">Disc.Amount</th>
+                            <th style="min-width: 90px;">Tax Amount</th>
+                            <th style="min-width: 100px;">Total Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td id="modal-billno"></td>
+                            <td id="modal-customer"></td>
+                            <td id="modal-date"></td>
+                            <td id="modal-salestype"></td>
+                            <td id="modal-status"></td>
+                            <td id="modal-cancelstatus"></td>
+                            <td class="text-right" id="modal-netamount"></td>
+                            <td class="text-right" id="modal-discount"></td>
+                            <td class="text-right" id="modal-tax"></td>
+                            <td class="text-right"><strong id="modal-total"></strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Payment Breakdown Section (For Multi-Payment) -->
+            <div id="paymentBreakdownSection" style="display: none; margin-top: 15px;">
+                <h5 style="color: #e7505a; margin-bottom: 10px;">Payment Breakdown (Multi-Payment)</h5>
+                <table class="table table-bordered" style="font-size: 0.9rem; width: auto; min-width: 300px;">
+                    <thead>
+                        <tr style="background-color: #f8f9fa;">
+                            <th>Mode</th>
+                            <th class="text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modal-payment-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Bill Items Section (Hidden by default) -->
+            <div id="billItemsSection" style="display: none; margin-top: 20px;">
+                <h5 style="color: #e7505a; margin-bottom: 10px;">Bill Items</h5>
+                <table class="table table-bordered table-striped" style="font-size: 0.9rem;">
+                    <thead>
+                        <tr style="background-color: #f8f9fa;">
+                            <th>Item Name</th>
+                            <th class="text-right">Quantity</th>
+                            <th class="text-right">Unit Price</th>
+                            <th class="text-right">Tax</th>
+                            <th class="text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modal-items-body">
+                        <!-- Items will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Payment Mode Modal -->
+<div id="editPaymentModal" style="display: none; position: fixed; z-index: 10000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4);">
+    <div style="background-color: #fefefe; margin: 10% auto; padding: 0; border: 1px solid #888; width: 500px; border-radius: 5px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+        <div style="padding: 15px; background-color: #f0ad4e; color: white; border-radius: 5px 5px 0 0; display: flex; justify-content: space-between; align-items: center;">
+            <h4 style="margin: 0;">Update Payment Mode</h4>
+            <button onclick="closeEditPaymentModal()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+        </div>
+        <div style="padding: 20px;">
+            <form method="post" asp-page-handler="UpdatePaymentMode" onsubmit="return validateAndPrepareSplitData()">
+                <input type="hidden" id="edit-payment-salesid" name="salesId" />
+                <input type="hidden" id="edit-payment-total-amount" />
+                <input type="hidden" id="edit-payment-splitdata" name="splitDataJson" />
+                
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600;">
+                        <input type="checkbox" id="edit-payment-ismulti" name="isMultiPayment" value="true" onchange="toggleEditSplitUI()" style="width: 18px; height: 18px;" />
+                        <input type="hidden" name="isMultiPayment" value="false" />
+                        Multi-Payment (Split)
+                    </label>
+                </div>
+
+                <div id="single-payment-section" class="form-group" style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Select Payment Mode</label>
+                    <select id="edit-payment-modeid" name="paymentModeId" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 3px;">
+                        @foreach (var mode in Model.PaymentModes)
+                        {
+                            <option value="@mode.PaymentId">@mode.PaymentModeName</option>
+                        }
+                    </select>
+                </div>
+
+                <div id="multi-payment-section" style="display: none; border: 1px solid #ddd; padding: 10px; border-radius: 4px; background: #f9f9f9;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h5 style="margin: 0; font-size: 14px; font-weight: 600;">Split Breakdown</h5>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="addEditSplitRow()">+ Add Mode</button>
+                    </div>
+                    <table class="table table-bordered" style="font-size: 12px; margin-bottom: 5px;">
+                        <thead>
+                            <tr style="background: #eee;">
+                                <th>Mode</th>
+                                <th style="width: 120px;">Amount</th>
+                                <th style="width: 40px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="edit-split-tbody">
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th style="text-align: right;">Total Split:</th>
+                                <th id="edit-split-total-label" style="text-align: right;">0.00</th>
+                                <th></th>
+                            </tr>
+                            <tr>
+                                <th style="text-align: right;">Bill Total:</th>
+                                <th id="edit-bill-total-label" style="text-align: right;">0.00</th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <p id="edit-split-error" style="color: red; font-size: 12px; margin: 5px 0; display: none;">Split total must match Bill total!</p>
+                </div>
+
+                <div style="text-align: right; margin-top: 20px;">
+                    <button type="button" class="btn btn-default" onclick="closeEditPaymentModal()" style="background: #eee; padding: 6px 12px; border: 1px solid #ccc; border-radius: 3px; cursor: pointer;">Cancel</button>
+                    <button type="submit" class="btn btn-warning" style="background: #f0ad4e; color: white; padding: 6px 12px; border: none; border-radius: 3px; cursor: pointer; margin-left: 10px;">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentSalesId = null;
+    let itemsLoaded = false;
+
+    function openEditPaymentModal(salesId, currentModeId) {
+        document.getElementById('edit-payment-salesid').value = salesId;
+        document.getElementById('edit-payment-modeid').value = currentModeId;
+        
+        // Reset Multi-payment UI
+        document.getElementById('edit-payment-ismulti').checked = (currentModeId == 0);
+        document.getElementById('edit-split-tbody').innerHTML = '';
+        document.getElementById('edit-split-error').style.display = 'none';
+        
+        // Fetch full bill details for amount and current splits
+        fetch(`/SalesGrid_Sales?handler=GetBillDetails&id=${salesId}`)
+            .then(response => response.json())
+            .then(data => {
+                const total = parseFloat(data.total || 0);
+                document.getElementById('edit-payment-total-amount').value = total;
+                document.getElementById('edit-bill-total-label').textContent = total.toFixed(2);
+                
+                if (data.isSplit && data.paymentBreakdown) {
+                    data.paymentBreakdown.forEach(p => {
+                        // We need the ID for the split, but our breakdown only has mode name.
+                        // Let's find the ID from the select options.
+                        const modeId = findPaymentModeIdByName(p.mode);
+                        addEditSplitRow(modeId, p.amount);
+                    });
+                }
+                
+                toggleEditSplitUI();
+                document.getElementById('editPaymentModal').style.display = 'block';
+            });
+    }
+
+    function findPaymentModeIdByName(name) {
+        const select = document.getElementById('edit-payment-modeid');
+        for (let option of select.options) {
+            if (option.text === name) return option.value;
+        }
+        return "";
+    }
+
+    function toggleEditSplitUI() {
+        const isMulti = document.getElementById('edit-payment-ismulti').checked;
+        document.getElementById('single-payment-section').style.display = isMulti ? 'none' : 'block';
+        document.getElementById('multi-payment-section').style.display = isMulti ? 'block' : 'none';
+        
+        if (isMulti && document.getElementById('edit-split-tbody').children.length === 0) {
+            addEditSplitRow();
+        }
+        updateEditSplitTotal();
+    }
+
+    function addEditSplitRow(modeId = "", amount = "") {
+        const tbody = document.getElementById('edit-split-tbody');
+        const row = document.createElement('tr');
+        
+        // Clone options from the main select
+        const mainSelect = document.getElementById('edit-payment-modeid');
+        let optionsHtml = "";
+        for (let opt of mainSelect.options) {
+            const selected = opt.value == modeId ? "selected" : "";
+            optionsHtml += `<option value="${opt.value}" ${selected}>${opt.text}</option>`;
+        }
+
+        row.innerHTML = `
+            <td><select class="split-mode-select" style="width:100%; padding:4px;">${optionsHtml}</select></td>
+            <td><input type="number" class="split-amount-input" value="${amount}" step="0.01" oninput="updateEditSplitTotal()" style="width:100%; padding:4px; text-align:right;" /></td>
+            <td style="text-align:center;"><button type="button" onclick="this.closest('tr').remove(); updateEditSplitTotal();" style="border:none; background:none; color:red; cursor:pointer;"><i class="fa fa-trash"></i></button></td>
+        `;
+        tbody.appendChild(row);
+        updateEditSplitTotal();
+    }
+
+    function updateEditSplitTotal() {
+        let total = 0;
+        document.querySelectorAll('.split-amount-input').forEach(input => {
+            total += parseFloat(input.value || 0);
+        });
+        document.getElementById('edit-split-total-label').textContent = total.toFixed(2);
+        
+        const billTotal = parseFloat(document.getElementById('edit-payment-total-amount').value || 0);
+        const errorMsg = document.getElementById('edit-split-error');
+        if (Math.abs(total - billTotal) > 0.01 && document.getElementById('edit-payment-ismulti').checked) {
+            errorMsg.style.display = 'block';
+        } else {
+            errorMsg.style.display = 'none';
+        }
+    }
+
+    function validateAndPrepareSplitData() {
+        const isMulti = document.getElementById('edit-payment-ismulti').checked;
+        if (!isMulti) return true;
+
+        let total = 0;
+        const splits = [];
+        let valid = true;
+
+        document.querySelectorAll('#edit-split-tbody tr').forEach(row => {
+            const modeId = row.querySelector('.split-mode-select').value;
+            const amount = parseFloat(row.querySelector('.split-amount-input').value || 0);
+            
+            if (!modeId || amount <= 0) valid = false;
+            
+            total += amount;
+            splits.push({ PaymentModeId: parseInt(modeId), Amount: amount });
+        });
+
+        const billTotal = parseFloat(document.getElementById('edit-payment-total-amount').value || 0);
+        if (!valid || Math.abs(total - billTotal) > 0.01 || splits.length === 0) {
+            alert("Please ensure all split rows are valid and the total matches the bill total.");
+            return false;
+        }
+
+        document.getElementById('edit-payment-splitdata').value = JSON.stringify(splits);
+        console.log("Preparing split data:", document.getElementById('edit-payment-splitdata').value);
+        return true;
+    }
+
+    function closeEditPaymentModal() {
+        document.getElementById('editPaymentModal').style.display = 'none';
+    }
+
+    function viewBillDetails(salesId) {
+        currentSalesId = salesId;
+        itemsLoaded = false;
+        
+        // Hide items section and reset button
+        document.getElementById('billItemsSection').style.display = 'none';
+        
+        // Fetch bill details via AJAX
+        fetch(`/SalesGrid_Sales?handler=GetBillDetails&id=${salesId}`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('modal-billno').textContent = data.billNo || '';
+                document.getElementById('modal-customer').textContent = data.customerName || '';
+                document.getElementById('modal-date').textContent = data.billDate || '';
+                document.getElementById('modal-salestype').textContent = data.salesType || 'Cash to cancel';
+                document.getElementById('modal-status').innerHTML = data.status === 'Cancelled' 
+                    ? '<span class="badge badge-danger">Cancelled</span>' 
+                    : '<span class="badge badge-success">' + (data.status || 'Active') + '</span>';
+                document.getElementById('modal-cancelstatus').textContent = data.cancelStatus ? 'Yes' : 'No';
+                document.getElementById('modal-netamount').textContent = parseFloat(data.netAmount || 0).toFixed(2);
+                document.getElementById('modal-discount').textContent = parseFloat(data.discount || 0).toFixed(2);
+                document.getElementById('modal-tax').textContent = parseFloat(data.tax || 0).toFixed(2);
+                document.getElementById('modal-total').textContent = 'INR ' + parseFloat(data.total || 0).toFixed(2);
+                
+                // Payment Breakdown
+                const breakdownSection = document.getElementById('paymentBreakdownSection');
+                const breakdownBody = document.getElementById('modal-payment-body');
+                breakdownBody.innerHTML = '';
+                
+                if (data.isSplit && data.paymentBreakdown && data.paymentBreakdown.length > 0) {
+                    data.paymentBreakdown.forEach(p => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `<td>${p.mode}</td><td class="text-right">${parseFloat(p.amount).toFixed(2)}</td>`;
+                        breakdownBody.appendChild(row);
+                    });
+                    breakdownSection.style.display = 'block';
+                } else {
+                    breakdownSection.style.display = 'none';
+                }
+
+                document.getElementById('billDetailsModal').style.display = 'block';
+            })
+            .catch(error => {
+                console.error('Error fetching bill details:', error);
+                alert('Error loading bill details');
+            });
+    }
+
+    function toggleItemsView() {
+        const itemsSection = document.getElementById('billItemsSection');
+        
+        if (itemsSection.style.display === 'none') {
+            // Show items section
+            if (!itemsLoaded) {
+                loadBillItems();
+            } else {
+                itemsSection.style.display = 'block';
+            }
+        } else {
+            // Hide items section
+            itemsSection.style.display = 'none';
+        }
+    }
+
+    function loadBillItems() {
+        if (!currentSalesId) return;
+        
+        fetch(`/SalesGrid_Sales?handler=GetBillItems&id=${currentSalesId}`)
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('modal-items-body');
+                tbody.innerHTML = '';
+                
+                if (data && data.items && data.items.length > 0) {
+                    data.items.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${item.itemName}</td>
+                            <td class="text-right">${parseFloat(item.quantity).toFixed(2)}</td>
+                            <td class="text-right">${parseFloat(item.unitPrice).toFixed(2)}</td>
+                            <td class="text-right">${parseFloat(item.tax || 0).toFixed(2)}%</td>
+                            <td class="text-right">${parseFloat(item.amount).toFixed(2)}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center">No items found</td></tr>';
+                }
+                
+                itemsLoaded = true;
+                document.getElementById('billItemsSection').style.display = 'block';
+            })
+            .catch(error => {
+                console.error('Error fetching bill items:', error);
+                alert('Error loading bill items');
+            });
+    }
+
+    function closeBillDetails() {
+        document.getElementById('billDetailsModal').style.display = 'none';
+        document.getElementById('billItemsSection').style.display = 'none';
+        itemsLoaded = false;
+        currentSalesId = null;
+    }
+
+     function confirmAndAuthorizeCancel() {
+        var savedCode = document.getElementById('setting_CancelCode').value || "";
+        if (savedCode.trim() !== "") {
+            var pass = prompt("Enter Manager Password to authorize cancellation:");
+            if (pass === null) return false; // Cancel clicked
+            if (pass.trim() !== savedCode.trim()) {
+                alert("Incorrect Cancel Password!");
+                return false;
+            }
+        }
+        return confirm('Are you sure you want to cancel this bill?');
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+        var modal = document.getElementById('billDetailsModal');
+        var editModal = document.getElementById('editPaymentModal');
+        if (event.target == modal) {
+            closeBillDetails();
+        }
+        if (event.target == editModal) {
+            closeEditPaymentModal();
+        }
+    }
+</script>

@@ -1,0 +1,149 @@
+@page
+@model BigBakeryERP.Pages.KDSDisplayModel
+@{
+    ViewData["Title"] = "Kitchen Display";
+}
+
+@section Styles {
+    <style>
+        .portlet.box.blue-hoki {
+            border: 1px solid #67809f;
+            border-top: 0;
+        }
+        .portlet.box.blue-hoki > .portlet-title {
+            background-color: #67809f;
+            color: #FFFFFF;
+            padding: 5px 10px;
+        }
+        .portlet.box.blue-hoki > .portlet-title > .caption {
+            color: #FFFFFF;
+        }
+        .portlet-body {
+            padding: 10px;
+            background-color: #fff;
+        }
+        .kds-card {
+            margin-bottom: 20px;
+        }
+        .table-light thead tr th {
+            color: #7f8fa4;
+            text-transform: uppercase;
+            font-size: 11px;
+            font-weight: 600;
+        }
+    </style>
+}
+
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li>
+            <span>Kitchen Display</span>
+        </li>
+    </ul>
+    <div class="page-toolbar">
+        <div class="btn-group pull-right">
+            <button type="button" class="btn btn-fit-height btn-outline blue" onclick="location.reload()">
+                <i class="fa fa-refresh"></i> Refresh
+            </button>
+        </div>
+    </div>
+</div>
+
+<h3 class="page-title"> Kitchen Display System
+    <small>Active Orders</small>
+</h3>
+
+@Html.AntiForgeryToken()
+
+<div class="row" id="kds-container">
+    @if (!Model.ActiveKOTs.Any())
+    {
+        <div class="col-md-12">
+            <div class="note note-info">
+                <h4 class="block">No Active Orders</h4>
+                <p> Currently there are no orders pending in the kitchen. </p>
+            </div>
+        </div>
+    }
+    else
+    {
+        @foreach (var group in Model.ActiveKOTs)
+        {
+            <div class="col-md-3 kds-card">
+                <div class="portlet box blue-hoki">
+                    <div class="portlet-title">
+                        <div class="caption">
+                            <i class="fa fa-cutlery"></i>
+                            <span class="caption-subject bold uppercase">@group.TableName</span>
+                            <span class="caption-helper" style="color: #eee;">KOT: @group.KotNo</span>
+                        </div>
+                    </div>
+                    <div class="portlet-body">
+                        <div class="table-scrollable table-scrollable-borderless">
+                            <table class="table table-hover table-light">
+                                <thead>
+                                    <tr class="uppercase">
+                                        <th> Item </th>
+                                        <th class="text-center"> Qty </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in group.Items)
+                                    {
+                                        <tr>
+                                            <td style="font-size: 12px;"> @item.ItemName
+                                                @if (!string.IsNullOrEmpty(item.CookingInstruction))
+                                                {
+                                                    <br/><small class="text-danger">(@item.CookingInstruction)</small>
+                                                }
+                                            </td>
+                                            <td class="text-center"> <span class="badge badge-success"> @((int)item.Qty) </span> </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="margin-top-10">
+                            <button type="button" class="btn btn-lg blue-hoki btn-block" onclick="closeKOT(@group.TableId, @group.KotNo)">
+                                <i class="fa fa-check"></i> COMPLETE
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-refresh every 5 seconds
+        setInterval(function() {
+            location.reload();
+        }, 5000);
+
+        function closeKOT(tableId, kotNo) {
+            if (!confirm('Are you sure you want to complete this KOT?')) return;
+
+            $.ajax({
+                url: '?handler=CloseKOT',
+                type: 'POST',
+                data: { tableId: tableId, kotNo: kotNo },
+                beforeSend: function (xhr) {
+                    xhr.setRequestHeader("RequestVerificationToken",
+                        $('input:hidden[name="__RequestVerificationToken"]').val());
+                },
+                success: function (response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + (response.message || 'Unknown error'));
+                    }
+                },
+                error: function () {
+                    alert('Server error occurred.');
+                }
+            });
+        }
+    </script>
+}

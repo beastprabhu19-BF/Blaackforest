@@ -1,0 +1,196 @@
+@page
+@model BigBakeryERP.Pages.AttenderBranchMapping_MasterModel
+@{
+    ViewData["Title"] = "Attender to Branch Mapping";
+}
+
+@section Styles {
+    <style>
+        .portlet { margin-bottom: 10px; border: 1px solid #e7ecf1; border-radius: 4px; background-color: #fff; }
+        .portlet.box.red { border: 1px solid #e7505a; border-top: 0; }
+        .portlet > .portlet-title { padding: 0 10px; min-height: 38px; border-bottom: 1px solid #e7ecf1; display: flex; align-items: center; }
+        .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; }
+        .portlet > .portlet-title > .caption { font-size: 14px; line-height: 14px; padding: 5px 0; font-weight: 700; text-transform: uppercase; }
+        .portlet > .portlet-body { padding: 15px; }
+        .form-label { font-weight: 600; margin-bottom: 5px; font-size: 13px; }
+        .form-control { height: 32px; padding: 2px 8px; font-size: 13px; }
+        .table thead th { background-color: #f8f9fa; font-weight: 700; text-transform: uppercase; font-size: 11px; padding: 8px; }
+        .table td { padding: 8px; font-size: 13px; vertical-align: middle; }
+        .search-container { display: flex; gap: 8px; margin-bottom: 12px; }
+        .attender-row.mapped-row { background-color: #f1fcf6; }
+    </style>
+}
+
+<div class="container-fluid p-2">
+    @Html.AntiForgeryToken()
+    
+    <div class="portlet box red">
+        <div class="portlet-title">
+            <div class="caption"><i class="fa fa-link"></i> ATTENDER TO BRANCH MAPPING</div>
+        </div>
+        <div class="portlet-body">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Select Branch</label>
+                    <select id="branch-select" class="form-control" asp-items="Model.Branches">
+                        <option value="">-- Select Branch --</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="mapping-panel" style="display: none;">
+                <hr />
+                <div class="row">
+                    <div class="col-12">
+                        <h5 class="bold text-uppercase mb-3" style="color: #e7505a;">
+                            <i class="fa fa-users"></i> Attenders List
+                        </h5>
+                        <div class="search-container">
+                            <input type="text" id="attender-search" class="form-control" placeholder="Search attenders by name or code..." style="max-width: 300px;" />
+                            <button type="button" id="btn-clear-search" class="btn btn-sm btn-secondary">Clear</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 50px;" class="text-center">Select</th>
+                                        <th style="width: 150px;">Code</th>
+                                        <th>Attender Name</th>
+                                        <th style="width: 120px;" class="text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attenders-tbody">
+                                    <!-- Dynamic rows will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            $('#branch-select').change(function() {
+                const branchId = $(this).val();
+                if (branchId) {
+                    loadAttenders(branchId);
+                    $('#mapping-panel').show();
+                } else {
+                    $('#mapping-panel').hide();
+                }
+            });
+
+            function loadAttenders(branchId) {
+                $('#attenders-tbody').html('<tr><td colspan="4" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading attenders...</td></tr>');
+                
+                $.getJSON(`?handler=AttendersForBranch&branchId=${branchId}`, function(data) {
+                    renderAttendersTable(data);
+                }).fail(function() {
+                    $('#attenders-tbody').html('<tr><td colspan="4" class="text-center text-danger">Failed to load attenders.</td></tr>');
+                });
+            }
+
+            function renderAttendersTable(attenders) {
+                let html = '';
+                if (!attenders || attenders.length === 0) {
+                    html = '<tr><td colspan="4" class="text-center text-muted">No active attenders found in this company.</td></tr>';
+                } else {
+                    attenders.forEach(function(att) {
+                        html += `
+                            <tr class="attender-row ${att.isMapped ? 'mapped-row' : ''}" data-name="${att.name.toLowerCase()}" data-code="${att.code.toLowerCase()}">
+                                <td class="text-center">
+                                    <input type="checkbox" class="chk-mapping" data-id="${att.attId}" ${att.isMapped ? 'checked' : ''} />
+                                </td>
+                                <td><strong>${att.code}</strong></td>
+                                <td class="att-name">${att.name}</td>
+                                <td class="text-center status-badge">
+                                    ${att.isMapped 
+                                        ? '<span class="badge bg-success text-white">Mapped</span>' 
+                                        : '<span class="badge bg-secondary text-white">Unmapped</span>'}
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+                $('#attenders-tbody').html(html);
+                filterAttendersList();
+            }
+
+            // Local Search/Filter
+            $('#attender-search').on('input', function() {
+                filterAttendersList();
+            });
+
+            $('#btn-clear-search').click(function() {
+                $('#attender-search').val('');
+                filterAttendersList();
+            });
+
+            function filterAttendersList() {
+                const query = $('#attender-search').val().toLowerCase().trim();
+                $('.attender-row').each(function() {
+                    const row = $(this);
+                    const name = row.data('name');
+                    const code = row.data('code');
+                    if (name.includes(query) || code.includes(query)) {
+                        row.show();
+                    } else {
+                        row.hide();
+                    }
+                });
+            }
+
+            // Handle Checkbox Mapping Toggle
+            $(document).on('change', '.chk-mapping', function() {
+                const checkbox = $(this);
+                const attId = checkbox.data('id');
+                const branchId = $('#branch-select').val();
+                const mapped = checkbox.is(':checked');
+                const row = checkbox.closest('tr');
+                const badgeCell = row.find('.status-badge');
+
+                // Temporarily disable check interaction during request
+                checkbox.prop('disabled', true);
+
+                $.ajax({
+                    type: "POST",
+                    url: "?handler=ToggleMapping",
+                    data: {
+                        attId: attId,
+                        branchId: branchId,
+                        mapped: mapped
+                    },
+                    headers: { "RequestVerificationToken": token },
+                    success: function(res) {
+                        checkbox.prop('disabled', false);
+                        if (res.success) {
+                            if (mapped) {
+                                row.addClass('mapped-row');
+                                badgeCell.html('<span class="badge bg-success text-white">Mapped</span>');
+                            } else {
+                                row.removeClass('mapped-row');
+                                badgeCell.html('<span class="badge bg-secondary text-white">Unmapped</span>');
+                            }
+                        } else {
+                            // Revert state on failure
+                            checkbox.prop('checked', !mapped);
+                            alert(res.message);
+                        }
+                    },
+                    error: function() {
+                        checkbox.prop('disabled', false);
+                        checkbox.prop('checked', !mapped);
+                        alert("An error occurred while updating the mapping.");
+                    }
+                });
+            });
+        });
+    </script>
+}

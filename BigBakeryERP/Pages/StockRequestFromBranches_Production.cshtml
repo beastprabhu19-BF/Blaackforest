@@ -1,0 +1,972 @@
+@page
+@model BigBakeryERP.Pages.StockRequestFromBranchesModel
+@{
+    ViewData["Title"] = "Stock Request From Branches";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stock Request From Branches</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        /* --- Bootstrap Grid Essentials (From DailyStockRequest) --- */
+        .row {
+            --bs-gutter-x: 1.5rem; /* g-3 gutter */
+            --bs-gutter-y: 1.5rem; /* g-3 gutter */
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: calc(-1 * var(--bs-gutter-y));
+            margin-right: calc(-.5 * var(--bs-gutter-x));
+            margin-left: calc(-.5 * var(--bs-gutter-x));
+        }
+
+            .row > * {
+                flex-shrink: 0;
+                width: 100%;
+                max-width: 100%;
+                padding-right: calc(var(--bs-gutter-x) * .5);
+                padding-left: calc(var(--bs-gutter-x) * .5);
+                margin-top: var(--bs-gutter-y);
+            }
+
+        .align-items-end {
+            align-items: flex-end !important;
+        }
+
+        .col-md-3 {
+            flex: 0 0 auto;
+            width: 25%;
+        }
+
+        .col-md-4 {
+            flex: 0 0 auto;
+            width: 33.33333%;
+        }
+
+        .col-md-5 {
+            flex: 0 0 auto;
+            width: 33.666667%;
+        }
+
+        .col-md-6 {
+            flex: 0 0 auto;
+            width: 50%;
+        }
+
+        .col-md-7 {
+            flex: 0 0 auto;
+            width: 66.333333%;
+        }
+
+        .col-md-12 {
+            flex: 0 0 auto;
+            width: 100%;
+        }
+
+        /* --- Bootstrap Form/Util Essentials (From DailyStockRequest) --- */
+        .mt-3 {
+            margin-top: 1rem !important;
+        }
+
+        .mb-3 {
+            margin-bottom: 1rem !important;
+        }
+
+        .ms-auto {
+            margin-left: auto !important;
+        }
+
+        .me-2 {
+            margin-right: 0.5rem !important;
+        }
+
+        .form-label {
+            margin-bottom: .5rem;
+            font-weight: bold;
+        }
+
+        .d-flex {
+            display: flex !important;
+        }
+
+        .gap-2 {
+            gap: .5rem !important;
+        }
+
+        .justify-content-end {
+            justify-content: flex-end !important;
+        }
+
+        /* --- Portlet Theme Styles (From DailyStockRequest) --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+        }
+
+            .portlet.box {
+                border: 0;
+            }
+
+                /* +++ CHANGED from blue to red +++ */
+                .portlet.box.red {
+                    border: 0px solid #e7505a;
+                    border-top: 0;
+                }
+
+            .portlet > .portlet-title {
+                padding: 0 15px;
+                background-color: #f6f7f9;
+                border-bottom: 1px solid #e7ecf1;
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+            }
+
+            /* +++ CHANGED from blue to red +++ */
+            .portlet.box.red > .portlet-title {
+                background-color: #e7505a;
+                color: #fff;
+            }
+
+            .portlet > .portlet-title > .caption {
+                font-size: 18px;
+                line-height: 18px;
+                padding: 10px 0;
+            }
+
+                .portlet > .portlet-title > .caption i {
+                    margin-right: 5px;
+                }
+
+            .portlet > .portlet-body {
+                padding: 15px;
+                background-color: #fff;
+            }
+
+        .bold {
+            font-weight: 700 !important;
+        }
+
+        .uppercase {
+            text-transform: uppercase !important;
+        }
+        /* --- End of Portlet Styles --- */
+
+        /* --- Table Styles (From DailyStockRequest) --- */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            margin-bottom: 1rem;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            vertical-align: top;
+            border: 1px solid #dee2e6;
+            text-align: left;
+        }
+
+        thead th {
+            vertical-align: bottom;
+            border-bottom: 2px solid #dee2e6;
+            background-color: #f8f9fa;
+        }
+
+        .text-end {
+            text-align: right !important;
+        }
+
+        .text-center {
+            text-align: center !important;
+        }
+
+        .align-middle {
+            vertical-align: middle !important;
+        }
+
+        /* --- Missing Form/Button Styles (Added) --- */
+        .form-control {
+            display: block;
+            width: 100%;
+            padding: 0.375rem 0.75rem;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #495057;
+            background-color: #fff;
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+        }
+
+        .form-control-sm {
+            min-height: calc(1.5em + .5rem + 2px);
+            padding: .25rem .5rem;
+            font-size: 1.3rem;
+            border-radius: .2rem;
+        }
+
+        .form-select {
+            display: block;
+            width: 100%;
+            padding: 0.375rem 2.25rem 0.375rem 0.75rem;
+            font-size: 1rem;
+            font-weight: 400;
+            line-height: 1.5;
+            color: #495057;
+            background-color: #fff;
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+        .form-select-sm {
+            padding-top: 0.25rem;
+            padding-bottom: 0.25rem;
+            padding-left: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .btn {
+            display: inline-block;
+            font-weight: 400;
+            line-height: 1.5;
+            text-align: center;
+            text-decoration: none;
+            vertical-align: middle;
+            cursor: pointer;
+            border: 1px solid transparent;
+            padding: 0.375rem 0.75rem;
+            font-size: 1rem;
+            border-radius: 0.25rem;
+        }
+
+        .btn-sm {
+            padding: 9px 18px;
+            font-size: 0.875rem;
+            border-radius: 0.2rem;
+        }
+
+        .btn-primary {
+            color: #fff;
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            padding: 9px 18px;
+        }
+
+        .btn-success {
+            color: #fff;
+            background-color: #198754;
+            border-color: #198754;
+        }
+
+        .btn-info {
+            color: #000;
+            background-color: #0dcaf0;
+            border-color: #0dcaf0;
+        }
+
+        .btn-warning {
+            color: #000;
+            background-color: #ffc107;
+            border-color: #ffc107;
+        }
+
+        .btn-secondary {
+            color: #fff;
+            background-color: #6c757d;
+            border-color: #6c757d;
+        }
+
+        /* --- Custom Styles for this Page --- */
+        .header-bar {
+            background-color: #e7505a; /* +++ CHANGED to red +++ */
+            color: white;
+            padding: 10px 15px;
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .text-nowrap {
+            white-space: nowrap !important;
+        }
+
+        .table-action-buttons .btn {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.4rem;
+            margin: 0 2px;
+        }
+
+            .table-action-buttons .btn .fa {
+                margin-right: 0;
+            }
+        /* Red row for pending requests */
+        .master-table-row.pending-request {
+            background-color: #f8d7da;
+        }
+
+            .master-table-row.pending-request:hover {
+                background-color: #f5c6cb;
+            }
+
+        .master-table-row.completed-request {
+            background-color: #d1e7dd; /* Light Green */
+        }
+
+            .master-table-row.completed-request:hover {
+                background-color: #c3e6cb; /* Slightly darker green on hover */
+            }
+        .table-scrollable {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        #detail-print-datetime {
+            display: none;
+        }
+
+        /* --- Print Styles --- */
+        @@media print {
+            /* Enable exact background color printing and box-sizing across browsers */
+            *, *:before, *:after {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-sizing: border-box !important;
+            }
+
+            /* Hide all sidebar elements, headers, footers, forms & buttons */
+            .no-print, 
+            .portlet-title .actions, 
+            .btn, 
+            form, 
+            .dropdown, 
+            .action-dropdown-btn,
+            nav, 
+            header, 
+            footer,
+            .page-header, 
+            .page-footer,
+            .page-sidebar,
+            .page-sidebar-wrapper,
+            .page-sidebar-menu,
+            .sidebar,
+            .page-quick-sidebar-wrapper,
+            .scroll-to-top {
+                display: none !important;
+                width: 0 !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                visibility: hidden !important;
+            }
+
+            /* Reset html and body */
+            html, body {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 4mm !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                color: #000 !important;
+                font-family: Arial, Helvetica, sans-serif !important;
+                font-size: 10pt !important;
+                box-sizing: border-box !important;
+            }
+
+            /* Explicitly override _Layout.cshtml sidebar margins & container backgrounds */
+            .page-container {
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .page-content-wrapper {
+                margin-left: 0 !important;
+                padding-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .page-content-wrapper .page-content,
+            .page-content {
+                margin-left: 0 !important;
+                padding-left: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                width: 100% !important;
+                min-height: auto !important;
+            }
+
+            .container,
+            .row,
+            .col-md-5,
+            .col-md-7,
+            .portlet,
+            .portlet-body,
+            .table-responsive,
+            .table-scrollable {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                min-height: auto !important;
+                float: none !important;
+                box-sizing: border-box !important;
+                overflow: visible !important;
+            }
+
+            .portlet-title {
+                background: transparent !important;
+                border: none !important;
+                padding: 0 0 5px 0 !important;
+                min-height: auto !important;
+                display: block !important;
+            }
+
+            /* Clean Document Header in Print */
+            body.printing-details #detail-table-title {
+                display: block !important;
+                font-size: 16pt !important;
+                font-weight: bold !important;
+                text-align: center !important;
+                color: #000 !important;
+                margin-bottom: 4px !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.5px !important;
+                border-bottom: none !important;
+                padding-bottom: 0 !important;
+            }
+
+            #detail-print-datetime {
+                display: block !important;
+                text-align: center !important;
+                font-size: 9.5pt !important;
+                font-weight: normal !important;
+                color: #000 !important;
+                margin-bottom: 15px !important;
+                border-bottom: 2px solid #000 !important;
+                padding-bottom: 8px !important;
+            }
+
+            /* Table formatting */
+            table {
+                width: 100% !important;
+                max-width: 100% !important;
+                border-collapse: collapse !important;
+                margin-top: 10px !important;
+                margin-bottom: 15px !important;
+                font-size: 9.5pt !important;
+                box-sizing: border-box !important;
+                table-layout: auto !important;
+            }
+
+            .table-bordered {
+                border: 1px solid #000 !important;
+            }
+
+            .table-bordered th, 
+            .table-bordered td {
+                border: 1px solid #000 !important;
+                padding: 6px 8px !important;
+                color: #000 !important;
+                vertical-align: middle !important;
+                box-sizing: border-box !important;
+            }
+
+            thead th {
+                background-color: #e9ecef !important;
+                color: #000 !important;
+                font-weight: bold !important;
+                border-bottom: 2px solid #000 !important;
+                position: static !important;
+                text-transform: uppercase !important;
+                font-size: 9.5pt !important;
+            }
+
+            .branch-group-header td {
+                background-color: #d9d9d9 !important;
+                color: #000 !important;
+                font-weight: bold !important;
+                border-top: 2px solid #000 !important;
+                border-bottom: 2px solid #000 !important;
+                font-size: 10pt !important;
+            }
+
+            .table-active td {
+                background-color: #f2f2f2 !important;
+                font-weight: bold !important;
+                border-top: 2px solid #000 !important;
+            }
+
+            .text-end {
+                text-align: right !important;
+            }
+
+            .text-center {
+                text-align: center !important;
+            }
+
+            tr {
+                page-break-inside: avoid !important;
+            }
+
+            /* Details Print Mode: Hide Left Master List, Show Right Details Full Width */
+            body.printing-details .col-md-7 {
+                display: none !important;
+            }
+
+            body.printing-details .col-md-5 {
+                display: block !important;
+                width: 100% !important;
+                flex: 0 0 100% !important;
+                max-width: 100% !important;
+                float: none !important;
+            }
+
+            /* Default print mode (when printing full page via Ctrl+P) */
+            body:not(.printing-details) .col-md-7,
+            body:not(.printing-details) .col-md-5 {
+                display: block !important;
+                width: 100% !important;
+                flex: 0 0 100% !important;
+                max-width: 100% !important;
+                margin-bottom: 20px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="width: 1300px; max-width: 95vw;">
+      
+
+        <form method="post" id="filterForm">
+            @Html.AntiForgeryToken()
+            <div class="portlet box red mb-3">
+                <div class="portlet-title">
+                    <div class="caption bold uppercase"><i class="fa fa-filter"></i>Stock Request From Branches-Filters</div>
+                </div>
+                <div class="portlet-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label for="SelectedDate" class="form-label">Select Date</label>
+                            <input type="date" id="SelectedDate" name="SelectedDate" class="form-control form-control-sm"
+                                   value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="SelectedBranch" class="form-label">Select Branch</label>
+                            <select id="SelectedBranch" name="SelectedBranch" class="form-control form-control-sm" asp-items="Model.Branches">
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mt-3">
+                        <div class="col-md-12 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-success btn-sm" id="btnGetAllQty">Get All Branches Qty</button>
+                            <button type="button" class="btn btn-info btn-sm" id="btnGetAllQtyDC">Get All Branches Qty DC</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="row g-3">
+
+            <div class="col-md-7">
+                <div class="portlet box red">
+                    <div class="portlet-title">
+                        <div class="caption bold">BRANCH REQUESTS</div>
+                    </div>
+                    <div class="portlet-body" style="padding:0; min-height:350px; display:flex; flex-direction:column;">
+                        <div class="table-responsive"
+                             style="flex:1; overflow-y:auto; overflow-x:auto; height:100%;">
+                            <table class="table table-bordered">
+                                <thead class="sticky-header" style="background-color:#f8f9fa; text-align:center;">
+
+                                    <tr>
+                                        <th>Request Date</th>
+                                        <th>Request Time</th>
+                                        <th>Prod.Req No</th>
+                                        <th>Requested From</th>
+                                        <th>Branch.Req No</th>
+                                        <th>Request By</th>
+                                        <th>Order Qty</th>
+                                        <th>Recv. Qty</th>
+                                        <th>Received By</th>
+                                        <th class="text-center">Accept & Transfer</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="master-request-body">
+                                    @if (Model.MasterRequests.Count == 0)
+                                    {
+                                    }
+                                    else
+                                    {
+                                        @foreach (var req in Model.MasterRequests)
+                                        {
+                                            <tr class="master-table-row @(req.IsCompleted ? "completed-request" : (req.IsPending ? "pending-request" : ""))"
+                                                data-prod-request-no="@req.RequestNo"
+                                                data-pid="@req.PId">
+
+                                                <td>@req.RequestDate.ToString("dd/MM/yyyy")</td>
+                                                <td>@req.RequestTime</td>
+                                                <td>@req.PId</td>
+                                                <td>@req.Branch</td>
+                                                <td>@req.RequestNo</td>
+                                                <td>@req.RequestBy</td>
+                                                <td class="text-end">@req.OrderQty.ToString("N4")</td>
+                                                <td class="text-end">@req.RecvQty.ToString("N4")</td>
+                                                <td>@req.ReceivedBy</td>
+
+                                                <td class="text-center">
+                                                    @if (Model.CanAdd)
+                                                    {
+                                                        <button type="button" class="btn btn-success btn-sm btn-accept-transfer" title="Accept & Transfer">
+                                                            <i class="fa fa-check"></i>
+                                                        </button>
+                                                    }
+                                                </td>
+
+                                                <td class="text-center">
+                                                    <div class="dropdown">
+                                                        <button class="btn btn-secondary btn-sm dropdown-toggle action-dropdown-btn" type="button" id="actionMenu_@req.PId" data-bs-toggle="dropdown" aria-expanded="false">
+                                                            Actions
+                                                        </button>
+                                                        <ul class="dropdown-menu" aria-labelledby="actionMenu_@req.PId">
+                                                            <li>
+                                                                <a class="dropdown-item btn-view-detail" href="javascript:void(0);">
+                                                                    <i class="fa fa-eye text-primary"></i> View Detail
+                                                                </a>
+                                                            </li>
+                                                            <li>
+                                                                <a class="dropdown-item btn-print-request" href="javascript:void(0);">
+                                                                    <i class="fa fa-print text-info"></i> Print Request
+                                                                </a>
+                                                            </li>
+                                                            <li>
+                                                                <a class="dropdown-item btn-export-request" href="javascript:void(0);">
+                                                                    <i class="fa fa-file-excel text-success"></i> Export to Excel
+                                                                </a>
+                                                            </li>
+                                                        </ul>
+                                                    </div>
+                                                </td>
+
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-5">
+                <div class="portlet box red">
+                    <div class="portlet-title">
+                        <div style="flex: 1;">
+                            <div class="caption bold" id="detail-table-title">STOCK REQUEST (DETAILS)</div>
+                            <div id="detail-print-datetime" class="d-none d-print-block" style="font-size: 0.85rem; color: #555; font-weight: normal; margin-top: 2px;"></div>
+                        </div>
+                        <div class="actions" style="margin-left: auto;">
+                            <button type="button" class="btn btn-success btn-sm" id="btnPrintSummary" style="padding: 2px 10px; font-size: 0.8rem;">
+                                <i class="fa fa-print"></i> Print
+                            </button>
+                        </div>
+                    </div>
+                    <div class="portlet-body" style="padding: 0;">
+                        <div class="table-responsive table-scrollable">
+                            <table class="table table-bordered">
+                                <thead class="sticky-header" style="background-color: #f8f9fa;">
+                                    <tr id="detail-header-row">
+                                        <th>Category</th>
+                                        <th>Item</th>
+                                        <th class="text-end">Order Qty</th>
+                                        <th class="text-end">Sent Qty</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detail-item-body">
+                                    <tr><td colspan="4" class="text-center">Click 'View Detail' on the left to see items.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form id="secure-transfer-form" method="post" asp-page-handler="GoToTransfer">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="secure-request-no" name="requestNo" />
+
+        <input type="hidden" id="secure-pid" name="pId" />
+    </form>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        $(function () {
+
+            // Helper: safely read attributes (use getAttribute for exact name)
+            function readRowIds($row) {
+                return {
+                    prodRequestNo: $row.get(0).getAttribute('data-prod-request-no'),
+                    pId: $row.get(0).getAttribute('data-pid')
+                };
+            }
+
+            // Populate right table
+            function populateDetailTable(items, isDCFormat) {
+                var $tableBody = $('#detail-item-body');
+                $tableBody.empty();
+
+                if (!items || items.length === 0) {
+                    $tableBody.html('<tr><td colspan="5" class="text-center p-3">No detail items found.</td></tr>');
+                    return;
+                }
+
+                if (isDCFormat) {
+                    // Update Headers for DC Mode (3 clean columns with S.No)
+                    $('#detail-header-row').html('<th style="width: 8%;" class="text-center">#</th><th style="width: 67%;">Item Name</th><th class="text-end" style="width: 25%;">Transferred Qty</th>');
+                    
+                    var currentBranchDC = "";
+                    var totalQty = 0;
+                    var sno = 0;
+
+                    items.forEach(function (item) {
+                        var branchDC = item.branch + " - " + item.dcNo;
+                        if (branchDC !== currentBranchDC) {
+                            currentBranchDC = branchDC;
+                            sno = 0; // Reset S.No for each branch DC group
+                            
+                            var $headerRow = $('<tr/>')
+                                .addClass('branch-group-header')
+                                .append($('<td/>')
+                                    .attr('colspan', '3')
+                                    .css({
+                                        'background-color': '#d9d9d9',
+                                        'font-weight': 'bold',
+                                        'padding': '8px 12px',
+                                        'color': '#000'
+                                    })
+                                    .html('<i class="fa fa-university"></i> ' + item.branch + ' <span class="badge bg-secondary ms-2 no-print" style="font-size: 0.85rem; padding: 3px 8px; background-color: #6c757d; color:#fff;">DC: ' + item.dcNo + '</span><span class="d-none d-print-inline ms-2"> (DC: ' + item.dcNo + ')</span>')
+                                );
+                            $tableBody.append($headerRow);
+                        }
+
+                        sno++;
+                        var numQty = (typeof item.qty === 'number') ? item.qty : (parseFloat(item.qty) || 0);
+                        totalQty += numQty;
+
+                        var $row = $('<tr/>')
+                            .append($('<td/>').addClass('text-center').text(sno))
+                            .append($('<td/>').text(item.item))
+                            .append($('<td/>').addClass('text-end bold').text(numQty.toFixed(4)));
+                        $tableBody.append($row);
+                    });
+
+                    // Grand Total Row for DC Mode
+                    var $totalRow = $('<tr/>')
+                        .addClass('table-active bold')
+                        .append($('<td/>').attr('colspan', '2').addClass('text-end').html('<strong>Grand Total Transferred Qty:</strong>'))
+                        .append($('<td/>').addClass('text-end').html('<strong>' + totalQty.toFixed(4) + '</strong>'));
+                    $tableBody.append($totalRow);
+
+                } else {
+                    // Restore default Headers (5 clean columns with S.No)
+                    $('#detail-header-row').html('<th style="width: 6%;" class="text-center">#</th><th style="width: 28%;">Category</th><th style="width: 44%;">Item Name</th><th class="text-end" style="width: 11%;">Order Qty</th><th class="text-end" style="width: 11%;">Sent Qty</th>');
+
+                    var totalOrder = 0;
+                    var totalRecv = 0;
+                    var sno = 0;
+
+                    items.forEach(function (item) {
+                        sno++;
+                        var orderQty = (typeof item.orderQty === 'number') ? item.orderQty : (parseFloat(item.orderQty) || 0);
+                        var receivedQty = (typeof item.receivedQty === 'number') ? item.receivedQty : (parseFloat(item.receivedQty) || 0);
+
+                        totalOrder += orderQty;
+                        totalRecv += receivedQty;
+
+                        var $row = $('<tr/>')
+                            .append($('<td/>').addClass('text-center').text(sno))
+                            .append($('<td/>').text(item.category))
+                            .append($('<td/>').text(item.item))
+                            .append($('<td/>').addClass('text-end').text(orderQty.toFixed(4)))
+                            .append($('<td/>').addClass('text-end').text(receivedQty.toFixed(4)));
+                        $tableBody.append($row);
+                    });
+
+                    // Grand Total Row for Request Detail Mode
+                    var $totalRow = $('<tr/>')
+                        .addClass('table-active bold')
+                        .append($('<td/>').attr('colspan', '3').addClass('text-end').html('<strong>Grand Total:</strong>'))
+                        .append($('<td/>').addClass('text-end').html('<strong>' + totalOrder.toFixed(4) + '</strong>'))
+                        .append($('<td/>').addClass('text-end').html('<strong>' + totalRecv.toFixed(4) + '</strong>'));
+                    $tableBody.append($totalRow);
+                }
+            }
+
+            // Load Details Function with Callback
+            function loadDetails($row, callback) {
+                var ids = readRowIds($row);
+                var branchName = $row.find('td:eq(3)').text();
+                var reqDate = $row.find('td:eq(0)').text();
+                var reqTime = $row.find('td:eq(1)').text();
+
+                $('#detail-table-title').text('Request from ' + branchName + ' (' + reqDate + ' ' + reqTime + ')');
+                $('#detail-item-body').html('<tr><td colspan="4" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading details...</td></tr>');
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=DetailItems&requestNo=' + encodeURIComponent(ids.prodRequestNo) + '&pId=' + encodeURIComponent(ids.pId),
+                    success: function (items) { 
+                        populateDetailTable(items);
+                        if (callback) callback();
+                    },
+                    error: function (xhr) {
+                        console.error('Error loading details', xhr && xhr.responseText);
+                        $('#detail-item-body').html('<tr><td colspan="4" class="text-center text-danger">Error loading details.</td></tr>');
+                    }
+                });
+            }
+
+            // View Detail
+            $(document).on('click', '.btn-view-detail', function () {
+                var $row = $(this).closest('tr');
+                loadDetails($row);
+            });
+
+            // Accept & Transfer
+            $(document).on('click', '.btn-accept-transfer', function () {
+                var $masterRow = $(this).closest('tr');
+                if ($masterRow.hasClass('completed-request')) { alert('Already Transferred!'); return; }
+                var ids = readRowIds($masterRow);
+                console.log('Accept & Transfer ->', ids);
+                $('#secure-request-no').val(ids.prodRequestNo);
+                $('#secure-pid').val(ids.pId);
+                $('#secure-transfer-form').submit();
+            });
+
+            // Get All Branches Qty (Filtered by Selected Branch if applied)
+            $('#btnGetAllQty').click(function () {
+                var selectedDate = $('#SelectedDate').val();
+                var selectedBranch = $('#SelectedBranch').val();
+                var branchText = $('#SelectedBranch option:selected').text();
+                var titleText = (selectedBranch ? ('Consolidated Request (' + branchText + ')') : 'Consolidated Request (All Branches)') + ' - ' + selectedDate;
+                
+                $('#detail-table-title').text(titleText);
+                $('#detail-item-body').html('<tr><td colspan="5" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading summary...</td></tr>');
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=AllBranchItems',
+                    data: { date: selectedDate, branch: selectedBranch },
+                    success: function (items) { populateDetailTable(items); },
+                    error: function (xhr) {
+                        console.error('Error loading summary', xhr && xhr.responseText);
+                        $('#detail-item-body').html('<tr><td colspan="5" class="text-center text-danger">Error loading summary.</td></tr>');
+                    }
+                });
+            });
+
+            // Get All Branches Qty DC (Filtered by Selected Branch if applied)
+            $('#btnGetAllQtyDC').click(function () {
+                var selectedDate = $('#SelectedDate').val();
+                var selectedBranch = $('#SelectedBranch').val();
+                var branchText = $('#SelectedBranch option:selected').text();
+                var titleText = (selectedBranch ? ('Transferred Items (' + branchText + ' DC)') : 'Transferred Items (All Branches DC)') + ' - ' + selectedDate;
+                
+                $('#detail-table-title').text(titleText);
+                $('#detail-item-body').html('<tr><td colspan="5" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading transferred items...</td></tr>');
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=TransferredBranchItems',
+                    data: { date: selectedDate, branch: selectedBranch },
+                    success: function (items) { populateDetailTable(items, true); },
+                    error: function (xhr) {
+                        console.error('Error loading transferred items', xhr && xhr.responseText);
+                        $('#detail-item-body').html('<tr><td colspan="5" class="text-center text-danger">Error loading transferred items.</td></tr>');
+                    }
+                });
+            });
+
+            function updatePrintTimestamp() {
+                var now = new Date();
+                var day = String(now.getDate()).padStart(2, '0');
+                var month = String(now.getMonth() + 1).padStart(2, '0');
+                var year = now.getFullYear();
+                var hours = now.getHours();
+                var minutes = String(now.getMinutes()).padStart(2, '0');
+                var seconds = String(now.getSeconds()).padStart(2, '0');
+                var ampm = hours >= 12 ? 'PM' : 'AM';
+                var formattedHours = hours % 12;
+                formattedHours = formattedHours ? formattedHours : 12;
+                var strHours = String(formattedHours).padStart(2, '0');
+
+                var formattedTime = day + '/' + month + '/' + year + ' ' + strHours + ':' + minutes + ':' + seconds + ' ' + ampm;
+                $('#detail-print-datetime').html('<strong>Print Taken:</strong> ' + formattedTime);
+            }
+
+            // Update timestamp on page load
+            updatePrintTimestamp();
+
+            // Print Summary (CSS Based)
+            $('#btnPrintSummary').click(function () {
+                updatePrintTimestamp();
+                $('body').addClass('printing-details');
+                window.print();
+                setTimeout(function () { $('body').removeClass('printing-details'); }, 1000);
+            });
+
+            // Print Request (trigger view detail then print)
+            $(document).on('click', '.btn-print-request', function () {
+                var $row = $(this).closest('tr');
+                loadDetails($row, function() {
+                    $('#btnPrintSummary').click();
+                });
+            });
+
+            // Export Request
+            $(document).on('click', '.btn-export-request', function () {
+                var $masterRow = $(this).closest('tr');
+                var ids = readRowIds($masterRow);
+                console.log('Export request ->', ids);
+                // fallback guard
+                if (!ids.prodRequestNo) { alert('Missing request number'); return; }
+                window.location.href = '?handler=ExportRequest&requestNo=' + encodeURIComponent(ids.prodRequestNo) + '&pId=' + encodeURIComponent(ids.pId || '');
+            });
+
+        });
+    </script>
+
+</body>
+</html>

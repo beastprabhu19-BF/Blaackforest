@@ -1,0 +1,131 @@
+@page
+@model BigBakeryERP.Pages.TaxmasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Tax Master";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Tax_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Tax_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Tax_Master");
+}
+
+<div class="row">
+    <!-- Left: Tax List -->
+    <div class="col-lg-8 col-md-6 mb-3">
+        <div class="portlet box red">
+            <div class="portlet-title d-flex justify-content-between align-items-center">
+                <div class="caption bold uppercase"><i class="fa fa-list"></i> Tax Master</div>
+            </div>
+            <div class="portlet-body p-3">
+                <!-- Search & Reset Row -->
+                <div style="display: inline-flex; gap: 0.5rem; width: 50%; margin-bottom: 0.5rem;">
+                    <input type="text" id="taxSearch" class="form-control form-control-sm"
+                           placeholder="Search Tax..." style="flex: 1;" />
+                    <button type="button" id="resetSearch" class="btn btn-sm btn-secondary"
+                            style="flex: 0 0 auto; margin-left: 0.5rem;">
+                        Reset
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="taxTable" class="table table-striped table-bordered table-hover text-center align-middle">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Tax</th>
+                                <th style="width: 70px;">Edit</th>
+                                <th style="width: 70px;">Delete</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var tax in Model.Taxes)
+                            {
+                                <tr>
+                                    <td>@tax.Tax</td>
+                                    <td class="text-center">
+                                        @if (canEdit)
+                                        {
+                                            <a asp-page-handler="Edit" asp-route-id="@tax.TaxId">
+                                                <i class="fa fa-pencil-square-o"></i>
+                                            </a>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (canDelete)
+                                        {
+                                            <form method="post" style="margin:0;">
+                                                <button type="submit" asp-page-handler="Delete" asp-route-id="@tax.TaxId" onclick="return confirm('Delete this tax?');">
+                                                    <i class="fa fa-trash-o"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Add/Edit Tax Form -->
+    <div class="col-lg-4 col-md-12 mb-3">
+        <div class="portlet box red" style="max-height: 90vh; display: flex; flex-direction: column;">
+            <!-- Header -->
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-plus-circle"></i> Add Tax
+                </div>
+            </div>
+
+            <!-- Form Body -->
+            <div class="portlet-body form" style="flex: 1; overflow-y: auto;">
+                <form method="post">
+                    <div asp-validation-summary="All" class="text-danger"></div>
+                    <input type="hidden" asp-for="Form.TaxId" />
+
+                    <div class="form-body p-3">
+                        <div class="form-group mb-3">
+                            <label>Tax</label>
+                            <input asp-for="Form.Tax" class="form-control" placeholder="Enter Tax" required />
+                        </div>
+
+                        <div class="form-actions d-flex gap-2">
+                            @{
+                                bool isEditMode = Model.Form.TaxId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success" style="width:48%;">Save</button>
+                            }
+                            <a asp-page="./Taxmaster" class="btn btn-secondary" style="width:48%;">Cancel</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="/assets/global/plugins/jquery.min.js"></script>
+<script src="/assets/global/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $("#taxSearch").on("keyup", function () {
+            var value = $(this).val().toLowerCase();
+            $("#taxTable tbody tr").filter(function () {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+            });
+        });
+
+        $("#resetSearch").click(function () {
+            $("#taxSearch").val('');
+            $("#taxTable tbody tr").show();
+        });
+    });
+</script>

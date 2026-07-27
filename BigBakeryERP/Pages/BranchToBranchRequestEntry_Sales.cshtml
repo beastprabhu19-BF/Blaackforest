@@ -1,0 +1,189 @@
+@page
+@model BigBakeryERP.Pages.BranchToBranchRequestEntrySalesModel
+@{
+    ViewData["Title"] = "New Branch Request";
+}
+
+<style>
+    .portlet.light { margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+    .table-input { width: 100px; text-align: right; border-radius: 4px; border: 1px solid #ddd; }
+</style>
+
+<div class="page-content-inner">
+    <div class="portlet light bordered">
+        <div class="portlet-title">
+            <div class="caption">
+                <i class="icon-plus font-red-sunglo"></i>
+                <span class="caption-subject bold uppercase font-red-sunglo">Create Stock Request</span>
+            </div>
+            <div class="actions">
+                <a asp-page="/BranchToBranchRequest_Sales" class="btn btn-default"><i class="fa fa-arrow-left"></i> Back to List</a>
+            </div>
+        </div>
+        <div class="portlet-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label bold uppercase small">Request #</label>
+                    <input type="text" id="txtRequestNo" class="form-control" value="@Model.RequestNo" readonly />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label bold uppercase small">Request From (Branch)</label>
+                    <select id="ddlToBranch" class="form-control" asp-items="Model.TargetBranches">
+                        <option value="">-- Select Target Branch --</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label bold uppercase small">Remarks</label>
+                    <input type="text" id="txtRemarks" class="form-control" placeholder="Optional comments..." />
+                </div>
+            </div>
+
+            <hr />
+
+            <div class="row mb-3">
+                <div class="col-md-8">
+                    <label class="form-label bold">Add Item to Request</label>
+                    <select id="itemSearch" class="form-control"></select>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered" id="requestTable">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Item Name</th>
+                            <th class="text-end" style="width: 150px;">Req. Quantity</th>
+                            <th class="text-center" style="width: 80px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestBody">
+                        <!-- Items added here -->
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-light">
+                            <th class="text-end">Total Quantity</th>
+                            <th class="text-end" id="totalQty">0.00</th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="mt-4 text-end">
+                <button type="button" class="btn btn-lg btn-danger px-5" onclick="submitRequest()" id="btnSubmit">
+                    <i class="fa fa-paper-plane"></i> Send Stock Request
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            $('#itemSearch').select2({
+                placeholder: 'Type item name to search...',
+                minimumInputLength: 2,
+                ajax: {
+                    url: '?handler=SearchItems',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) { return { term: params.term }; },
+                    processResults: function (data) {
+                        return { results: data.map(i => ({ id: i.id, text: i.text, catId: i.catId })) };
+                    }
+                }
+            }).on('select2:select', function(e) {
+                addItem(e.params.data);
+                $(this).val(null).trigger('change');
+            });
+        });
+
+        let items = [];
+
+        function addItem(data) {
+            if (items.find(i => i.id === data.id)) {
+                alert('Item already added!');
+                return;
+            }
+
+            let row = `<tr id="row_${data.id}">
+                <td>${data.text}</td>
+                <td class="text-end">
+                    <input type="number" class="table-input qty-input" value="1" min="0.001" step="0.001" oninput="calculateTotal()" data-id="${data.id}" data-cat="${data.catId}" />
+                </td>
+                <td class="text-center">
+                    <button class="btn btn-xs btn-danger" onclick="removeItem(${data.id})"><i class="fa fa-trash"></i></button>
+                </td>
+            </tr>`;
+            
+            $('#requestBody').append(row);
+            items.push({ id: data.id, catId: data.catId });
+            calculateTotal();
+        }
+
+        function removeItem(id) {
+            $(`#row_${id}`).remove();
+            items = items.filter(i => i.id !== id);
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            $('.qty-input').each(function() {
+                total += parseFloat($(this).val()) || 0;
+            });
+            $('#totalQty').text(total.toFixed(2));
+        }
+
+        function submitRequest() {
+            let toBranch = $('#ddlToBranch').val();
+            if (!toBranch) { alert('Please select a target branch.'); return; }
+            if (items.length === 0) { alert('Please add at least one item.'); return; }
+
+            let submission = {
+                RequestNo: $('#txtRequestNo').val(),
+                ToTenantId: toBranch,
+                Remarks: $('#txtRemarks').val(),
+                TotalQty: parseFloat($('#totalQty').text()),
+                Items: []
+            };
+
+            $('.qty-input').each(function() {
+                submission.Items.push({
+                    ItemId: parseInt($(this).data('id')),
+                    CategoryId: parseInt($(this).data('cat')),
+                    Qty: parseFloat($(this).val())
+                });
+            });
+
+            $('#btnSubmit').prop('disabled', true).text('Sending...');
+
+            fetch('?handler=Submit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                body: JSON.stringify(submission)
+            })
+            .then(response => response.json())
+            .then(res => {
+                if (res.success) {
+                    alert('Request sent successfully!');
+                    location.href = '/BranchToBranchRequest_Sales';
+                } else {
+                    alert('Error: ' + res.message);
+                    $('#btnSubmit').prop('disabled', false).html('<i class="fa fa-paper-plane"></i> Send Stock Request');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                $('#btnSubmit').prop('disabled', false).html('<i class="fa fa-paper-plane"></i> Send Stock Request');
+            });
+        }
+    </script>
+}

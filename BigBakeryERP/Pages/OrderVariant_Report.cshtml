@@ -1,0 +1,254 @@
+@page
+@model BigBakeryERP.Pages.OrderVariant_ReportModel
+@{
+    ViewData["Title"] = "Order Variant Sales Report";
+}
+
+@section Styles {
+    <style>
+        .report-header { background: #fff; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .report-result { background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); display: none; }
+        .table-report thead th { background: #f4f6f8; color: #333; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; border-bottom: 2px solid #ebedf2; }
+        .table-report tbody td { vertical-align: middle !important; font-size: 13px; color: #444; }
+        .variant-badge { background: #eef1f5; color: #333; padding: 4px 10px; border-radius: 20px; font-weight: 700; font-size: 12px; }
+        .summary-box { background: #f9f9f9; border: 1px solid #eee; padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+        .summary-box h4 { margin: 0 0 5px 0; font-size: 18px; font-weight: 800; color: #2c3e50; }
+        .summary-box span { font-size: 11px; text-transform: uppercase; color: #7f8c8d; font-weight: 600; letter-spacing: 1px; }
+
+        @@media print {
+            .no-print, .report-header, .page-sidebar-wrapper, .page-header, .page-footer { display: none !important; }
+            .page-content-wrapper { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            .page-content { padding: 0 !important; }
+            .report-result { box-shadow: none !important; border: none !important; padding: 0 !important; display: block !important; }
+            #summaryCards { margin-bottom: 30px !important; }
+            .summary-box { border: 1px solid #000 !important; background: #fff !important; }
+        }
+    </style>
+}
+
+<div class="page-content-inner">
+    <div class="report-header">
+        <form id="reportForm" class="form-body">
+            @Html.AntiForgeryToken()
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label bold">From Date</label>
+                        <input type="date" name="fromDate" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label bold">To Date</label>
+                        <input type="date" name="toDate" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="control-label bold">Branch</label>
+                        @if (Model.IsAdmin)
+                        {
+                            <select name="branchTenantId" class="form-control select2" asp-items="Model.Branches"></select>
+                        }
+                        else
+                        {
+                            <select class="form-control" asp-items="Model.Branches" disabled></select>
+                            <input type="hidden" name="branchTenantId" value="@Model.Branches.FirstOrDefault()?.Value" />
+                        }
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group" style="padding-top: 25px;">
+                        <button type="button" id="btnGenerate" onclick="generateReport()" class="btn btn-block btn-lg blue-steel bold uppercase">
+                            <i class="fa fa-refresh"></i> Generate Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div id="resultContainer" class="report-result">
+        <div id="summaryCards" class="row" style="margin-bottom: 25px; display:none;">
+            <!-- Summary cards will be injected here -->
+        </div>
+
+        <div class="row" style="margin-bottom: 20px; border-bottom: 2px solid #f1f4f8; padding-bottom: 10px;">
+            <div class="col-md-8">
+                <h3 class="bold font-blue-dark" id="reportTitle" style="margin: 0; padding-top: 10px;">Order Variant Report</h3>
+            </div>
+            <div class="col-md-4 text-right no-print">
+                <button type="button" onclick="window.print()" class="btn btn-circle blue-hoki btn-outline">
+                    <i class="fa fa-print"></i> Print
+                </button>
+                <button type="button" onclick="exportToExcel()" class="btn btn-circle green-jungle btn-outline">
+                    <i class="fa fa-file-excel-o"></i> Export to Excel
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-report" id="reportTable">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">Category</th>
+                        <th style="width: 35%;">Flavour Name</th>
+                        <th style="width: 15%; text-align: center;">Variant (Kg)</th>
+                        <th style="width: 10%; text-align: center;">Sold (Qty)</th>
+                        <th style="width: 15%; text-align: right;">Total Weight (Kg)</th>
+                    </tr>
+                </thead>
+                <tbody id="reportContent">
+                    <!-- Data will be loaded here -->
+                </tbody>
+                <tfoot id="reportFooter" style="background: #fcfdfe; font-weight: bold;">
+                    <!-- Totals will be loaded here -->
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function generateReport() {
+            let form = $('#reportForm');
+            if (form[0].checkValidity() === false) {
+                form[0].reportValidity();
+                return;
+            }
+
+            let formData = form.serialize();
+            let $btn = $('#btnGenerate');
+            let originalBtnText = $btn.html();
+            
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Generating...');
+
+            $.ajax({
+                type: 'POST',
+                url: '?handler=GenerateReport',
+                data: formData,
+                success: function (res) {
+                    $btn.prop('disabled', false).html(originalBtnText);
+                    if (res.success) {
+                        renderReport(res.rows, res.summary, res.info);
+                        $('#resultContainer').fadeIn();
+                        $('#summaryCards').fadeIn();
+                    } else {
+                        alert(res.message);
+                    }
+                },
+                error: function () {
+                    $btn.prop('disabled', false).html(originalBtnText);
+                    alert('Error generating report.');
+                }
+            });
+        }
+
+        function renderReport(rows, summary, info) {
+            $('#reportTitle').text(info);
+            
+            // Render Summary Cards
+            let summaryHtml = '';
+            summary.forEach(s => {
+                summaryHtml += `
+                    <div class="col-md-3">
+                        <div class="summary-box">
+                            <h4>${s.totalWeight.toFixed(2)} Kg</h4>
+                            <span>Total ${s.variant} Kg Variant</span>
+                            <div class="text-muted" style="font-size: 10px; margin-top: 5px;">Orders: ${s.totalCount}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            $('#summaryCards').html(summaryHtml);
+
+            let html = '';
+            let totalCount = 0;
+            let totalWeight = 0;
+
+            if (rows.length === 0) {
+                html = '<tr><td colspan="5" class="text-center italic text-muted">No records found for the selected criteria.</td></tr>';
+            } else {
+                // Group by Category + Flavour for subtotals
+                let currentFlavor = null;
+                let currentCategory = null;
+                let flavorQty = 0;
+                let flavorWeight = 0;
+
+                rows.forEach((row, index) => {
+                    // Check if flavor changed to insert subtotal
+                    if (currentFlavor !== null && (currentFlavor !== row.flavour || currentCategory !== row.category)) {
+                        html += `
+                            <tr style="background: #fafafa; font-weight: bold;">
+                                <td colspan="3" align="right" class="text-muted">Total for ${currentFlavor}:</td>
+                                <td align="center">${flavorQty}</td>
+                                <td align="right" class="text-primary">${flavorWeight.toFixed(2)} Kg</td>
+                            </tr>
+                        `;
+                        flavorQty = 0;
+                        flavorWeight = 0;
+                    }
+
+                    html += `
+                        <tr>
+                            <td>${row.category}</td>
+                            <td class="bold font-blue-dark">${row.flavour}</td>
+                            <td align="center"><span class="variant-badge">${row.variant} Kg</span></td>
+                            <td align="center" class="bold">${row.saleCount}</td>
+                            <td align="right" class="bold text-danger">${row.totalWeight.toFixed(2)} Kg</td>
+                        </tr>
+                    `;
+                    
+                    currentFlavor = row.flavour;
+                    currentCategory = row.category;
+                    flavorQty += row.saleCount;
+                    flavorWeight += row.totalWeight;
+                    
+                    totalCount += row.saleCount;
+                    totalWeight += row.totalWeight;
+
+                    // Last row subtotal
+                    if (index === rows.length - 1) {
+                        html += `
+                            <tr style="background: #fafafa; font-weight: bold;">
+                                <td colspan="3" align="right" class="text-muted">Total for ${currentFlavor}:</td>
+                                <td align="center">${flavorQty}</td>
+                                <td align="right" class="text-primary">${flavorWeight.toFixed(2)} Kg</td>
+                            </tr>
+                        `;
+                    }
+                });
+            }
+
+            $('#reportContent').html(html);
+
+            let footerHtml = `
+                <tr>
+                    <td colspan="3" align="right">GRAND TOTAL:</td>
+                    <td align="center" style="font-size: 16px;">${totalCount}</td>
+                    <td align="right" style="font-size: 16px; color: #e74c3c;">${totalWeight.toFixed(2)} Kg</td>
+                </tr>
+            `;
+            $('#reportFooter').html(footerHtml);
+        }
+
+        function exportToExcel() {
+            let table = document.getElementById('reportTable');
+            let rows = Array.from(table.rows);
+            let csvContent = "data:text/csv;charset=utf-8,";
+
+            rows.forEach(row => {
+                let rowData = Array.from(row.cells).map(cell => cell.innerText.replace("₹", "").replace(",", "")).join(",");
+                csvContent += rowData + "\r\n";
+            });
+
+            var encodedUri = encodeURI(csvContent);
+            var link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `OrderVariantReport_${new Date().toLocaleDateString()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+        }
+    </script>
+}

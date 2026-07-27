@@ -1,0 +1,151 @@
+﻿@page
+@model BigBakeryERP.Pages.OccasionMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Occasion Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Occasion_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Occasion_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Occasion_Master");
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+            gap: 0.5rem;
+            width: 60%;
+        }
+
+        .highlight-edit {
+            background-color: #fff3cd !important; /* highlight row being edited */
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+
+        <!-- Occasion List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase"><i class="fa fa-list"></i> Occasion Details</div>
+                </div>
+                <div class="portlet-body">
+                    <div class="d-flex mb-3">
+                        <input type="text" id="taxSearch" class="form-control form-control-sm" placeholder="Search Details..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="taxTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Occasion Name</th>
+                                    <th style="width: 70px;">Edit</th>
+                                    <th style="width: 70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.OccasionList)
+                                {
+                                    <tr class="@(item.OccasionId == Model.form.OccasionId ? "highlight-edit" : "")">
+                                        <td>@item.OccasionName</td>
+                                        <td>
+                                            @if (canEdit)
+                                            {
+                                                <form method="post" asp-page-handler="Edit" style="display:inline;">
+                                                    <input type="hidden" name="id" value="@item.OccasionId" />
+                                                    <button type="submit" class="btn btn-link p-0 text-primary">
+                                                        <i class="fa fa-pencil-square-o"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (canDelete)
+                                            {
+                                                <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Delete this record?');" style="display:inline;">
+                                                    <input type="hidden" name="id" value="@item.OccasionId" />
+                                                    <button type="submit" class="btn btn-link p-0 text-danger">
+                                                        <i class="fa fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> @(Model.form.OccasionId == 0 ? "Add Occasion" : "Edit Occasion")
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <!-- ✅ Ensure form posts to OnPost() -->
+                    <form method="post">
+                        <input asp-for="form.OccasionId" type="hidden" value="@Model.form.OccasionId" />
+
+                        <div class="form-group mb-3">
+                            <label>Occasion Name</label>
+                            <input asp-for="form.OccasionName" class="form-control" value="@Model.form.OccasionName" placeholder="Enter Occasion Name" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Status</label><br />
+                            <input asp-for="form.IsActive" type="checkbox" class="form-check-input" />
+                            <label class="form-check-label" for="form_IsActive">Active</label>
+                        </div>
+
+                        <div class="form-actions d-flex gap-2">
+                            @{
+                                bool isEditMode = Model.form.OccasionId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50" asp-page-handler="Save">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <a href="/OccasionMaster" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </a>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Simple client-side search
+        document.getElementById("taxSearch").addEventListener("keyup", function () {
+            var filter = this.value.toLowerCase();
+            document.querySelectorAll("#taxTable tbody tr").forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(filter) ? "" : "none";
+            });
+        });
+
+        document.getElementById("resetSearch").addEventListener("click", function () {
+            document.getElementById("taxSearch").value = "";
+            document.querySelectorAll("#taxTable tbody tr").forEach(r => r.style.display = "");
+        });
+    </script>
+}

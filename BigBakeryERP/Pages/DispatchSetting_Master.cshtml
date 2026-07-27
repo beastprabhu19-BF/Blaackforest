@@ -1,0 +1,104 @@
+@page
+@model BigBakeryERP.Pages.DispatchSettingMasterModel
+@{
+    ViewData["Title"] = "Dispatch Setting Master";
+}
+
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li>
+            <a href="/">Home</a>
+            <i class="fa fa-circle"></i>
+        </li>
+        <li>
+            <span>Dispatch Setting Master</span>
+        </li>
+    </ul>
+</div>
+
+<h1 class="page-title"> Dispatch Setting Master
+    <small>Configure Dispatch Workflow for Transfer Pages</small>
+</h1>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="portlet light bordered" style="border: 1px solid #475569 !important;">
+            <div class="portlet-title" style="background-color: #475569; color: #fff; padding: 10px 15px;">
+                <div class="caption">
+                    <i class="icon-settings font-white"></i>
+                    <span class="caption-subject bold uppercase font-white"> Transfer Pages Dispatch Configuration</span>
+                </div>
+            </div>
+            <div class="portlet-body form">
+                <form method="post">
+                    <div class="form-body">
+                        @if (TempData["DispatchSuccess"] != null)
+                        {
+                            <div class="alert alert-success">@TempData["DispatchSuccess"]</div>
+                        }
+                        @if (TempData["DispatchError"] != null)
+                        {
+                            <div class="alert alert-danger">@TempData["DispatchError"]</div>
+                        }
+
+                        <table class="table table-striped table-hover table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Page Name</th>
+                                    <th>URL Path</th>
+                                    <th class="text-center" style="width: 150px;">Dispatch Required</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (int i = 0; i < Model.Settings.Count; i++)
+                                {
+                                    <tr>
+                                        <td>
+                                            @Model.Settings[i].PageName
+                                            <input type="hidden" asp-for="Settings[i].SettingId" />
+                                            <input type="hidden" asp-for="Settings[i].PageName" />
+                                        </td>
+                                        <td><code>@Model.Settings[i].UrlPath</code></td>
+                                        <td class="text-center">
+                                            <div class="md-checkbox-inline">
+                                                <div class="md-checkbox">
+                                                    <input type="checkbox" asp-for="Settings[i].IsDispatchEnabled" id="chk_@i" class="md-check">
+                                                    <label for="chk_@i">
+                                                        <span></span>
+                                                        <span class="check"></span>
+                                                        <span class="box"></span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="form-actions right">
+                        <button type="submit" class="btn blue">Save Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption font-blue">
+                    <i class="icon-info font-blue"></i>
+                    <span class="caption-subject bold uppercase"> Information</span>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <p><strong>What is Dispatch Required?</strong></p>
+                <p>If <b>Yes</b>, a separate <b>Dispatch Entry</b> is mandatory. The transfer status will remain <b>'Transferred'</b> until a secondary dispatch step is completed.</p>
+                <p>If <b>No</b>, the transfer is automatically marked as <b>'Dispatched'</b> upon saving. This skips the extra Dispatch Entry step for faster processing.</p>
+                <hr />
+                <p><i class="fa fa-bolt font-blue"></i> Use this to streamline your workflow by removing the manual dispatch step for direct or automated movements.</p>
+            </div>
+        </div>
+    </div>
+</div>

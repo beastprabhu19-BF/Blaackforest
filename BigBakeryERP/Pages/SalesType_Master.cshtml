@@ -1,0 +1,175 @@
+﻿@page
+@model BigBakeryERP.Pages.SalesTypeMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Sales Type Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/SalesType_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/SalesType_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/SalesType_Master");
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .portlet.box.red {
+            border-top: 3px solid #e7505a;
+        }
+
+        .portlet-title {
+            padding: 10px;
+            background: #e7505a;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sales Type List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-list"></i> Sales Type Master
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <!-- Search Row -->
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="salesTypeSearch" class="form-control form-control-sm" placeholder="Search Sales Type..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+                    <br />
+
+                    <!-- Table -->
+                    <div class="table-responsive">
+                        <table id="salesTypeTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 10%;">ID</th>
+                                    <th>Sales Type Name</th>
+                                    <th>Is Active</th>
+                                    <th style="width: 60px;">Edit</th>
+                                    <th style="width: 60px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.SalesTypeList != null && Model.SalesTypeList.Count > 0)
+                                {
+                                    foreach (var item in Model.SalesTypeList)
+                                    {
+                                        <tr>
+                                            <td>@item.SalestypeId</td>
+                                            <td>@item.SalestypeName</td>
+                                            <td>@(item.IsActive ? "Yes" : "No")</td>
+                                            <td>
+                                                @if (canEdit)
+                                                {
+                                                    <a asp-page-handler="Edit"
+                                                       asp-route-id="@item.SalestypeId"
+                                                       asp-route-companyId="@item.CompanyId"
+                                                       class="text-primary">
+                                                        <i class="fa fa-pencil-square-o"></i>
+                                                    </a>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (canDelete)
+                                                {
+                                                    <form method="post" asp-page-handler="Delete" class="d-inline">
+                                                        <input type="hidden" name="id" value="@item.SalestypeId" />
+                                                        <input type="hidden" name="companyId" value="@item.CompanyId" />
+                                                        <button type="submit" class="btn btn-link p-0 text-danger" onclick="return confirm('Are you sure want to delete this?');">
+                                                            <i class="fa fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="5" class="text-center">No Sales Types Found.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i>
+                        @(Model.SalesType?.SalestypeId > 0 ? "Edit Sales Type" : "Add Sales Type")
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <form method="post" asp-page-handler="Save">
+                        <input type="hidden" asp-for="SalesType.SalestypeId" />
+                        <input type="hidden" asp-for="SalesType.CompanyId" />
+
+                        <div class="form-group mb-3">
+                            <label>Sales Type</label>
+                            <input type="text" asp-for="SalesType.SalestypeName" class="form-control" placeholder="Enter Sales Type" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Is Active</label>
+                            <select asp-for="SalesType.IsActive" class="form-control">
+                                <option value="true">Yes</option>
+                                <option value="false">No</option>
+                            </select>
+                        </div>
+
+                        <div class="form-actions d-flex justify-content-between">
+                            @{
+                                bool isEditMode = Model.SalesType?.SalestypeId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <a asp-page="/SalesType_Master" asp-route-companyId="@Model.SalesType?.CompanyId" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Search filter
+        document.getElementById("salesTypeSearch").addEventListener("keyup", function () {
+            var value = this.value.toLowerCase();
+            var rows = document.querySelectorAll("#salesTypeTable tbody tr");
+            rows.forEach(r => {
+                r.style.display = r.textContent.toLowerCase().includes(value) ? "" : "none";
+            });
+        });
+
+        document.getElementById("resetSearch").addEventListener("click", function () {
+            document.getElementById("salesTypeSearch").value = "";
+            document.querySelectorAll("#salesTypeTable tbody tr").forEach(r => r.style.display = "");
+        });
+    </script>
+}

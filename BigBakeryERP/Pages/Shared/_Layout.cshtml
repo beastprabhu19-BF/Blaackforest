@@ -1,0 +1,1948 @@
+@* _Layout.cshtml *@
+@using BigBakeryERP.Services
+@using System.Security.Claims
+@using BigBakeryERP.Models
+@inject IPermissionService PermissionService
+@inject ICompanyService CompanyService
+
+@{
+    var companyIdStrTheme = User.FindFirst("CompanyId")?.Value;
+    ThemeSettings theme = null;
+    if (Guid.TryParse(companyIdStrTheme, out Guid compIdTheme))
+    {
+        theme = await CompanyService.GetThemeSettingsAsync(compIdTheme);
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>@ViewData["Title"] - BigBakery</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta content="BigBakery Admin Panel" name="description" />
+    <meta content="" name="author" />
+
+    <!-- BEGIN GLOBAL MANDATORY STYLES -->
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:400,300,600,700&subset=all" rel="stylesheet" />
+    <link href="~/assets/global/plugins/font-awesome/css/font-awesome.min.css" rel="stylesheet" />
+    <link href="~/assets/global/plugins/simple-line-icons/simple-line-icons.min.css" rel="stylesheet" />
+    <link href="~/assets/global/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/assets/global/plugins/bootstrap-switch/css/bootstrap-switch.min.css" rel="stylesheet" />
+    <!-- END GLOBAL MANDATORY STYLES -->
+    <!-- BEGIN THEME GLOBAL STYLES -->
+    <link href="~/assets/global/css/components-md.min.css" rel="stylesheet" id="style_components" />
+    <link href="~/assets/global/css/plugins-md.min.css" rel="stylesheet" />
+    <!-- END THEME GLOBAL STYLES -->
+    <!-- BEGIN THEME LAYOUT STYLES -->
+    <link href="~/assets/layouts/layout2/css/layout.min.css" rel="stylesheet" />
+    <link href="~/assets/layouts/layout2/css/themes/blue.min.css" rel="stylesheet" id="style_color" />
+    <link href="~/assets/layouts/layout2/css/custom.min.css" rel="stylesheet" />
+
+    <!-- END THEME LAYOUT STYLES -->
+    <style>
+        img.logo-default {
+            width: 123px;
+            height: 56px;
+        }
+
+        .page-header.navbar .page-logo .logo-default {
+            margin: 3px 0 0;
+        }
+        .page-content {
+            padding-top: 20px !important;
+        }
+        .page-sidebar .page-logo {
+            border-bottom: 1px solid #3d4957;
+            margin-bottom: 10px;
+        }
+        /* Reduce Sidebar Width */
+        .page-sidebar-wrapper, .page-sidebar {
+            width: 150px !important;
+        }
+        .page-content-wrapper .page-content {
+            margin-left: 150px !important;
+        }
+        /* Fix Flyout Submenu Position */
+        .page-sidebar-menu-hover-submenu li:hover > .sub-menu,
+        .page-sidebar-menu-hover-submenu li.open > .sub-menu,
+        .page-sidebar-menu-hover-submenu > li:hover > .sub-menu {
+            left: 150px !important;
+            margin-left: 0 !important;
+            width: 150px !important;
+        }
+
+        @if (theme != null && theme.IsActive)
+        {
+            <text>
+            .page-sidebar, .page-sidebar-wrapper, .page-sidebar-menu, .page-sidebar .page-logo {
+                background-color: @theme.SidebarBgColor !important;
+            }
+            /* Ensure sidebar color extends to bottom */
+            .page-container {
+                background-color: @theme.SidebarBgColor !important;
+            }
+            .page-content-wrapper .page-content {
+                background-color: #f3f4f7 !important; /* Default light grey content background */
+                min-height: 100vh;
+            }
+            .page-sidebar {
+                min-height: 100vh !important;
+            }
+            .page-sidebar-menu .nav-item > a, 
+            .page-sidebar-menu .nav-item > a > i, 
+            .page-sidebar-menu .nav-item > a > .title,
+            .page-sidebar-menu .nav-item > a > .arrow,
+            .page-sidebar .nav-item div,
+            .page-sidebar .nav-item span {
+                color: @theme.SidebarTextColor !important;
+            }
+            .page-sidebar-menu .sub-menu,
+            .page-sidebar-menu-hover-submenu li:hover > .sub-menu {
+                background-color: @theme.SidebarBgColor !important;
+            }
+            .page-sidebar-menu .nav-item:hover > a,
+            .page-sidebar-menu .nav-item.open > a,
+            .page-sidebar-menu .nav-item.active > a,
+            .page-sidebar-menu-hover-submenu li:hover > a,
+            .page-sidebar-menu .sub-menu > li:hover > a,
+            .page-sidebar-menu-hover-submenu .sub-menu > li:hover > a,
+            .page-sidebar-menu .sub-menu > li.active > a {
+                background-color: @theme.SidebarHoverColor !important;
+            }
+            .page-sidebar-menu .nav-item.active > a {
+                background-color: @theme.SidebarActiveColor !important;
+            }
+            </text>
+        }
+
+        /* --- Global Print Overrides (Remove sidebar margins/backgrounds on print without affecting screen layout) --- */
+        @@media print {
+            .page-sidebar, 
+            .page-sidebar-wrapper, 
+            .page-sidebar-menu, 
+            .page-logo, 
+            .page-header, 
+            .page-header-inner, 
+            .page-footer,
+            .sidebar {
+                display: none !important;
+                width: 0 !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                position: absolute !important;
+                left: -9999px !important;
+                top: -9999px !important;
+            }
+
+            .page-container,
+            .page-container:before,
+            .page-container:after,
+            .page-content-wrapper,
+            .page-content-wrapper:before,
+            .page-content-wrapper:after,
+            .page-content-wrapper .page-content,
+            .page-content,
+            .page-content:before,
+            .page-content:after {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+                padding-top: 0 !important;
+                padding-bottom: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 100% !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+            }
+
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+            }
+        }
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body class="page-sidebar-closed-hide-logo page-container-bg-solid page-md">
+    <!-- BEGIN HEADER -->
+    <!-- END HEADER -->
+
+    <div class="clearfix"></div>
+
+    <!-- BEGIN CONTAINER -->
+    <div class="page-container">
+        <!-- BEGIN SIDEBAR -->
+        <div class="page-sidebar-wrapper">
+            <div class="page-sidebar navbar-collapse collapse">
+                <div class="page-logo" style="padding: 10px; text-align: center; background: #364150;">
+                    @{
+                        string logoPathSide = "/assets/pages/img/bf.png";
+                        string companyIdStrSide = User.FindFirst("CompanyId")?.Value;
+                        if (Guid.TryParse(companyIdStrSide, out Guid cId))
+                        {
+                            var fetchedLogo = await CompanyService.GetCompanyLogoAsync(cId);
+                            if (!string.IsNullOrEmpty(fetchedLogo)) logoPathSide = fetchedLogo;
+                        }
+                    }
+                    <img src="@logoPathSide" alt="logo" style="max-width: 100%; height: auto; max-height: 60px;" />
+                </div>
+                <ul class="page-sidebar-menu page-sidebar-menu-hover-submenu"
+                    data-keep-expanded="false"
+                    data-auto-scroll="true"
+                    data-slide-speed="200">
+
+@{
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
+    
+    bool IsActive(string[] pages)
+    {
+        if (string.IsNullOrEmpty(currentPage)) return false;
+        foreach (var page in pages)
+        {
+            if (currentPage.StartsWith(page, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    async Task<bool> HasAccessToAny(string[] pages)
+    {
+        foreach (var page in pages)
+        {
+            if (await PermissionService.CanViewAsync(User, page)) return true;
+        }
+        return false;
+    }
+
+    var dashboardPages = new[] { "/Dashboard_Production", "/Dashboard_Purchase" };
+    var hrPages = new[] { "/Branch_Master", "/Department_Master", "/Designation_Master", "/Employee_Master", "/Vehicle_Master", "/Attender_Master" };
+    var itemPages = new[] { "/Category_Master", "/SubCategory_Master", "/Item_Master", "/ItemList_Master", "/BulkItemUpdate_Master", "/OrderItem_Master", "/Uom_Master", "/CakeModel_Master", "/PrimaryUom_Master" };
+    var orderPages = new[] { "/Flavour_Master", "/Occasion_Master", "/Shape_Master", "/SalesType_Master", "/PaymentMode_Master" };
+    var inventoryPages = new[] { "/Supplier_Master", "/Vendor_Master", "/Ingridients_Master", "/IngredientCategory_Master", "/Rack_Master", "/Floor_Master", "/Table_Master", "/SupplierItems_Master" };
+    var accountPages = new[] { "/Expense_Master", "/Tax_Master", "/BranchSetting_Master", "/DispatchSetting_Master", "/MarginSetting_Master" };
+    var billingDayClosePages = new[] { "/Billing_Sales", "/SalesGrid_Sales", "/BulkSalesUpload_Sales", "/SalesDataReport_Sales", "/OrderView_Sales", "/FinalSettlement_Sales" };
+    var stockRequestPages = new[] { "/DailyStockRequest_Sales", "/StoreDailyStockRequest_Sales", "/BranchToBranchRequest_Sales", "/BranchDemandAdjustment", "/BranchStock_Branch" };
+    var transferDispatchPages = new[] { "/StockRequestFromBranches_Sales", "/BranchGoodsTransfer_Sales", "/DispatchEntry_Sales" };
+    var stockReceivePages = new[] { "/GoodsReceived_Sales", "/GoodsReceived_Report", "/StockGoodsReceived_Sales", "/BtoBGoodsReceived_Sales" };
+    var returnExpensePages = new[] { "/StockReturn_Sales", "/ExpenseForm_Sales", "/StockAdjustment_Sales" };
+    var salesPages = billingDayClosePages.Concat(stockRequestPages).Concat(transferDispatchPages).Concat(stockReceivePages).Concat(returnExpensePages).ToArray();
+    var productionPages = new[] { "/ProductionStock_Production", "/OrderAssignEntry_Production", "/StockRequestFromBranches_Production", "/StockRequestFromIcing_Production", "/RecipeSetting_Production", "/DispatchEntry_Production", "/Expenses_Production", "/ProductionGoodsReceived_Production", "/StoreStockRequest_Production", "/ProductionToProductionRequest_Production", "/StockRequestFromProduction_Production", "/ProductionToIcingTransfer_Production", "/ParFinishedStock_Production", "/ProdToProdGoodsReceived_Production", "/ProdToProdGoodsReceivedEntry_Production", "/GoodsTransferGrid_Production", "/GoodsMissingEntry_Production" };
+    var ocpPages = new[] { "/OCP_StockAvailability", "/OCP_ProductionPlan_List", "/OCP_StoreAvailability", "/OCP_PurchaseRecommendation", "/OCP_MaterialRequirement" };
+    var icingPages = new[] { "/IcingStock_Icing", "/OrderAssignEntry_Icing", "/StockRequestFromBranches_Icing", "/DispatchEntry_Icing", "/IcingToProductionRequest_Icing", "/ProdGoodsReceived_Icing", "/StockRequestToStore_Icing", "/StoreGoodsReceived_Icing", "/StoreGoodsReceivedEntry_Icing", "/GoodsTransferGrid_Icing", "/GoodsMissingEntry_Icing" };
+                        var vendorPages = new[] { "/VendorOrdertaking_Production", "/VendorOrders_Production", "/VendorBilling_Production", "/VendorBillingList_Production", "/VendorReceivables_Production", "/VendorPaymentEntry_Production", "/VendorOutstanding_Production" };
+    var kotPages = new[] { "/KOT_Sales", "/KDS_Display" };
+    var storeStockPages = new[] { "/DayClose_Store", "/StoreStock_Store", "/StoreProductionGoodsTransfer_Store", "/StoreStockRequestFromBranches_Store", "/StoreStockRequestFromProduction_Store", "/StockRequestFromIcing_Store", "/DispatchEntry_Store", "/StoreGoodsTransfer_Store", "/StoreGoodsReceived_Store" };
+    var storePurchasePages = new[] { "/PurchaseGrid_Store", "/PurchaseOrderGrid_Store", "/SupplierOutstanding_Purchase" };
+    var storeExpensePages = new[] { "/Expenses_Store" };
+    var storePages = storeStockPages.Concat(storePurchasePages).Concat(storeExpensePages).ToArray();
+    var accountsTransPages = new[] { "/OverallProcess_Acc", "/DispatchGenreport_Acc", "/FranchiseSaleEntry_Acc", "/FranchiseReceipt_Acc", "/Franchise_Ledger_Report", "/SupplierPaymentList_Acc" };
+    var reportPages = new[] { "/StockDetailed_Report", "/ProductionStock_Report", "/BranchStock_Report", "/DailyShopStockFlow_Report", "/StoreBranchStock_Report", "/AdminCustomerSales_Report", "/CustomerSales_Report", "/SalesOrder_Report", "/Overall_Report", "/SalesType_Report", "/SalesSummary_Report", "/FinalSettlement_Report", "/VendorSalesSummary_Production", "/Item_Report", "/Production_Report", "/OrderWiseProduction_Report", "/OrderWiseIcing_Report", "/Stock_Report", "/StockReturn_Report", "/StoreGoodsTransfer_Report", "/StoreGoodsTransferProduction_Report", "/StoreStockDetailed_Report", "/ItemDetail_Report", "/ReceivedStock_Report", "/GoodsReceived_Report", "/ReceivedStoreStock_Report", "/Expenses_Report", "/PurchaseSummary_Report", "/IcingStock_Report", "/StockAdjustment_Report", "/ParFinishedStock_Report", "/ProductionGoodsTransfer_Report", "/GoodsMissing_Report", "/ProductionDispatchDetailed_Report", "/IcingGoodsTransfer_Report", "/IcingGoodsMissing_Report" };
+    var adminPages = new[] { "/RoleMaster", "/RoleScreenAccess", "/UserManagement", "/DemandTemplateList", "/DemandTemplate_Master", "/Theme_Master" };
+    var superAdminPages = new[] { "/Company_Master", "/RegisteredUsers" };
+    var storeProductionMasterPages = new[] { "/Production_Master", "/Icing_Master", "/Store_Master", "/FrozenMapping_Master", "/IngredientItemMapping_Master", "/AttenderBranchMapping_Master" };
+    var allMasterPages = hrPages.Concat(itemPages).Concat(orderPages).Concat(inventoryPages).Concat(accountPages).Concat(storeProductionMasterPages).ToArray();
+
+    bool isSuperAdmin = string.Equals(User.FindFirst("IsSuperAdmin")?.Value, "true", StringComparison.OrdinalIgnoreCase);
+
+    var companyIdStrTheme_Old = User.FindFirst("CompanyId")?.Value; // Removed logic moved to top
+}
+
+                    <!-- DASHBOARD -->
+                    @if (false && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" || IsActive(dashboardPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-home"></i>
+                            <span class="title">Dashboard</span>
+                            <span class="arrow @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" || IsActive(dashboardPages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                            <li class="nav-item @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" && ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active open" : "")">
+                                <a asp-controller="Dashboard" asp-action="Index" class="nav-link">
+                                    <i class="icon-bar-chart"></i>
+                                    <span class="title">Main Dashboard</span>
+                                </a>
+                            </li>
+                            @if (await PermissionService.CanViewAsync(User, "/Dashboard_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Dashboard_Production" ? "active" : "")">
+                                <a asp-page="/Dashboard_Production" class="nav-link">
+                                    <i class="icon-layers"></i>
+                                    <span class="title">Production Dashboard</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/Dashboard_Purchase")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Dashboard_Purchase" ? "active" : "")">
+                                <a asp-page="/Dashboard_Purchase" class="nav-link">
+                                    <i class="icon-basket"></i>
+                                    <span class="title">Purchase Dashboard</span>
+                                </a>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- MASTER -->
+                    @if (await HasAccessToAny(allMasterPages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString()?.Contains("_Master") == true ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-diamond"></i>
+                            <span class="title">Master</span>
+                            <span class="arrow"></span>
+                        </a>
+
+                        <ul class="sub-menu">
+
+
+                            <!-- HR & Admin -->
+                            @if (await HasAccessToAny(hrPages))
+                            {
+                            <li class="nav-item @(IsActive(hrPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">HR & Admin</span>
+                                    <span class="arrow @(IsActive(hrPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Branch_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Branch_Master" ? "active" : "")">
+                                        <a asp-page="/Branch_Master" class="nav-link">
+                                            <span class="title">Branch Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Department_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Department_Master" ? "active" : "")">
+                                        <a asp-page="/Department_Master" class="nav-link">
+                                            <span class="title">Department Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Designation_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Designation_Master" ? "active" : "")">
+                                        <a asp-page="/Designation_Master" class="nav-link">
+                                            <span class="title">Designation Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Employee_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Employee_Master" ? "active" : "")">
+                                        <a asp-page="/Employee_Master" class="nav-link">
+                                            <span class="title">Employee Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Vehicle_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Vehicle_Master" ? "active" : "")">
+                                        <a asp-page="/Vehicle_Master" class="nav-link">
+                                            <span class="title">Vehicle Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Attender_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Attender_Master" ? "active" : "")">
+                                        <a asp-page="/Attender_Master" class="nav-link">
+                                            <span class="title">Attender Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- Item Setup -->
+                            @if (await HasAccessToAny(itemPages))
+                            {
+                            <li class="nav-item @(IsActive(itemPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Item Setup</span>
+                                    <span class="arrow @(IsActive(itemPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Category_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Category_Master/Index" ? "active" : "")">
+                                        <a asp-page="/Category_Master" class="nav-link">
+                                            <span class="title">Category Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/SubCategory_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SubCategory_Master" ? "active" : "")">
+                                        <a asp-page="/SubCategory_Master" class="nav-link">
+                                            <span class="title">SubCategory Master</span>
+                                        </a>
+                                    </li>
+                                    }
+
+                                    @if (await PermissionService.CanViewAsync(User, "/ItemList_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ItemList_Master" ? "active" : "")">
+                                        <a asp-page="/ItemList_Master" class="nav-link">
+                                            <span class="title">Item List Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/BulkItemUpdate_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/BulkItemUpdate_Master" ? "active" : "")">
+                                        <a asp-page="/BulkItemUpdate_Master" class="nav-link">
+                                            <span class="title">Bulk Item Update</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/OrderItem_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OrderItem_Master/Index" ? "active" : "")">
+                                        <a asp-page="/OrderItem_Master" class="nav-link">
+                                            <span class="title">Order Item Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Uom_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Uom_Master" ? "active" : "")">
+                                        <a asp-page="/Uom_Master" class="nav-link">
+                                            <span class="title">UOM Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/CakeModel_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/CakeModel_Master" ? "active" : "")">
+                                        <a asp-page="/CakeModel_Master" class="nav-link">
+                                            <span class="title">Cake Model Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/PrimaryUom_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/PrimaryUom_Master" ? "active" : "")">
+                                        <a asp-page="/PrimaryUom_Master" class="nav-link">
+                                            <span class="title">Primary UOM Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- Order Setup -->
+                            @if (await HasAccessToAny(orderPages))
+                            {
+                            <li class="nav-item @(IsActive(orderPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Order Setup</span>
+                                    <span class="arrow @(IsActive(orderPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Flavour_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Flavour_Master" ? "active" : "")">
+                                        <a asp-page="/Flavour_Master" class="nav-link">
+                                            <span class="title">Flavour Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Occasion_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Occasion_Master" ? "active" : "")">
+                                        <a asp-page="/Occasion_Master" class="nav-link">
+                                            <span class="title">Occasion Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Shape_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Shape_Master" ? "active" : "")">
+                                        <a asp-page="/Shape_Master" class="nav-link">
+                                            <span class="title">Shape Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/SalesType_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SalesType_Master" ? "active" : "")">
+                                        <a asp-page="/SalesType_Master" class="nav-link">
+                                            <span class="title">SalesType Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/PaymentMode_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/PaymentMode_Master" ? "active" : "")">
+                                        <a asp-page="/PaymentMode_Master" class="nav-link">
+                                            <span class="title">PaymentMode Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- Inventory Setup -->
+                            @if (await HasAccessToAny(inventoryPages))
+                            {
+                            <li class="nav-item @(IsActive(inventoryPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Inventory Setup</span>
+                                    <span class="arrow @(IsActive(inventoryPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Supplier_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Supplier_Master" ? "active" : "")">
+                                        <a asp-page="/Supplier_Master" class="nav-link">
+                                            <span class="title">Supplier Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Vendor_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Vendor_Master" ? "active" : "")">
+                                        <a asp-page="/Vendor_Master" class="nav-link">
+                                            <span class="title">Vendor Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Ingridients_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Ingridients_Master" ? "active" : "")">
+                                        <a asp-page="/Ingridients_Master" class="nav-link">
+                                            <span class="title">Ingridients Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/IngredientCategory_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/IngredientCategory_Master" ? "active" : "")">
+                                        <a asp-page="/IngredientCategory_Master" class="nav-link">
+                                            <span class="title">Ingredient Category Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Rack_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Rack_Master" ? "active" : "")">
+                                        <a asp-page="/Rack_Master" class="nav-link">
+                                            <span class="title">Rack Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Floor_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Floor_Master" || ViewContext.RouteData.Values["page"]?.ToString() == "/Floor_Master/Index" ? "active" : "")">
+                                        <a asp-page="/Floor_Master" class="nav-link">
+                                            <span class="title">Floor Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Table_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Table_Master" || ViewContext.RouteData.Values["page"]?.ToString() == "/Table_Master/Index" ? "active" : "")">
+                                        <a asp-page="/Table_Master" class="nav-link">
+                                            <span class="title">Table Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/SupplierItems_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SupplierItems_Master" ? "active" : "")">
+                                        <a asp-page="/SupplierItems_Master" class="nav-link">
+                                            <span class="title">Supplier Items Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- Accounts & Settings -->
+                            @if (await HasAccessToAny(accountPages))
+                            {
+                            <li class="nav-item @(IsActive(accountPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Accounts & Settings</span>
+                                    <span class="arrow @(IsActive(accountPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Expense_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Expense_Master" ? "active" : "")">
+                                        <a asp-page="/Expense_Master" class="nav-link">
+                                            <span class="title">Expense Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Tax_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Tax_Master" ? "active" : "")">
+                                        <a asp-page="/Tax_Master" class="nav-link">
+                                            <span class="title">Tax Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/BranchSetting_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/BranchSetting_Master" ? "active" : "")">
+                                        <a asp-page="/BranchSetting_Master" class="nav-link">
+                                            <span class="title">Branch Setting Master</span>
+                                        </a>
+                                    </li>
+                                    }
+
+                                    @if (await PermissionService.CanViewAsync(User, "/DispatchSetting_Master"))
+                                    {
+                                        <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DispatchSetting_Master" ? "active" : "")">
+                                            <a asp-page="/DispatchSetting_Master" class="nav-link">
+                                                <span class="title">Dispatch Setting Master</span>
+                                            </a>
+                                        </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/MarginSetting_Master"))
+                                    {
+                                        <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/MarginSetting_Master" ? "active" : "")">
+                                            <a asp-page="/MarginSetting_Master" class="nav-link">
+                                                <span class="title">Margin Setting Master</span>
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- Store & Production -->
+                            @if (await HasAccessToAny(storeProductionMasterPages))
+                            {
+                            <li class="nav-item @(IsActive(storeProductionMasterPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Store & Production</span>
+                                    <span class="arrow @(IsActive(storeProductionMasterPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Store_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Store_Master" ? "active" : "")">
+                                        <a asp-page="/Store_Master" class="nav-link">
+                                            <span class="title">Store Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Production_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Production_Master" ? "active" : "")">
+                                        <a asp-page="/Production_Master" class="nav-link">
+                                            <span class="title">Production Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Icing_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Icing_Master" ? "active" : "")">
+                                        <a asp-page="/Icing_Master" class="nav-link">
+                                            <span class="title">Icing Master</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/FrozenMapping_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/FrozenMapping_Master" ? "active" : "")">
+                                        <a asp-page="/FrozenMapping_Master" class="nav-link">
+                                            <span class="title">Frozen to FG Mapping</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/IngredientItemMapping_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/IngredientItemMapping_Master" ? "active" : "")">
+                                        <a asp-page="/IngredientItemMapping_Master" class="nav-link">
+                                            <span class="title">Ingredient to FG Mapping</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/AttenderBranchMapping_Master")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/AttenderBranchMapping_Master" ? "active" : "")">
+                                        <a asp-page="/AttenderBranchMapping_Master" class="nav-link">
+                                            <span class="title">Attender to Branch Mapping</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- 1. BILLING AND DAYCLOSE -->
+                    @if (await HasAccessToAny(billingDayClosePages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(billingDayClosePages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-basket"></i>
+                            <span class="title">Billing And DayClose</span>
+                            <span class="arrow @(IsActive(billingDayClosePages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                            @if (await PermissionService.CanViewAsync(User, "/SalesGrid_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SalesGrid_Sales" ? "active" : "")">
+                                <a asp-page="/SalesGrid_Sales" class="nav-link">
+                                    <span class="title">Counter Sales</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/BulkSalesUpload_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/BulkSalesUpload_Sales" ? "active" : "")">
+                                <a asp-page="/BulkSalesUpload_Sales" class="nav-link">
+                                    <span class="title">Bulk Sales Upload</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/SalesDataReport_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SalesDataReport_Sales" ? "active" : "")">
+                                <a asp-page="/SalesDataReport_Sales" class="nav-link">
+                                    <span class="title">Sales Data Report</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/OrderView_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OrderView_Sales" ? "active" : "")">
+                                <a asp-page="/OrderView_Sales" class="nav-link">
+                                    <span class="title">Order Form</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/FinalSettlement_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/FinalSettlement_Sales" ? "active" : "")">
+                                <a asp-page="/FinalSettlement_Sales" class="nav-link">
+                                    <span class="title">DayClose</span>
+                                </a>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- 2. STOCK REQUEST -->
+                    @if (await HasAccessToAny(stockRequestPages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(stockRequestPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-paper-plane"></i>
+                            <span class="title">Stock Request</span>
+                            <span class="arrow @(IsActive(stockRequestPages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                            @if (await PermissionService.CanViewAsync(User, "/DailyStockRequest_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DailyStockRequest_Sales" ? "active" : "")">
+                                <a asp-page="/DailyStockRequest_Sales" class="nav-link">
+                                    <span class="title">Request to Production/Icing</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/StoreDailyStockRequest_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreDailyStockRequest_Sales" ? "active" : "")">
+                                <a asp-page="/StoreDailyStockRequest_Sales" class="nav-link">
+                                    <span class="title">Request to Store</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/BranchToBranchRequest_Sales") && !string.Equals(User.FindFirst("BranchType")?.Value, "Franchise", StringComparison.OrdinalIgnoreCase)) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/BranchToBranchRequest_Sales" ? "active" : "")">
+                                <a asp-page="/BranchToBranchRequest_Sales" class="nav-link">
+                                    <span class="title">Request to Branch</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/BranchDemandAdjustment") || User.HasClaim(c => c.Type == "BranchId")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/BranchDemandAdjustment" ? "active" : "")">
+                                <a asp-page="/BranchDemandAdjustment" class="nav-link">
+                                    <span class="title">Daily Demand Adjustment</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/BranchStock_Branch")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/BranchStock_Branch" ? "active" : "")">
+                                <a asp-page="/BranchStock_Branch" class="nav-link">
+                                    <span class="title">Direct Branch Stock</span>
+                                </a>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- 3. TRANSFER AND DISPATCH -->
+                    @if (await HasAccessToAny(transferDispatchPages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(transferDispatchPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="fa fa-truck"></i>
+                            <span class="title">Transfer and Dispatch</span>
+                            <span class="arrow @(IsActive(transferDispatchPages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                            @if (await PermissionService.CanViewAsync(User, "/StockRequestFromBranches_Sales") && !string.Equals(User.FindFirst("BranchType")?.Value, "Franchise", StringComparison.OrdinalIgnoreCase)) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockRequestFromBranches_Sales" ? "active" : "")">
+                                <a asp-page="/StockRequestFromBranches_Sales" class="nav-link">
+                                    <span class="title">Request From Own Branch</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/BranchGoodsTransfer_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/BranchGoodsTransfer_Sales" ? "active" : "")">
+                                <a asp-page="/BranchGoodsTransfer_Sales" class="nav-link">
+                                    <span class="title">Branch To Branch Transfer</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/DispatchEntry_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DispatchEntry_Sales" ? "active" : "")">
+                                <a asp-page="/DispatchEntry_Sales" class="nav-link">
+                                    <span class="title">Dispatch Entry</span>
+                                </a>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- 4. STOCK RECEIVE -->
+                    @if (await HasAccessToAny(stockReceivePages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(stockReceivePages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-login"></i>
+                            <span class="title">Stock Receive</span>
+                            <span class="arrow @(IsActive(stockReceivePages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                            @if (await PermissionService.CanViewAsync(User, "/GoodsReceived_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/GoodsReceived_Sales" ? "active" : "")">
+                                <a asp-page="/GoodsReceived_Sales" class="nav-link">
+                                    <span class="title">Receive From Production / Icing</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/StockGoodsReceived_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockGoodsReceived_Sales" ? "active" : "")">
+                                <a asp-page="/StockGoodsReceived_Sales" class="nav-link">
+                                    <span class="title">Receive From Store</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/BtoBGoodsReceived_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/BtoBGoodsReceived_Sales" ? "active" : "")">
+                                <a asp-page="/BtoBGoodsReceived_Sales" class="nav-link">
+                                    <span class="title">Receive From Own Branch</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/GoodsReceived_Report")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/GoodsReceived_Report" ? "active" : "")">
+                                <a asp-page="/GoodsReceived_Report" class="nav-link">
+                                    <span class="title">Goods Received Details</span>
+                                </a>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- 5. RETURN AND EXPENSES -->
+                    @if (await HasAccessToAny(returnExpensePages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(returnExpensePages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-refresh"></i>
+                            <span class="title">Stock Return and Expenses</span>
+                            <span class="arrow @(IsActive(returnExpensePages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                            @if (await PermissionService.CanViewAsync(User, "/StockReturn_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockReturn_Sales" ? "active" : "")">
+                                <a asp-page="/StockReturn_Sales" class="nav-link">
+                                    <span class="title">Stock Return</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/ExpenseForm_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ExpenseForm_Sales" ? "active" : "")">
+                                <a asp-page="/ExpenseForm_Sales" class="nav-link">
+                                    <span class="title">Expense</span>
+                                </a>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- REPORTS -->
+                    @if (await HasAccessToAny(reportPages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(reportPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-docs"></i>
+                            <span class="title">Reports</span>
+                            <span class="arrow @(IsActive(reportPages) ? "open" : "")"></span>
+                        </a>
+
+                        <ul class="sub-menu">
+                            <!-- Sales Reports -->
+                            @{
+                                var salesReportPages = new[] { "/AdminCustomerSales_Report", "/CustomerSales_Report", "/SalesOrder_Report", "/Overall_Report", "/SalesType_Report", "/SalesSummary_Report", "/FinalSettlement_Report", "/Attender_Report", "/VendorSales_Report", "/StockAdjustment_Report", "/DailyShopStockFlow_Report" };
+                            }
+                            @if (await HasAccessToAny(salesReportPages))
+                            {
+                            <li class="nav-item @(IsActive(salesReportPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Sales Reports</span>
+                                    <span class="arrow @(IsActive(salesReportPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/AdminCustomerSales_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/AdminCustomerSales_Report" ? "active" : "")">
+                                        <a asp-page="/AdminCustomerSales_Report" class="nav-link">
+                                            <span class="title">Admin Customer Sales</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/CustomerSales_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/CustomerSales_Report" ? "active" : "")">
+                                        <a asp-page="/CustomerSales_Report" class="nav-link">
+                                            <span class="title">CounterSales Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/SalesOrder_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SalesOrder_Report" ? "active" : "")">
+                                        <a asp-page="/SalesOrder_Report" class="nav-link">
+                                            <span class="title">Orderform Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/SalesType_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SalesType_Report" ? "active" : "")">
+                                        <a asp-page="/SalesType_Report" class="nav-link">
+                                            <span class="title">Sales Type Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/SalesSummary_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SalesSummary_Report" ? "active" : "")">
+                                        <a asp-page="/SalesSummary_Report" class="nav-link">
+                                            <span class="title">Sales Summary Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/FinalSettlement_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/FinalSettlement_Report" ? "active" : "")">
+                                        <a asp-page="/FinalSettlement_Report" class="nav-link">
+                                            <span class="title">Final Settlement Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/Attender_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Attender_Report" ? "active" : "")">
+                                        <a asp-page="/Attender_Report" class="nav-link">
+                                            <span class="title">Attender Report</span>
+                                        </a>
+                                    </li>
+                                    }
+
+                                    @if (await PermissionService.CanViewAsync(User, "/Overall_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Overall_Report" ? "active" : "")">
+                                        <a asp-page="/Overall_Report" class="nav-link">
+                                            <span class="title">Overall Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/VendorSales_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/VendorSales_Report" ? "active" : "")">
+                                        <a asp-page="/VendorSales_Report" class="nav-link">
+                                            <span class="title">Vendor Sales Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/DailyShopStockFlow_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DailyShopStockFlow_Report" ? "active" : "")">
+                                        <a asp-page="/DailyShopStockFlow_Report" class="nav-link">
+                                            <span class="title">Daily Shop Stock Flow</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StockAdjustment_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockAdjustment_Report" ? "active" : "")">
+                                        <a asp-page="/StockAdjustment_Report" class="nav-link">
+                                            <span class="title">Stock Audit Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- Stock Reports -->
+                            @{
+                                var stockReportPages = new[] { "/StockDetailed_Report", "/ProductionStock_Report", "/BranchStock_Report", "/StoreBranchStock_Report", "/Stock_Report", "/StockReturn_Report", "/StoreGoodsTransfer_Report", "/StoreGoodsTransferProduction_Report", "/StoreStockDetailed_Report", "/ReceivedStock_Report", "/GoodsReceived_Report", "/ReceivedStoreStock_Report", "/ProductionStoreStock_Report", "/IcingStock_Report", "/ParFinishedStock_Report", "/GoodsMissing_Report", "/IcingGoodsMissing_Report" };
+                            }
+                            @if (await HasAccessToAny(stockReportPages))
+                            {
+                            <li class="nav-item @(IsActive(stockReportPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Stock Reports</span>
+                                    <span class="arrow @(IsActive(stockReportPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Stock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Stock_Report" ? "active" : "")">
+                                        <a asp-page="/Stock_Report" class="nav-link">
+                                            <span class="title">Production Detailed Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+
+                                    @if (await PermissionService.CanViewAsync(User, "/ProductionStock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionStock_Report" ? "active" : "")">
+                                        <a asp-page="/ProductionStock_Report" class="nav-link">
+                                            <span class="title">Production Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/ProductionStoreStock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionStoreStock_Report" ? "active" : "")">
+                                        <a asp-page="/ProductionStoreStock_Report" class="nav-link">
+                                            <span class="title">Production Store Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/IcingStock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/IcingStock_Report" ? "active" : "")">
+                                        <a asp-page="/IcingStock_Report" class="nav-link">
+                                            <span class="title">Icing Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/BranchStock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/BranchStock_Report" ? "active" : "")">
+                                        <a asp-page="/BranchStock_Report" class="nav-link">
+                                            <span class="title">Available Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreBranchStock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreBranchStock_Report" ? "active" : "")">
+                                        <a asp-page="/StoreBranchStock_Report" class="nav-link">
+                                            <span class="title">Branch Store Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreStockDetailed_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreStockDetailed_Report" ? "active" : "")">
+                                        <a asp-page="/StoreStockDetailed_Report" class="nav-link">
+                                            <span class="title">Store Stock Detailed Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StockDetailed_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockDetailed_Report" ? "active" : "")">
+                                        <a asp-page="/StockDetailed_Report" class="nav-link">
+                                            <span class="title">Stock Detailed Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/ReceivedStock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ReceivedStock_Report" ? "active" : "")">
+                                        <a asp-page="/ReceivedStock_Report" class="nav-link">
+                                            <span class="title">Prod to Branch Received Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/ReceivedStoreStock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ReceivedStoreStock_Report" ? "active" : "")">
+                                        <a asp-page="/ReceivedStoreStock_Report" class="nav-link">
+                                            <span class="title">Store To Branch Received Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StockReturn_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockReturn_Report" ? "active" : "")">
+                                        <a asp-page="/StockReturn_Report" class="nav-link">
+                                            <span class="title">Stock Return</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreGoodsTransfer_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreGoodsTransfer_Report" ? "active" : "")">
+                                        <a asp-page="/StoreGoodsTransfer_Report" class="nav-link">
+                                            <span class="title">Store to Branch Transfer Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreGoodsTransferProduction_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreGoodsTransferProduction_Report" ? "active" : "")">
+                                        <a asp-page="/StoreGoodsTransferProduction_Report" class="nav-link">
+                                            <span class="title">Store to Production Transfer Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/ParFinishedStock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ParFinishedStock_Report" ? "active" : "")">
+                                        <a asp-page="/ParFinishedStock_Report" class="nav-link">
+                                            <span class="title">Par Finished Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/GoodsMissing_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/GoodsMissing_Report" ? "active" : "")">
+                                        <a asp-page="/GoodsMissing_Report" class="nav-link">
+                                            <span class="title">Goods Missing Entry Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/IcingGoodsMissing_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/IcingGoodsMissing_Report" ? "active" : "")">
+                                        <a asp-page="/IcingGoodsMissing_Report" class="nav-link">
+                                            <span class="title">Icing Goods Missing Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- Production Reports -->
+                            @{
+                                var productionReportPages = new[] { "/Production_Report", "/ParFinishedStock_Report", "/OrderWiseProduction_Report", "/OrderWiseIcing_Report", "/ProductionGoodsTransfer_Report", "/ProductionDispatchDetailed_Report", "/IcingGoodsTransfer_Report" };
+                            }
+                            @if (await HasAccessToAny(productionReportPages))
+                            {
+                            <li class="nav-item @(IsActive(productionReportPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Production Reports</span>
+                                    <span class="arrow @(IsActive(productionReportPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Production_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Production_Report" ? "active" : "")">
+                                        <a asp-page="/Production_Report" class="nav-link">
+                                            <span class="title">Production Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/OrderWiseProduction_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OrderWiseProduction_Report" ? "active" : "")">
+                                        <a asp-page="/OrderWiseProduction_Report" class="nav-link">
+                                            <span class="title">Order Wise Production Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/OrderWiseIcing_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OrderWiseIcing_Report" ? "active" : "")">
+                                        <a asp-page="/OrderWiseIcing_Report" class="nav-link">
+                                            <span class="title">Order Wise Icing Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/ProductionGoodsTransfer_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionGoodsTransfer_Report" ? "active" : "")">
+                                        <a asp-page="/ProductionGoodsTransfer_Report" class="nav-link">
+                                            <span class="title">Production Goods Transfer Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/IcingGoodsTransfer_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/IcingGoodsTransfer_Report" ? "active" : "")">
+                                        <a asp-page="/IcingGoodsTransfer_Report" class="nav-link">
+                                            <span class="title">Icing Goods Transfer Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/ProductionDispatchDetailed_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionDispatchDetailed_Report" ? "active" : "")">
+                                        <a asp-page="/ProductionDispatchDetailed_Report" class="nav-link">
+                                            <span class="title">Dispatch Detailed Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/ParFinishedStock_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ParFinishedStock_Report" ? "active" : "")">
+                                        <a asp-page="/ParFinishedStock_Report" class="nav-link">
+                                            <span class="title">Par Finished Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- Item Reports -->
+                            @{
+                                var itemReportPages = new[] { "/Item_Report", "/ItemDetail_Report" };
+                            }
+                            @if (await HasAccessToAny(itemReportPages))
+                            {
+                            <li class="nav-item @(IsActive(itemReportPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Item Reports</span>
+                                    <span class="arrow @(IsActive(itemReportPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Item_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Item_Report" ? "active" : "")">
+                                        <a asp-page="/Item_Report" class="nav-link">
+                                            <span class="title">Item Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/ItemDetail_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ItemDetail_Report" ? "active" : "")">
+                                        <a asp-page="/ItemDetail_Report" class="nav-link">
+                                            <span class="title">Item Detail Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- Expense & Purchase Reports -->
+                            @{
+                                var expenseReportPages = new[] { "/Expenses_Report", "/PurchaseSummary_Report", "/KitchenPurchase_Report" };
+                            }
+                            @if (await HasAccessToAny(expenseReportPages))
+                            {
+                            <li class="nav-item @(IsActive(expenseReportPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Expense & Purchase</span>
+                                    <span class="arrow @(IsActive(expenseReportPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/Expenses_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Expenses_Report" ? "active" : "")">
+                                        <a asp-page="/Expenses_Report" class="nav-link">
+                                            <span class="title">Shop Expenses Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/PurchaseSummary_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/PurchaseSummary_Report" ? "active" : "")">
+                                        <a asp-page="/PurchaseSummary_Report" class="nav-link">
+                                            <span class="title">Purchase Summary</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/KitchenPurchase_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/KitchenPurchase_Report" ? "active" : "")">
+                                        <a asp-page="/KitchenPurchase_Report" class="nav-link">
+                                            <span class="title">Kitchen Purchase Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- PRODUCTION -->
+                    @if (await HasAccessToAny(productionPages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(productionPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-settings"></i>
+                            <span class="title">Production</span>
+                            <span class="arrow @(IsActive(productionPages) ? "open" : "")"></span>
+                        </a>
+
+                        <ul class="sub-menu">
+
+
+
+                            @if (await PermissionService.CanViewAsync(User, "/ProductionStock_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionStock_Production" ? "active" : "")">
+                                <a asp-page="/ProductionStock_Production" class="nav-link">
+                                    <span class="title">Production Stock</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/OrderAssignEntry_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OrderAssignEntry_Production" ? "active" : "")">
+                                <a asp-page="/OrderAssignEntry_Production" class="nav-link">
+                                    <span class="title">Order Collection Point</span>
+                                </a>
+                            </li>
+                            }
+
+
+
+                            @if (await PermissionService.CanViewAsync(User, "/StoreStockRequest_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreStockRequest_Production" ? "active" : "")">
+                                <a asp-page="/StoreStockRequest_Production" class="nav-link">
+                                    <span class="title">Store Stock Request</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/ProductionToProductionRequest_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionToProductionRequest_Production" ? "active" : "")">
+                                <a asp-page="/ProductionToProductionRequest_Production" class="nav-link">
+                                    <span class="title">Production To Production Request</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/StockRequestFromProduction_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockRequestFromProduction_Production" ? "active" : "")">
+                                <a asp-page="/StockRequestFromProduction_Production" class="nav-link">
+                                    <span class="title">Stock Request From Production</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/StockRequestFromBranches_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockRequestFromBranches_Production" ? "active" : "")">
+                                <a asp-page="/StockRequestFromBranches_Production" class="nav-link">
+                                    <span class="title">Stock Request From Branches</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/StockRequestFromIcing_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockRequestFromIcing_Production" ? "active" : "")">
+                                <a asp-page="/StockRequestFromIcing_Production" class="nav-link">
+                                    <span class="title">Stock Request From Icing</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/DispatchEntry_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DispatchEntry_Production" ? "active" : "")">
+                                <a asp-page="/DispatchEntry_Production" class="nav-link">
+                                    <span class="title">Dispatch Entry (Production)</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/ProductionGoodsReceived_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionGoodsReceived_Production" ? "active" : "")">
+                                <a asp-page="/ProductionGoodsReceived_Production" class="nav-link">
+                                    <span class="title">Store Goods Received</span>
+                                </a>
+                            </li>
+                            }
+
+
+
+                            @if (await PermissionService.CanViewAsync(User, "/RecipeSetting_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/RecipeSetting_Production" ? "active" : "")">
+                                <a asp-page="/RecipeSetting_Production" class="nav-link">
+                                    <span class="title">Recipe Setting</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/Expenses_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Expenses_Production" ? "active" : "")">
+                                <a asp-page="/Expenses_Production" class="nav-link">
+                                    <span class="title">Production Expenses</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/ProductionGoodsTransfer_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionGoodsTransfer_Production" ? "active" : "")">
+                                <a asp-page="/ProductionGoodsTransfer_Production" class="nav-link">
+                                    <span class="title">Production to Production Transfer</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/ProdToProdGoodsReceived_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProdToProdGoodsReceived_Production" ? "active" : "")">
+                                <a asp-page="/ProdToProdGoodsReceived_Production" class="nav-link">
+                                    <span class="title">Prod to Prod Goods Received</span>
+                                </a>
+                            </li>
+                            }
+                             @if (await PermissionService.CanViewAsync(User, "/GoodsTransferGrid_Production")) {
+                             <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/GoodsTransferGrid_Production" ? "active" : "")">
+                                 <a asp-page="/GoodsTransferGrid_Production" class="nav-link">
+                                     <span class="title">Goods Transfer Details</span>
+                                 </a>
+                             </li>
+                             }
+                             @if (await PermissionService.CanViewAsync(User, "/GoodsMissingEntry_Production")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/GoodsMissingEntry_Production" ? "active" : "")">
+                                <a asp-page="/GoodsMissingEntry_Production" class="nav-link">
+                                    <span class="title">Goods Missing/Damage Entry</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/ProductionToIcingTransfer_Production"))
+                            {
+                                <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionToIcingTransfer_Production" ? "active" : "")">
+                                    <a asp-page="/ProductionToIcingTransfer_Production" class="nav-link">
+                                        <i class="icon-arrow-right"></i>
+                                        <span class="title">Production To Icing Transfer</span>
+                                    </a>
+                                </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/ParFinishedStock_Production"))
+                            {
+                                <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ParFinishedStock_Production" ? "active" : "")">
+                                    <a asp-page="/ParFinishedStock_Production" class="nav-link">
+                                        <i class="icon-layers"></i>
+                                        <span class="title">Par Finished Goods Entry</span>
+                                    </a>
+                                </li>
+                            }
+
+
+
+                        </ul>
+                    </li>
+                    }
+                    
+                    <!-- OCP PLANNING -->
+                    @if (await HasAccessToAny(ocpPages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(ocpPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-calendar"></i>
+                            <span class="title">OCP Planning</span>
+                            <span class="arrow @(IsActive(ocpPages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                            @if (await PermissionService.CanViewAsync(User, "/OCP_StockAvailability")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OCP_StockAvailability" ? "active" : "")">
+                                <a asp-page="/OCP_StockAvailability" class="nav-link">
+                                    <span class="title">Stock Availability</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/OCP_ProductionPlan_List")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OCP_ProductionPlan_List" ? "active" : "")">
+                                <a asp-page="/OCP_ProductionPlan_List" class="nav-link">
+                                    <span class="title">Production Plans</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/OCP_StoreAvailability")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OCP_StoreAvailability" ? "active" : "")">
+                                <a asp-page="/OCP_StoreAvailability" class="nav-link">
+                                    <span class="title">Store (RM) Availability</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/OCP_PurchaseRecommendation")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OCP_PurchaseRecommendation" ? "active" : "")">
+                                <a asp-page="/OCP_PurchaseRecommendation" class="nav-link">
+                                    <span class="title">Purchase Recommendation</span>
+                                </a>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- ICING -->
+                    @if (await HasAccessToAny(icingPages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(icingPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-layers"></i>
+                            <span class="title">Icing</span>
+                            <span class="arrow @(IsActive(icingPages) ? "open" : "")"></span>
+                        </a>
+
+                        <ul class="sub-menu">
+                            @if (await PermissionService.CanViewAsync(User, "/IcingStock_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/IcingStock_Icing" ? "active" : "")">
+                                <a asp-page="/IcingStock_Icing" class="nav-link">
+                                    <span class="title">Icing Stock</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/OrderAssignEntry_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OrderAssignEntry_Icing" ? "active" : "")">
+                                <a asp-page="/OrderAssignEntry_Icing" class="nav-link">
+                                    <span class="title">Order Collection Point</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/StockRequestFromBranches_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockRequestFromBranches_Icing" ? "active" : "")">
+                                <a asp-page="/StockRequestFromBranches_Icing" class="nav-link">
+                                    <span class="title">Stock Request From Branches</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/DispatchEntry_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DispatchEntry_Icing" ? "active" : "")">
+                                <a asp-page="/DispatchEntry_Icing" class="nav-link">
+                                    <span class="title">Icing Dispatch</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/IcingToProductionRequest_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/IcingToProductionRequest_Icing" ? "active" : "")">
+                                <a asp-page="/IcingToProductionRequest_Icing" class="nav-link">
+                                    <span class="title">Request to Production</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/StockRequestToStore_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockRequestToStore_Icing" ? "active" : "")">
+                                <a asp-page="/StockRequestToStore_Icing" class="nav-link">
+                                    <span class="title">Stock Request To Store</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/ProdGoodsReceived_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProdGoodsReceived_Icing" ? "active" : "")">
+                                <a asp-page="/ProdGoodsReceived_Icing" class="nav-link">
+                                    <span class="title">Goods Received From Production</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/StoreGoodsReceived_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreGoodsReceived_Icing" ? "active" : "")">
+                                <a asp-page="/StoreGoodsReceived_Icing" class="nav-link">
+                                    <span class="title">Goods Received From Store</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/GoodsTransferGrid_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/GoodsTransferGrid_Icing" ? "active" : "")">
+                                <a asp-page="/GoodsTransferGrid_Icing" class="nav-link">
+                                    <span class="title">Goods Transfer Details</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/GoodsMissingEntry_Icing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/GoodsMissingEntry_Icing" ? "active" : "")">
+                                <a asp-page="/GoodsMissingEntry_Icing" class="nav-link">
+                                    <span class="title">Goods Missing/Damage Entry</span>
+                                </a>
+                            </li>
+                            }
+
+
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- VENDOR -->
+                    @if (await HasAccessToAny(vendorPages) && !isSuperAdmin)
+                    {
+                        <li class="nav-item @(IsActive(vendorPages) ? "active open" : "")">
+                            <a href="javascript:;" class="nav-link nav-toggle">
+                                <i class="icon-briefcase"></i>
+                                <span class="title">Vendor</span>
+                                <span class="arrow @(IsActive(vendorPages) ? "open" : "")"></span>
+                            </a>
+
+                            <ul class="sub-menu">
+
+                                @if (await PermissionService.CanViewAsync(User, "/VendorOrdertaking_Production"))
+                                {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/VendorOrdertaking_Production" ? "active" : "")">
+                                        <a asp-page="/VendorOrdertaking_Production" class="nav-link">
+                                            <span class="title">Vendor Order Taking</span>
+                                        </a>
+                                    </li>
+                                }
+
+                                @if (await PermissionService.CanViewAsync(User, "/VendorOrders_Production"))
+                                {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/VendorOrders_Production" ? "active" : "")">
+                                        <a asp-page="/VendorOrders_Production" class="nav-link">
+                                            <span class="title">Vendor Orders</span>
+                                        </a>
+                                    </li>
+                                }
+
+                                @if (await PermissionService.CanViewAsync(User, "/VendorBillingList_Production"))
+                                {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/VendorBillingList_Production" ? "active" : "")">
+                                        <a asp-page="/VendorBillingList_Production" class="nav-link">
+                                            <span class="title">Vendor Bill List</span>
+                                        </a>
+                                    </li>
+                                }
+
+                                @if (await PermissionService.CanViewAsync(User, "/VendorReceivables_Production"))
+                                {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/VendorReceivables_Production" ? "active" : "")">
+                                        <a asp-page="/VendorReceivables_Production" class="nav-link">
+                                            <span class="title">Vendor Receivables</span>
+                                        </a>
+                                    </li>
+                                }
+
+                                @if (await PermissionService.CanViewAsync(User, "/VendorOutstanding_Production"))
+                                {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/VendorOutstanding_Production" ? "active" : "")">
+                                        <a asp-page="/VendorOutstanding_Production" class="nav-link">
+                                            <span class="title">Vendor Outstanding</span>
+                                        </a>
+                                    </li>
+                                }
+
+                                @if (await PermissionService.CanViewAsync(User, "/VendorPaymentEntry_Production"))
+                                {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/VendorPaymentEntry_Production" ? "active" : "")">
+                                        <a asp-page="/VendorPaymentEntry_Production" class="nav-link">
+                                            <span class="title">Vendor Payment Entry</span>
+                                        </a>
+                                    </li>
+                                }
+
+
+                            </ul>
+                        </li>
+                    }
+                    <!-- STORE -->
+                    @if (await HasAccessToAny(storePages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(storePages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-bag"></i>
+                            <span class="title">Store Transaction</span>
+                            <span class="arrow @(IsActive(storePages) ? "open" : "")"></span>
+                        </a>
+
+                        <ul class="sub-menu">
+
+                            <!-- STOCK TRANSACTION -->
+                            @if (await HasAccessToAny(storeStockPages))
+                            {
+                            <li class="nav-item @(IsActive(storeStockPages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Stock Transaction</span>
+                                    <span class="arrow @(IsActive(storeStockPages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/DayClose_Store")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DayClose_Store" ? "active" : "")">
+                                        <a asp-page="/DayClose_Store" class="nav-link">
+                                            <span class="title">Day Close Store</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreStock_Store")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreStock_Store" ? "active" : "")">
+                                        <a asp-page="/StoreStock_Store" class="nav-link">
+                                            <span class="title">Opening Store Stock</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreProductionGoodsTransfer_Store")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreProductionGoodsTransfer_Store" ? "active" : "")">
+                                        <a asp-page="/StoreProductionGoodsTransfer_Store" class="nav-link">
+                                            <span class="title">Store to Production Transfer</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreStockRequestFromBranches_Store")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreStockRequestFromBranches_Store" ? "active" : "")">
+                                        <a asp-page="/StoreStockRequestFromBranches_Store" class="nav-link">
+                                            <span class="title">Stock Request From Branches</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreStockRequestFromProduction_Store")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreStockRequestFromProduction_Store" ? "active" : "")">
+                                        <a asp-page="/StoreStockRequestFromProduction_Store" class="nav-link">
+                                            <span class="title">Stock Request From Production</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StockRequestFromIcing_Store")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StockRequestFromIcing_Store" ? "active" : "")">
+                                        <a asp-page="/StockRequestFromIcing_Store" class="nav-link">
+                                            <span class="title">Stock Request From Icing</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/DispatchEntry_Store")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DispatchEntry_Store" ? "active" : "")">
+                                        <a asp-page="/DispatchEntry_Store" class="nav-link">
+                                            <span class="title">Dispatch Entry</span>
+                                        </a>
+                                    </li>
+
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreGoodsTransfer_Store"))
+                                    {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreGoodsTransfer_Store" ? "active" : "")">
+                                        <a asp-page="/StoreGoodsTransfer_Store" class="nav-link">
+                                            <span class="title">Store To Store Transfer</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/StoreGoodsReceived_Store"))
+                                    {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/StoreGoodsReceived_Store" ? "active" : "")">
+                                        <a asp-page="/StoreGoodsReceived_Store" class="nav-link">
+                                            <span class="title">Store Goods Received</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            <!-- PURCHASE MANAGEMENT -->
+                            @if (await HasAccessToAny(storePurchasePages))
+                            {
+                            <li class="nav-item @(IsActive(storePurchasePages) ? "active open" : "")">
+                                <a href="javascript:;" class="nav-link nav-toggle">
+                                    <span class="title">Purchase Management</span>
+                                    <span class="arrow @(IsActive(storePurchasePages) ? "open" : "")"></span>
+                                </a>
+                                <ul class="sub-menu">
+                                    @if (await PermissionService.CanViewAsync(User, "/PurchaseGrid_Store")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/PurchaseGrid_Store" ? "active" : "")">
+                                        <a asp-page="/PurchaseGrid_Store" class="nav-link">
+                                            <span class="title">Purchase Grid</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/PurchaseOrderGrid_Store")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/PurchaseOrderGrid_Store" ? "active" : "")">
+                                        <a asp-page="/PurchaseOrderGrid_Store" class="nav-link">
+                                            <span class="title">Purchase Order Grid</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/SupplierOutstanding_Purchase")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SupplierOutstanding_Purchase" ? "active" : "")">
+                                        <a asp-page="/SupplierOutstanding_Purchase" class="nav-link">
+                                            <span class="title">Supplier Outstanding</span>
+                                        </a>
+                                    </li>
+                                    }
+                                </ul>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/Expenses_Store")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Expenses_Store" ? "active" : "")">
+                                <a asp-page="/Expenses_Store" class="nav-link">
+                                    <span class="title">Store Expenses</span>
+                                </a>
+                            </li>
+                            }
+
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- KOT -->
+                    @if (await HasAccessToAny(kotPages) && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(kotPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-note"></i>
+                            <span class="title">KOT</span>
+                            <span class="arrow @(IsActive(kotPages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                             @if (await PermissionService.CanViewAsync(User, "/KOT_Sales")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/KOT_Sales" ? "active" : "")">
+                                <a asp-page="/KOT_Sales" class="nav-link">
+                                    <span class="title">KOT Sales</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/KOT_Billing")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/KDS_Display" ? "active" : "")">
+                                <a asp-page="/KDS_Display" class="nav-link">
+                                    <span class="title">Kitchen Display</span>
+                                </a>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+
+                    <!-- ACCOUNTS -->
+                    @{
+                        var hasAccountsAccess = await HasAccessToAny(accountsTransPages);
+                    }
+                    @if (hasAccountsAccess && !isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(accountsTransPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-wallet"></i>
+                            <span class="title">Accounts</span>
+                            <span class="arrow @(IsActive(accountsTransPages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                            @if (await PermissionService.CanViewAsync(User, "/OverallProcess_Acc")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/OverallProcess_Acc" ? "active" : "")">
+                                <a asp-page="/OverallProcess_Acc" class="nav-link">
+                                    <span class="title">Overall Process</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/DispatchGenreport_Acc")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DispatchGenreport_Acc" ? "active" : "")">
+                                <a asp-page="/DispatchGenreport_Acc" class="nav-link">
+                                    <span class="title">Dispatch Gen Report</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/FranchiseSaleEntry_Acc")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/FranchiseSaleEntry_Acc" ? "active" : "")">
+                                <a asp-page="/FranchiseSaleEntry_Acc" class="nav-link">
+                                    <span class="title">Bill Opening Amount Entry</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/FranchiseReceipt_Acc")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/FranchiseReceipt_Acc" ? "active" : "")">
+                                <a asp-page="/FranchiseReceipt_Acc" class="nav-link">
+                                    <span class="title">Franchise Invoice Receipt</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/Franchise_Ledger_Report")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Franchise_Ledger_Report" ? "active" : "")">
+                                <a asp-page="/Franchise_Ledger_Report" class="nav-link">
+                                    <span class="title">Franchise Ledger Report</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/SupplierPaymentList_Acc")) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/SupplierPaymentList_Acc" ? "active" : "")">
+                                <a asp-page="/SupplierPaymentList_Acc" class="nav-link">
+                                    <span class="title">Supplier Payment List</span>
+                                </a>
+                            </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+
+                    <!-- ADMINISTRATION -->
+                    @if (await HasAccessToAny(adminPages) || isSuperAdmin)
+                    {
+                    <li class="nav-item @(IsActive(adminPages) ? "active open" : "")">
+                        <a href="javascript:;" class="nav-link nav-toggle">
+                            <i class="icon-lock"></i>
+                            <span class="title">Administration</span>
+                            <span class="arrow @(IsActive(adminPages) ? "open" : "")"></span>
+                        </a>
+                        <ul class="sub-menu">
+                            @if (await PermissionService.CanViewAsync(User, "/RoleMaster") && !isSuperAdmin) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/RoleMaster" ? "active" : "")">
+                                <a asp-page="/RoleMaster" class="nav-link">
+                                    <span class="title">Role Master</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/RoleScreenAccess") && !isSuperAdmin) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/RoleScreenAccess" ? "active" : "")">
+                                <a asp-page="/RoleScreenAccess" class="nav-link">
+                                    <span class="title">Role Screen Access</span>
+                                </a>
+                            </li>
+                            }
+                            @if (await PermissionService.CanViewAsync(User, "/UserManagement") && !isSuperAdmin) {
+                            <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/UserManagement" ? "active" : "")">
+                                <a asp-page="/UserManagement" class="nav-link">
+                                    <span class="title">User Management</span>
+                                </a>
+                            </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/DemandTemplateList"))
+                            {
+                                <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DemandTemplateList" ? "active" : "")">
+                                    <a asp-page="/DemandTemplateList" class="nav-link">
+                                        <i class="icon-list"></i>
+                                        <span class="title">Demand Template List</span>
+                                    </a>
+                                </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/DemandTemplate_Master"))
+                            {
+                                <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/DemandTemplate_Master" ? "active" : "")">
+                                    <a asp-page="/DemandTemplate_Master" class="nav-link">
+                                        <i class="icon-puzzle"></i>
+                                        <span class="title">Demand Template Master</span>
+                                    </a>
+                                </li>
+                            }
+
+                            @if (await PermissionService.CanViewAsync(User, "/Theme_Master"))
+                            {
+                                <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Theme_Master" ? "active" : "")">
+                                    <a asp-page="/Theme_Master" class="nav-link">
+                                        <i class="icon-palette"></i>
+                                        <span class="title">Theme Master</span>
+                                    </a>
+                                </li>
+                            }
+                            
+                            @if (isSuperAdmin)
+                            {
+                                <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Company_Master" ? "active" : "")">
+                                    <a asp-page="/Company_Master" class="nav-link">
+                                        <i class="icon-briefcase"></i>
+                                        <span class="title">Company Master</span>
+                                    </a>
+                                </li>
+                                <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/RegisteredUsers" ? "active" : "")">
+                                    <a asp-page="/RegisteredUsers" class="nav-link">
+                                        <i class="icon-users"></i>
+                                        <span class="title">Registered Users</span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                    }
+                    
+                    <li class="nav-item" style="margin-top: 15px; border-top: 1px solid #3d4957;">
+                        <div style="padding: 12px 15px 5px; color: #c6cfda; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center;">
+                             <i class="icon-user" style="font-size: 13px; margin-right: 8px;"></i>
+                             <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@(User.FindFirst("UserName")?.Value ?? User.Identity.Name ?? "Guest")">
+                                @(User.FindFirst("UserName")?.Value ?? User.Identity.Name ?? "Guest")
+                             </span>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-page="/Logout" class="nav-link" style="padding: 8px 15px !important; display: flex !important; align-items: center !important; background: none !important;">
+                            <i class="icon-key" style="margin-right: 10px; font-size: 13px; color: #c6cfda; float: none !important; position: static !important;"></i>
+                            <span class="title" style="color: #c6cfda; font-size: 13px; display: inline-block !important;">Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <!-- END SIDEBAR -->
+        <!-- BEGIN CONTENT -->
+        <div class="page-content-wrapper">
+            <div class="page-content">
+                @RenderBody()
+            </div>
+        </div>
+        <!-- END CONTENT -->
+    </div>
+    <!-- END CONTAINER -->
+    <!-- BEGIN CORE PLUGINS -->
+    <script src="~/assets/global/plugins/jquery.min.js"></script>
+    <script src="~/assets/global/plugins/bootstrap/js/bootstrap.min.js"></script>
+    <script src="~/assets/global/plugins/js.cookie.min.js"></script>
+    <script src="~/assets/global/plugins/jquery-slimscroll/jquery.slimscroll.min.js"></script>
+    <script src="~/assets/global/plugins/jquery.blockui.min.js"></script>
+    <script src="~/assets/global/plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
+    <!-- END CORE PLUGINS -->
+    <!-- BEGIN THEME GLOBAL SCRIPTS -->
+    <script src="~/assets/global/scripts/app.min.js"></script>
+    <!-- END THEME GLOBAL SCRIPTS -->
+    <!-- BEGIN THEME LAYOUT SCRIPTS -->
+    <script src="~/assets/layouts/layout2/scripts/layout.min.js"></script>
+    <script src="~/assets/layouts/layout2/scripts/demo.min.js"></script>
+    <script src="~/assets/layouts/global/scripts/quick-sidebar.min.js"></script>
+    <script src="~/assets/layouts/global/scripts/quick-nav.min.js"></script>
+
+    <!-- END THEME LAYOUT SCRIPTS -->
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

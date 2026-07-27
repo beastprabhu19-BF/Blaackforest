@@ -1,0 +1,287 @@
+@page
+@model BigBakeryERP.Pages.PermissionGovernanceModel
+@{
+    ViewData["Title"] = "Security & Governance Engine";
+}
+
+@section Styles {
+    <style>
+        .portlet.light { margin-bottom: 25px; border-radius: 12px !important; box-shadow: 0 4px 20px rgba(0,0,0,0.08) !important; }
+        .role-card { cursor: pointer; transition: all 0.3s; border-left: 4px solid transparent; }
+        .role-card:hover, .role-card.active { background: #f8f9fb; border-left-color: #36c6d3; }
+        .role-card.active { background: #eff3f8; }
+        
+        .matrix-table th { background: #f1f4f7; font-size: 10px; text-transform: uppercase; font-weight: 700; color: #666; vertical-align: middle !important; }
+        .matrix-table td { vertical-align: middle !important; padding: 10px !important; }
+        .perm-check { width: 18px; height: 18px; cursor: pointer; }
+        
+        .destructive-perm { color: #e7505a !important; font-weight: 700; }
+        .destructive-check:checked { background-color: #e7505a !important; border-color: #e7505a !important; }
+
+        .audit-list { height: 400px; overflow-y: auto; padding-right: 5px; }
+        .audit-item { padding: 12px; border-bottom: 1px solid #f1f4f7; position: relative; }
+        .audit-item.severity-High { border-left: 3px solid #e7505a; background: #fff5f5; }
+        .audit-item.severity-Warning { border-left: 3px solid #f1c40f; }
+        .audit-item .time { font-size: 10px; color: #999; }
+        .audit-item .meta { font-size: 11px; font-weight: 600; color: #555; }
+        
+        .sticky-matrix { max-height: 600px; overflow-y: auto; border: 1px solid #e7ecf1; }
+        .sticky-matrix thead th { position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.05); background: #f1f4f7; }
+        
+        .status-rule-card { background: #fafafa; border: 1px dashed #ccc; padding: 10px; margin-bottom: 10px; border-radius: 6px; }
+    </style>
+}
+
+<div class="row">
+    <!-- PANEL 1: Role Management -->
+    <div class="col-md-3">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-users font-dark"></i>
+                    <span class="caption-subject bold uppercase">Roles & Hierarchy</span>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-circle btn-icon-only btn-default" title="Add Role"><i class="fa fa-plus"></i></button>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="input-icon mb-3">
+                    <i class="fa fa-search"></i>
+                    <input type="text" class="form-control input-sm" placeholder="Search roles...">
+                </div>
+                
+                <div class="list-group" id="roleList">
+                    @foreach (var role in Model.Roles)
+                    {
+                        <div class="list-group-item role-card @(role.RoleCode == "SUP_ADM" ? "active" : "")" data-id="@role.RoleId" onclick="loadPermissions(@role.RoleId, this)">
+                            <div class="row">
+                                <div class="col-xs-8">
+                                    <h5 class="bold" style="margin:0;">@role.RoleName</h5>
+                                    <span class="small text-muted font-grey-mint">@role.RoleCode</span>
+                                </div>
+                                <div class="col-xs-4 text-right">
+                                    <span class="badge badge-@(role.IsActive ? "success" : "default")" style="font-size:9px;">@(role.IsActive ? "ACTIVE" : "INACTIVE")</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 3: Status-Based Rules -->
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-shield font-purple"></i>
+                    <span class="caption-subject font-purple bold uppercase">Workflow Rules</span>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="status-rule-card">
+                    <div class="bold small">DEMAND MODULE</div>
+                    <div class="small text-muted">Submitted ➔ <strong>READ ONLY</strong></div>
+                    <div class="mt-checkbox-list" style="padding:0; margin-top:5px;">
+                        <label class="mt-checkbox mt-checkbox-outline small">
+                            <input type="checkbox" checked disabled /> Rigid Transitions
+                            <span></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="status-rule-card">
+                    <div class="bold small">DAY CLOSING</div>
+                    <div class="small text-muted">Locked ➔ <strong>NO MODIFICATION</strong></div>
+                </div>
+                <button class="btn btn-outline purple btn-block btn-sm mt-3"><i class="fa fa-plus"></i> Configure Transition</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL 2: Permission Matrix -->
+    <div class="col-md-9">
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-grid font-blue-hoki"></i>
+                    <span class="caption-subject font-blue-hoki bold uppercase" id="selectedRoleTitle">Permission Matrix: Super Admin</span>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-circle btn-default btn-sm" onclick="cloneRole()"><i class="fa fa-copy"></i> Clone</button>
+                    <button class="btn btn-circle btn-primary btn-sm" onclick="savePermissions()"><i class="fa fa-save"></i> Publish Changes</button>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="sticky-matrix">
+                    <table class="table table-bordered table-hover matrix-table" id="matrixTable">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 150px;">Module / Feature</th>
+                                <th class="text-center">View</th>
+                                <th class="text-center">Create</th>
+                                <th class="text-center">Edit</th>
+                                <th class="text-center destructive-perm">Delete</th>
+                                <th class="text-center">Approve</th>
+                                <th class="text-center">Lock</th>
+                                <th class="text-center destructive-perm">Override</th>
+                                <th class="text-center">Export</th>
+                                <th class="text-center">Audit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matrixBody">
+                            @foreach (var mod in Model.Modules)
+                            {
+                                <tr>
+                                    <td><i class="fa fa-folder-o text-muted mr-2"></i> <strong>@mod.ModuleName</strong></td>
+                                    @for (int i = 0; i < 9; i++) {
+                                        <td class="text-center">
+                                            <label class="mt-checkbox mt-checkbox-outline mt-checkbox-single" style="padding:0;">
+                                                <input type="checkbox" class="perm-check @(i == 3 || i == 6 ? "destructive-check" : "")" data-module="@mod.ModuleId" data-col="@i" />
+                                                <span></span>
+                                            </label>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 4: Audit & Activity -->
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-speedometer font-red-sunglo"></i>
+                    <span class="caption-subject font-red-sunglo bold uppercase">Governance Audit Stream</span>
+                </div>
+                <div class="tools">
+                    <a href="" class="collapse" data-original-title="" title=""> </a>
+                    <a href="" class="reload" data-original-title="" title=""> </a>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="dashboard-stat red-intense">
+                            <div class="visual"><i class="fa fa-flash"></i></div>
+                            <div class="details">
+                                <div class="number">@Model.TotalHighRisks</div>
+                                <div class="desc">High Risks (Today)</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="dashboard-stat blue-sharp">
+                            <div class="visual"><i class="fa fa-lock"></i></div>
+                            <div class="details">
+                                <div class="number">@Model.TotalActions</div>
+                                <div class="desc">Total Actions (Today)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="audit-list">
+                    @foreach (var log in Model.AuditLogs)
+                    {
+                        <div class="audit-item severity-@log.Severity">
+                            <div class="row">
+                                <div class="col-md-2">
+                                    <span class="time">@log.Time</span><br>
+                                    <span class="label label-sm label-@(log.Severity == "High" ? "danger" : "default")">@log.Severity</span>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="meta">@log.User ➔ @log.Action</div>
+                                    <div class="small text-muted">Module: @log.Module</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="small" style="margin:0;">@log.Remarks</p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentRoleId = 1;
+
+        function loadPermissions(roleId, el) {
+            $('.role-card').removeClass('active');
+            $(el).addClass('active');
+            currentRoleId = roleId;
+            let roleName = $(el).find('h5').text();
+            $('#selectedRoleTitle').text('Permission Matrix: ' + roleName);
+
+            // Fetch via AJAX
+            $.get(`?handler=Permissions&roleId=${roleId}`, function(data) {
+                updateMatrix(data);
+            });
+        }
+
+        function updateMatrix(data) {
+            $('#matrixBody tr').each(function(idx) {
+                let moduleId = $(this).find('input').first().data('module');
+                let rowData = data.find(p => p.moduleId == moduleId);
+                
+                if (rowData) {
+                    $(this).find('input[data-col="0"]').prop('checked', rowData.canView);
+                    $(this).find('input[data-col="1"]').prop('checked', rowData.canCreate);
+                    $(this).find('input[data-col="2"]').prop('checked', rowData.canEdit);
+                    $(this).find('input[data-col="3"]').prop('checked', rowData.canDelete);
+                    $(this).find('input[data-col="4"]').prop('checked', rowData.canApprove);
+                    $(this).find('input[data-col="5"]').prop('checked', rowData.canLock);
+                    $(this).find('input[data-col="6"]').prop('checked', rowData.canOverride);
+                    $(this).find('input[data-col="7"]').prop('checked', rowData.canExport);
+                    $(this).find('input[data-col="8"]').prop('checked', rowData.canAudit);
+                } else {
+                    $(this).find('input').prop('checked', false);
+                }
+            });
+        }
+
+        function savePermissions() {
+            let permissions = [];
+            $('#matrixBody tr').each(function() {
+                permissions.push({
+                    moduleId: $(this).find('input').first().data('module'),
+                    canView: $(this).find('input[data-col="0"]').is(':checked'),
+                    canCreate: $(this).find('input[data-col="1"]').is(':checked'),
+                    canEdit: $(this).find('input[data-col="2"]').is(':checked'),
+                    canDelete: $(this).find('input[data-col="3"]').is(':checked'),
+                    canApprove: $(this).find('input[data-col="4"]').is(':checked'),
+                    canLock: $(this).find('input[data-col="5"]').is(':checked'),
+                    canOverride: $(this).find('input[data-col="6"]').is(':checked'),
+                    canExport: $(this).find('input[data-col="7"]').is(':checked'),
+                    canAudit: $(this).find('input[data-col="8"]').is(':checked')
+                });
+            });
+
+            $.ajax({
+                url: '?handler=SavePermissions',
+                type: 'POST',
+                contentType: 'application/json',
+                headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val() },
+                data: JSON.stringify({ roleId: currentRoleId, permissions: permissions }),
+                success: function(res) {
+                    if (res.success) {
+                        toastr.success('Permissions published successfully');
+                    } else {
+                        toastr.error('Save failed: ' + res.message);
+                    }
+                }
+            });
+        }
+
+        $(document).ready(function() {
+            // Initial load for Super Admin
+            loadPermissions(1, $('.role-card').first());
+        });
+    </script>
+}

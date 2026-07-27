@@ -1,0 +1,225 @@
+@page
+@model BigBakeryERP.Pages.RoleMasterModel
+@{
+    ViewData["Title"] = "Role Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .mr-2 {
+            margin-right: 0.5rem;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- Role List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase"><i class="fa fa-list"></i> Role Master</div>
+                </div>
+                <div class="portlet-body">
+                    <!-- Search Row -->
+                    <div class="d-flex mb-3" style="width: 60%;">
+                        <input type="text" id="roleSearch" class="form-control form-control-sm" placeholder="Search Role..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="roleTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Role Name</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th>Status</th>
+                                    <th style="width: 70px;">Edit</th>
+                                    <th style="width: 70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var role in Model.RoleList)
+                                {
+                                    <tr>
+                                        <td>@role.RoleName</td>
+                                        <td>@role.DepartmentName</td>
+                                        <td>@role.DesignationName</td>
+                                        <td>
+                                            @if (role.IsActive)
+                                            {
+                                                <span class="label label-success">Active</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="label label-danger">Inactive</span>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <a asp-page="RoleMaster" asp-page-handler="Edit" asp-route-id="@role.RoleId" class="btn btn-sm btn-warning">
+                                                <i class="fa fa-pencil-square-o"></i>
+                                            </a>
+                                        </td>
+                                        <td class="text-center">
+                                            <form method="post" asp-page-handler="Delete" asp-route-id="@role.RoleId" onsubmit="return confirm('Are you sure want to delete?');">
+                                                <button type="submit" class="btn btn-sm btn-danger">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!Model.RoleList.Any())
+                                {
+                                    <tr>
+                                        <td colspan="6" class="text-center">No roles found.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i>
+                        @(Model.Form.RoleId > 0 ? "Edit Role Master" : "Add Role Master")
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <form method="post">
+                        <input type="hidden" asp-for="Form.RoleId" />
+                        
+                        @if (!ModelState.IsValid)
+                        {
+                            <div class="alert alert-danger">
+                                @foreach (var error in ModelState.Values.SelectMany(v => v.Errors))
+                                {
+                                    <span>@error.ErrorMessage</span><br />
+                                }
+                            </div>
+                        }
+
+                        <div class="form-group mb-3">
+                            <label>Department <span class="required">*</span></label>
+                            <select asp-for="Form.DeptId" class="form-control" required>
+                                <option value="0">-- Select Department --</option>
+                                @foreach (var dept in Model.DepartmentList)
+                                {
+                                    <option value="@dept.DepartmentId">@dept.DepartmentName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Designation <span class="required">*</span></label>
+                            <select asp-for="Form.DesgnId" class="form-control" required>
+                                <option value="0">-- Select Designation --</option>
+                                @foreach (var desgn in Model.DesignationList)
+                                {
+                                    <option value="@desgn.DesignationId">@desgn.Designation</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Role Name <span class="required">*</span></label>
+                            <input type="text" asp-for="Form.RoleName" class="form-control" placeholder="Enter Role Name" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Status</label>
+                            <div class="mt-checkbox-inline">
+                                <label class="mt-checkbox">
+                                    <input type="checkbox" asp-for="Form.IsActive" /> Active
+                                    <span></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-actions d-flex">
+                            <button type="submit" class="btn btn-success w-50 mr-2">
+                                <i class="fa fa-check"></i> @(Model.Form.RoleId > 0 ? "Update" : "Save")
+                            </button>
+                            <a href="/RoleMaster" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <script>
+        $(document).ready(function () {
+            var deptSelect = $('#Form_DeptId');
+            var desgnSelect = $('#Form_DesgnId');
+            var roleNameInput = $('#Form_RoleName');
+
+            // --- START: MODIFIED CODE TO REMOVE DEPENDENCY ---
+            
+            // Remove the Department change handler that was filtering the Designation list.
+            // The Designation list is now fully populated on initial page load (OnGet).
+            deptSelect.change(function () {
+                // Only keep the function that updates the role name, if you still need it.
+                updateRoleName(); 
+            });
+            
+            // The Designation change handler remains, as it only updates the RoleName input.
+            desgnSelect.change(function () {
+                updateRoleName();
+            });
+            
+            // --- END: MODIFIED CODE TO REMOVE DEPENDENCY ---
+            
+            function updateRoleName() {
+                var deptId = deptSelect.val();
+                var desgnId = desgnSelect.val();
+
+                if (deptId > 0 && desgnId > 0) {
+                    var deptName = deptSelect.find("option:selected").text();
+                    var desgnName = desgnSelect.find("option:selected").text();
+                    roleNameInput.val(deptName + ' ' + desgnName);
+                } else {
+                    // Optional: Clear the role name if not fully selected
+                    roleNameInput.val('');
+                }
+            }
+
+            // Search Functionality (No changes here)
+            const searchInput = document.getElementById("roleSearch");
+            const table = document.getElementById("roleTable").getElementsByTagName("tbody")[0];
+            const resetBtn = document.getElementById("resetSearch");
+
+            searchInput.addEventListener("keyup", function () {
+                const filter = searchInput.value.toLowerCase();
+                for (let row of table.rows) {
+                    let text = row.innerText.toLowerCase();
+                    row.style.display = text.includes(filter) ? "" : "none";
+                }
+            });
+
+            resetBtn.addEventListener("click", function () {
+                searchInput.value = "";
+                for (let row of table.rows) row.style.display = "";
+            });
+        });
+    </script>
+}
+

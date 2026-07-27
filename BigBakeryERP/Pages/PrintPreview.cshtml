@@ -1,0 +1,353 @@
+@page
+@using BigBakeryERP.Pages
+@model BigBakeryERP.Pages.PrintPreviewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Invoice - @Model.Branch?.BranchName</title>
+    <style>
+        body {
+            font-family: 'Questa Regular', Calibri, 'Courier New', Courier, monospace;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        /* Make all text bold */
+        * {
+            font-weight: bold !important;
+        }
+
+        /* Scale up all text sizes */
+        body, td, th, span, label, div, p {
+            font-size: 24px;
+        }
+
+        [style*="font-size: 16px"] { font-size: 22px !important; }
+        [style*="font-size: 18px"] { font-size: 24px !important; }
+        [style*="font-size: 20px"] { font-size: 26px !important; }
+        [style*="font-size: 22px"] { font-size: 28px !important; }
+        [style*="font-size: 24px"] { font-size: 30px !important; }
+        [style*="font-size: 26px"] { font-size: 32px !important; }
+        [style*="font-size: 30px"] { font-size: 38px !important; }
+        [style*="font-size: 36px"] { font-size: 46px !important; }
+        [style*="font-size: 42px"] { font-size: 52px !important; }
+        [style*="font-size: 50px"] { font-size: 64px !important; }
+        [style*="font-size: xx-large"] { font-size: 36px !important; }
+        [style*="font-size: large"] { font-size: 26px !important; }
+
+        .main-container {
+            width: 550px;
+            margin: auto;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-left {
+            text-align: left;
+        }
+
+        .font-bold {
+            font-weight: bold;
+        }
+
+        .dotted-border {
+            border-bottom: 2px dotted black;
+            line-height: 0.1em;
+            margin: 10px 0;
+        }
+
+        .tax-split-table {
+            width: 100%;
+            font-size: 26px;
+            border-collapse: collapse;
+        }
+
+        .tax-split-table th, .tax-split-table td {
+            border: 1px solid black;
+            padding: 5px;
+            text-align: center;
+        }
+
+        .kot-section {
+            page-break-before: always;
+            margin-top: 50px;
+        }
+
+        .kot-items-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 30px;
+        }
+
+        .kot-items-table th, .kot-items-table td {
+            border-bottom: 2px dashed black;
+            padding: 10px 5px;
+            text-align: left;
+        }
+    </style>
+</head>
+<body onload="window.print(); setTimeout(function() { window.close(); }, 10000);">
+    <div class="main-container">
+        <table style="width: 100%;">
+            <tr>
+                <td colspan="2" class="text-center" style="font-size: x-large;">
+                    @if (Model.IsOriginal)
+                    {
+                        <text>ORIGINAL COPY</text>
+                    }
+                    else
+                    {
+                        <text>DUPLICATE COPY</text>
+                    }
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" class="text-center">
+                    @if (Model.BillPrintWithLogo == "Yes" && !string.IsNullOrEmpty(Model.SubCompany?.LogoPath))
+                    {
+                        <img src="~/@Model.SubCompany.LogoPath" alt="Logo" style="width: 11pc;" />
+                    }
+                    <br />
+                    <span class="font-bold" style="font-size: 42px;">@Model.Branch?.BranchName</span>
+                </td>
+            </tr>
+            <tr class="font-bold text-center">
+                <td colspan="2">
+                    <span style="font-size: 26px;">@Model.Branch?.Address</span>
+                </td>
+            </tr>
+            <tr class="font-bold text-center">
+                <td colspan="2">
+                    <span style="font-size: 22px;">GSTIN: @Model.Branch?.GSTIN</span>
+                </td>
+            </tr>
+            <tr class="font-bold text-center">
+                <td colspan="2">
+                    <span style="font-size: 22px;">FSSAI NO: @Model.Branch?.FSSAINo</span>
+                </td>
+            </tr>
+            <tr class="font-bold text-center">
+                <td colspan="2">
+                    <span style="font-size: 22px;">Ph. No: @Model.Branch?.MobileNo</span>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" class="text-center">
+                    <span style="font-size: 26px; font-weight: bold;">TAX INVOICE</span>
+                </td>
+            </tr>
+            <tr><td colspan="2" class="dotted-border"></td></tr>
+            <tr>
+                <td class="text-left" style="font-size: 20px; font-weight: bold;">
+                    Sales Type: @Model.SalesTypeFromDb
+                </td>
+                <td class="text-right" style="font-size: 20px; font-weight: bold;">
+                    Bill No: <span style="font-size: xx-large;">@Model.Bill?.BillNo</span>
+                </td>
+            </tr>
+            <tr>
+                <td class="text-left" style="font-size: 20px; font-weight: bold;">
+                    Date: @Model.Bill?.BillDate?.ToString("g")
+                </td>
+             <!--  <td class="text-right" style="font-size: 20px; font-weight: bold;">
+                    Type: @Model.PaymentModeName
+                   </td> -->
+            </tr>
+            <tr>
+                <td class="text-left" style="font-size: 20px; font-weight: bold;">
+                    To: @Model.Bill?.CustomerName
+                </td>
+            </tr>
+            <tr>
+                <td class="text-left" style="font-size: large; font-weight: bold;">
+                    @if (!string.IsNullOrEmpty(Model.CustomerGstNo))
+                    {
+                        <span>GSTIN: @Model.CustomerGstNo</span>
+                    }
+                </td>
+                <td class="text-right" style="font-size: large; font-weight: bold;">
+                    Attender: @Model.Bill?.OrderTakenBy
+                </td>
+            </tr>
+            <tr><td colspan="2" class="dotted-border"></td></tr>
+            <tr>
+                <td colspan="2">
+                    <table style="width: 100%; text-transform: uppercase; font-weight: 500;">
+                        <thead>
+                            <tr>
+                                @if (!string.IsNullOrEmpty(Model.CustomerGstNo))
+                                {
+                                    <th class="text-left" style="font-size: 20px; width: 60%;">ITEM/QTY</th>
+                                    <th class="text-center" style="font-size: 20px; width: 10%;">TAX %</th>
+                                }
+                                else
+                                {
+                                    <th class="text-left" style="font-size: 20px; width: 70%;">ITEM/QTY</th>
+                                }
+                                <th class="text-center" style="font-size: 20px; width: 15%;">RATE</th>
+                                <th class="text-right" style="font-size: 20px; width: 15%;">AMOUNT</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.BillItems)
+                            {
+                                <tr>
+                                    <td class="text-left" colspan="4" style="font-size: 20px; font-weight: bold; border-bottom: none;">@item.ItemName</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-left">@item.Quantity @item.Uom</td>
+                                    @if (!string.IsNullOrEmpty(Model.CustomerGstNo))
+                                    {
+                                        <td class="text-center">@item.Tax</td>
+                                    }
+                                    <td class="text-center">@item.UnitPrice</td>
+                                    <td class="text-right">@item.Amount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+
+            <tr><td colspan="2" class="dotted-border"></td></tr>
+            @if (Model.Bill?.Discount > 0)
+            {
+                var subtotalBeforeDiscount = (Model.Bill?.Total ?? 0) + (Model.Bill?.Discount ?? 0);
+                var discountPer = Math.Round(((Model.Bill?.Discount ?? 0) / (subtotalBeforeDiscount > 0 ? subtotalBeforeDiscount : 1)) * 100);
+                <tr class="font-bold" style="font-size: 24px;">
+                    <td class="text-left">SUBTOTAL:</td>
+                    <td class="text-right">@subtotalBeforeDiscount.ToString("F2")</td>
+                </tr>
+                <tr class="font-bold" style="font-size: 24px; color: #555;">
+                    <td class="text-left">DISCOUNT (@discountPer%):</td>
+                    <td class="text-right">-@Model.Bill?.Discount?.ToString("F2")</td>
+                </tr>
+                <tr><td colspan="2" class="dotted-border" style="border-bottom: 2px dashed black;"></td></tr>
+            }
+            <tr class="font-bold">
+                <td class="text-left">
+                    <label style="font-size: 30px;">Tot.Qty :</label>
+                    <span style="font-size: 30px;">@Model.BillItems.Sum(i => i.Quantity)</span>
+                </td>
+                <td class="text-right">
+                    <label style="font-size: 30px;">TOTAL (@Model.CurrencyType):</label>
+                    <span style="font-size: 50px;">@Model.Bill?.Total</span>
+                </td>
+            </tr>
+             @if (!string.IsNullOrEmpty(Model.CustomerGstNo))
+             {
+                 <tr><td colspan="2" class="dotted-border"></td></tr>
+                 <tr>
+                     <td colspan="2">
+                         <label style="font-size: 16px; font-weight: bold;">Tax Split Up Details :</label>
+                         <table class="tax-split-table">
+                             <thead>
+                                 <tr>
+                                     <th>Tax %</th>
+                                     <th>Txbl</th>
+                                     <th>CGST</th>
+                                     <th>SGST</th>
+                                     <th>Total</th>
+                                 </tr>
+                             </thead>
+                             <tbody>
+                                 @foreach (var summary in Model.TaxSummary)
+                                 {
+                                     <tr>
+                                         <td>@summary.TaxRate</td>
+                                         <td>@summary.TaxableAmount</td>
+                                         <td>@summary.CgstAmount</td>
+                                         <td>@summary.SgstAmount</td>
+                                         <td>@summary.TotalAmount</td>
+                                     </tr>
+                                 }
+                             </tbody>
+                         </table>
+                     </td>
+                 </tr>
+             }
+            <tr><td colspan="2" class="dotted-border"></td></tr>
+            <tr>
+                <td colspan="2" class="text-left">
+                    <span class="font-bold" style="font-size: 19px;">@NumberToWordsHelper.NumberToWords(Model.Bill.Total ?? 0)</span>
+                </td>
+            </tr>
+            <tr><td colspan="2" class="dotted-border"></td></tr>
+            <tr>
+                <td colspan="2" class="text-center">
+                    <span style="font-size: 32px; font-weight: bold;">Kindly Refrigerate Our Fresh Cream products</span><br />
+                    <span style="font-size: 36px; font-weight: bold;">@Model.SubCompany?.Website</span>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" class="text-center" style="padding-top: 15px;">
+                    <img src="~/assets/pages/img/playstore.png" alt="Get it on Google Play" style="width: 220px; height: auto; display: inline-block; vertical-align: middle;" />
+                </td>
+            </tr>
+      <!--      <tr><td colspan="2" class="dotted-border"></td></tr>
+            <tr>
+                <td colspan="2" class="text-center">
+                    <span style="font-size: x-large;">Customer Care Number<br />@Model.SubCompany?.CustomerCareNo<br />@Model.SubCompany?.Email</span>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" class="text-center">
+                    <span style="font-size: x-large;">@Model.SubCompany?.SocialMedia</span>
+                </td>
+                  </tr> -->
+        </table>
+    </div>
+
+    @if (Model.PrintKOT)
+    {
+        <div class="main-container kot-section">
+            <div class="text-center" style="font-size: 30px; font-weight: bold;">KOT</div>
+            <div class="text-center" style="font-size: 24px; font-weight: bold;">@Model.Branch?.BranchName</div>
+            <div class="dotted-border"></div>
+            
+            <table style="width: 100%; font-size: 22px;">
+                <tr>
+                    <td class="text-left"><strong>Bill No: @Model.Bill?.BillNo</strong></td>
+                    <td class="text-right">@Model.Bill?.BillDate?.ToString("g")</td>
+                </tr>
+            </table>
+            
+            <div class="dotted-border"></div>
+
+            <table class="kot-items-table">
+                <thead>
+                    <tr>
+                        <th style="width: 70%;">ITEM</th>
+                        <th style="width: 30%; text-align: right;">QTY</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.BillItems)
+                    {
+                        <tr>
+                            <td>@item.ItemName</td>
+                            <td style="text-align: right;">@item.Quantity @item.Uom</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            
+            <div class="dotted-border"></div>
+            <div style="font-size: 24px; font-weight: bold;">
+                Total Qty: @Model.BillItems.Sum(i => i.Quantity)
+            </div>
+        </div>
+    }
+</body>
+</html>

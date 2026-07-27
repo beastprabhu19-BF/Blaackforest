@@ -1,0 +1,410 @@
+@page
+@model BigBakeryERP.Pages.ProductionDispatchDetailedReportModel
+@{
+    ViewData["Title"] = "Production Dispatch Detailed Report";
+}
+
+<style>
+    /* --- Standard Portlet Styles --- */
+    .portlet {
+        margin-bottom: 15px;
+        border: 1px solid #e7ecf1;
+        border-radius: 4px;
+        background-color: #fff;
+        box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+    }
+
+    .portlet.box.red {
+        border: 0px solid #e7505a;
+        border-top: 0;
+    }
+
+    .portlet.box.red > .portlet-title {
+        background-color: #e7505a;
+        color: #fff;
+        padding: 10px 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .caption {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .portlet-body {
+        padding: 15px;
+    }
+
+    /* --- Form & Table --- */
+    .form-label {
+        font-weight: bold;
+        font-size: 13px;
+        color: #333;
+        margin-bottom: 5px;
+    }
+
+    .form-control-sm {
+        font-size: 13px;
+        border-radius: 2px;
+        height: 30px;
+    }
+
+    .category-checklist {
+        border: 1px solid #c2cad8;
+        border-radius: 4px;
+        padding: 10px 15px;
+        max-height: 135px;
+        overflow-y: auto;
+        background-color: #fff;
+        box-shadow: inset 0 1px 1px rgba(0,0,0,.075);
+    }
+
+    .category-checklist .form-check {
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .category-checklist .form-check input[type="checkbox"] {
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .category-checklist .form-check label {
+        margin: 0;
+        cursor: pointer;
+        font-size: 13px;
+        color: #555;
+    }
+
+    .table-responsive {
+        width: 100%;
+        margin-bottom: 15px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        border: 1px solid #e7ecf1;
+    }
+
+    .table thead th {
+        background-color: #f8f9fa;
+        color: #333;
+        font-weight: 600;
+        font-size: 13px;
+        border-bottom: 2px solid #dee2e6;
+        vertical-align: middle;
+        padding: 8px 10px;
+        white-space: nowrap;
+    }
+
+    .table tbody td {
+        font-size: 13px;
+        vertical-align: middle;
+        border: 1px solid #e7ecf1;
+        padding: 8px 10px;
+        white-space: nowrap;
+    }
+
+    .text-end {
+        text-align: right !important;
+    }
+
+    .print-only {
+        display: none;
+    }
+
+    /* --- Print --- */
+    @@media print {
+        .no-print {
+            display: none !important;
+        }
+
+        .print-only {
+            display: block !important;
+        }
+
+        #report-data-section {
+            display: block !important;
+        }
+
+        .portlet {
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .portlet-title {
+            display: none !important;
+        }
+
+        .table-responsive {
+            border: none !important;
+            overflow: visible !important;
+        }
+
+        .table td, .table th {
+            font-size: 11px !important;
+            padding: 4px 6px !important;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Print Header -->
+    <div class="print-only mb-4">
+        <div style="text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px;">
+            <h2 style="font-weight: bold; margin: 0; text-transform: uppercase;">Production Dispatch Detailed Report</h2>
+            <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 12px;">
+                <div><strong>Date:</strong> <span id="print-date"></span></div>
+                <div><strong>Categories:</strong> <span id="print-categories"></span></div>
+                <div><strong>Generated:</strong> <span id="print-date-time"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="portlet box red no-print">
+        <div class="portlet-title">
+            <div class="caption">
+                <i class="fa fa-filter"></i> Dispatch Detailed Report Filters
+            </div>
+        </div>
+        <div class="portlet-body">
+            <div class="row">
+                <!-- Date Filter -->
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label" for="filter-date">DATE</label>
+                        <input type="date" id="filter-date" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                </div>
+
+                <!-- Category Checklist -->
+                <div class="col-md-5">
+                    <div class="form-group">
+                        <label class="form-label">CATEGORY</label>
+                        <div class="category-checklist">
+                            <div class="form-check">
+                                <input type="checkbox" id="selectAllCategories" />
+                                <label for="selectAllCategories"><strong>Select All</strong></label>
+                            </div>
+                            @foreach (var cat in Model.CategoryList)
+                            {
+                                <div class="form-check">
+                                    <input type="checkbox" class="category-checkbox" value="@cat.Value" id="cat_@cat.Value" />
+                                    <label for="cat_@cat.Value">@cat.Text</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="row" style="margin-top: 15px;">
+                <div class="col-md-12">
+                    <button type="button" class="btn btn-primary" id="btnGenerate" style="background-color: #3598dc; border-color: #3598dc;">
+                        <i class="fa fa-check"></i> Generate Report
+                    </button>
+                    <button type="button" class="btn btn-default" id="btnPrint" style="background-color: #e1e5ec; color: #666; border: 1px solid #adbec6; margin-left: 5px;">
+                        <i class="fa fa-print"></i> Print
+                    </button>
+                    <button type="button" class="btn btn-success" id="btnExportExcel" style="background-color: #26C281; border-color: #26C281; margin-left: 5px;">
+                        <i class="fa fa-file-excel-o"></i> Export To Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Table Section -->
+    <div class="portlet box red" id="report-data-section" style="display: none; margin-top: 15px;">
+        <div class="portlet-title">
+            <div class="caption">
+                <i class="fa fa-list-alt"></i> Dispatch Report
+            </div>
+        </div>
+        <div class="portlet-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered table-hover" id="report-table">
+                    <thead>
+                        <!-- Table headers are generated dynamically -->
+                        <tr>
+                            <th>Category</th>
+                            <th>SubCategory</th>
+                            <th>Item</th>
+                            <th class="text-end">AvlQty</th>
+                            <th>UOM</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report-table-body">
+                        <!-- Table rows are generated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Form for Excel Export -->
+<form id="excelForm" method="post" asp-page-handler="ExportToExcel" style="display:none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="dateStr" id="excelDate" />
+    <input type="hidden" name="categoryIds" id="excelCategories" />
+</form>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Select/Deselect all category checkboxes
+            $('#selectAllCategories').on('change', function() {
+                $('.category-checkbox').prop('checked', $(this).is(':checked'));
+            });
+
+            $('.category-checkbox').on('change', function() {
+                var total = $('.category-checkbox').length;
+                var checked = $('.category-checkbox:checked').length;
+                $('#selectAllCategories').prop('checked', total === checked);
+            });
+
+            // Generate Report Button Click
+            $('#btnGenerate').on('click', function() {
+                var selectedCats = [];
+                $('.category-checkbox:checked').each(function() {
+                    selectedCats.push($(this).val());
+                });
+
+                if (selectedCats.length === 0) {
+                    alert('Please select at least one category.');
+                    return;
+                }
+
+                var $btn = $(this);
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Generating...');
+
+                var dateVal = $('#filter-date').val();
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=GenerateReport',
+                    data: {
+                        dateStr: dateVal,
+                        categoryIds: selectedCats.join(',')
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            buildDynamicTable(response.branches, response.rows);
+                            $('#report-data-section').show();
+                        } else {
+                            alert(response.message || 'Error generating report.');
+                        }
+                    },
+                    error: function() {
+                        alert('An error occurred while loading report data.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html('<i class="fa fa-check"></i> Generate Report');
+                    }
+                });
+            });
+
+            // Build dynamic table headers and body
+            function buildDynamicTable(branches, rows) {
+                // Build headers
+                var $theadTr = $('#report-table thead tr');
+                $theadTr.empty();
+                $theadTr.append('<th>Category</th><th>SubCategory</th><th>Item</th><th class="text-end">AvlQty</th><th>UOM</th>');
+                
+                $.each(branches, function(i, branch) {
+                    $theadTr.append('<th class="text-end">' + branch.branchName + '</th>');
+                });
+
+                // Build body
+                var $tbody = $('#report-table-body');
+                $tbody.empty();
+
+                if (!rows || rows.length === 0) {
+                    var colCount = 5 + branches.length;
+                    $tbody.html('<tr><td colspan="' + colCount + '" class="text-center" style="padding: 20px; color: #888;">No dispatches found for the selected date and categories.</td></tr>');
+                    return;
+                }
+
+                $.each(rows, function(i, row) {
+                    var html = '<tr>';
+                    html += '<td>' + (row.category || '-') + '</td>';
+                    html += '<td>' + (row.subCategory || '-') + '</td>';
+                    html += '<td>' + (row.itemName || '-') + '</td>';
+                    html += '<td class="text-end">' + parseFloat(row.avlQty).toFixed(4) + '</td>';
+                    html += '<td>' + (row.uom || 'Nos') + '</td>';
+
+                    $.each(branches, function(j, branch) {
+                        var code = (branch.branchCode || '').trim();
+                        var qty = row.branchQuantities[code] || 0;
+                        var qtyDisplay = qty > 0 ? parseFloat(qty).toFixed(3) : '0';
+                        html += '<td class="text-end">' + qtyDisplay + '</td>';
+                    });
+
+                    html += '</tr>';
+                    $tbody.append(html);
+                });
+            }
+
+            // Print Button Click
+            $('#btnPrint').on('click', function() {
+                var dateVal = $('#filter-date').val();
+                if (dateVal) {
+                    var parts = dateVal.split('-');
+                    if (parts.length === 3) {
+                        $('#print-date').text(parts[2] + '/' + parts[1] + '/' + parts[0]);
+                    } else {
+                        $('#print-date').text(dateVal);
+                    }
+                } else {
+                    $('#print-date').text('N/A');
+                }
+
+                var catTexts = [];
+                $('.category-checkbox:checked').each(function() {
+                    catTexts.push($(this).next('label').text().trim());
+                });
+                
+                if (catTexts.length === $('.category-checkbox').length) {
+                    $('#print-categories').text('All Categories');
+                } else if (catTexts.length > 0) {
+                    $('#print-categories').text(catTexts.join(', '));
+                } else {
+                    $('#print-categories').text('None');
+                }
+
+                var now = new Date();
+                var dateTimeStr = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                $('#print-date-time').text(dateTimeStr);
+
+                window.print();
+            });
+
+            // Export to Excel Button Click
+            $('#btnExportExcel').on('click', function() {
+                var selectedCats = [];
+                $('.category-checkbox:checked').each(function() {
+                    selectedCats.push($(this).val());
+                });
+
+                if (selectedCats.length === 0) {
+                    alert('Please select at least one category.');
+                    return;
+                }
+
+                var dateVal = $('#filter-date').val();
+                $('#excelDate').val(dateVal);
+                $('#excelCategories').val(selectedCats.join(','));
+                $('#excelForm').submit();
+            });
+        });
+    </script>
+}

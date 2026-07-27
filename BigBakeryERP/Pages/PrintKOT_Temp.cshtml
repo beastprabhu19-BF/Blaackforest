@@ -1,0 +1,155 @@
+@page
+@model BigBakeryERP.Pages.PrintKOT_TempModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KOT Print</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 18px;
+            font-weight: bold;
+            color: #000;
+            margin: 0;
+            padding: 10px;
+            width: 80mm; /* Standard thermal printer width */
+        }
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .text-right { text-align: right; }
+        .font-bold { font-weight: bold; }
+        
+        .divider {
+            border-bottom: 1px dashed #000;
+            margin: 5px 0;
+        }
+        .header-title {
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 2px 0;
+        }
+        .item-name { width: 80%; }
+        .item-qty { width: 20%; text-align: right; font-weight: bold; }
+        
+        /* Auto print and close hiding */
+        @@media print {
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="printContainer">
+        <div class="text-center">
+            <div class="header-title">KITCHEN ORDER TICKET</div>
+        </div>
+        
+        <div class="divider"></div>
+        
+        <div id="kotDetails">
+            <div><span class="font-bold">Date:</span> <span id="pDate">@(Model.KotData?.date)</span></div>
+            <div><span class="font-bold">Attender:</span> <span id="pAttender">@(Model.KotData?.attender != null && !Model.KotData.attender.Contains("-- Select") ? Model.KotData.attender : "-")</span></div>
+            <div><span class="font-bold">Order No:</span> <span id="pOrderNo">@(Model.KotData?.orderNo ?? "-")</span></div>
+        </div>
+
+        <div class="divider"></div>
+        
+        <div class="item-row font-bold">
+            <div class="item-name">Item Name</div>
+            <div class="item-qty">Qty</div>
+        </div>
+        
+        <div class="divider"></div>
+
+        <div id="itemList">
+            @if (Model.KotData != null)
+            {
+                @foreach (var item in Model.KotData.items)
+                {
+                    <div class="item-row">
+                        <div class="item-name">@item.itemName</div>
+                        <div class="item-qty">@item.qty</div>
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="divider"></div>
+        <div class="text-center font-bold" style="margin-top: 10px;">
+            *** END OF INFO ***
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var hasServerData = @(Model.KotData != null ? "true" : "false");
+            
+            if (!hasServerData) {
+                var rawData = localStorage.getItem('kotPrintData');
+                if(rawData) {
+                    try {
+                        var data = JSON.parse(rawData);
+                        
+                        document.getElementById('pDate').innerText = data.date || '-';
+                        if(data.attender && data.attender.trim() !== '' && !data.attender.includes('-- Select')) {
+                            document.getElementById('pAttender').innerText = data.attender;
+                        } else {
+                            document.getElementById('pAttender').innerText = '-';
+                        }
+                        if(data.orderNo && data.orderNo.trim() !== '') {
+                            document.getElementById('pOrderNo').innerText = data.orderNo;
+                        }
+                        
+                        var itemList = document.getElementById('itemList');
+                        if(data.items && data.items.length > 0) {
+                            data.items.forEach(function(item) {
+                                var row = document.createElement('div');
+                                row.className = 'item-row';
+                                
+                                var nameDiv = document.createElement('div');
+                                nameDiv.className = 'item-name';
+                                nameDiv.innerText = item.itemName;
+                                
+                                var qtyDiv = document.createElement('div');
+                                qtyDiv.className = 'item-qty';
+                                qtyDiv.innerText = item.qty;
+                                
+                                row.appendChild(nameDiv);
+                                row.appendChild(qtyDiv);
+                                itemList.appendChild(row);
+                            });
+                        }
+                        
+                        localStorage.removeItem('kotPrintData');
+                    }
+                    catch(e) {
+                        alert('Error preparing KOT data.');
+                    }
+                } else {
+                    document.getElementById('printContainer').innerHTML = "<h3 class='text-center'>No KOT data available.</h3>";
+                    return;
+                }
+            }
+            
+            // Trigger Print for both modes
+            setTimeout(function() {
+                window.print();
+                setTimeout(function() {
+                     window.close();
+                }, 500);
+            }, 500);
+        });
+    </script>
+
+</body>
+</html>

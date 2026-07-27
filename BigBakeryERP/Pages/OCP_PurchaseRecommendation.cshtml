@@ -1,0 +1,211 @@
+@page
+@model BigBakeryERP.Pages.OCP_PurchaseRecommendationModel
+@{
+    ViewData["Title"] = "Purchase Recommendations";
+}
+
+@section Styles {
+<style>
+    :root {
+        --primary:      #2563eb;
+        --primary-hover:#1d4ed8;
+        --secondary:    #64748b;
+        --success:      #10b981;
+        --danger:       #ef4444;
+        --warning:      #f59e0b;
+        --background:   #f8fafc;
+        --surface:      #ffffff;
+        --border:       #e2e8f0;
+        --text-main:    #0f172a;
+        --text-muted:   #64748b;
+    }
+    
+    .saas-container { padding: 10px 20px 20px 20px; }
+
+    /* SaaS Panel */
+    .saas-panel { background:var(--surface); border-radius:12px; border:1px solid var(--border);
+                  box-shadow:0 2px 4px rgba(0,0,0,.02); margin-bottom:24px; overflow:hidden; }
+    .saas-panel-header { padding:14px 20px; border-bottom:1px solid var(--border);
+                         display:flex; justify-content:space-between; align-items:center; background:#fdfdfe; }
+    .saas-panel-title  { font-size:15px; font-weight:600; color:var(--text-main); display:flex; align-items:center; gap:8px; }
+    .saas-panel-body   { padding:20px; }
+
+    /* Form */
+    .form-label { font-size:11px; font-weight:600; color:var(--secondary);
+                  text-transform:uppercase; letter-spacing:.5px; margin-bottom:5px; display:block; }
+    .form-control { border-radius:6px; border:1px solid #cbd5e1; padding:8px 12px;
+                    font-size:14px; transition:all .2s; box-shadow:none; }
+    .form-control:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1); outline:none; }
+
+    /* Buttons */
+    .btn-ocp { padding:9px 16px; border-radius:6px; font-size:13px; font-weight:500;
+               transition:all .2s; border:none; display:inline-flex; align-items:center;
+               justify-content:center; gap:7px; cursor:pointer; white-space:nowrap; }
+    .btn-ocp-primary { background:var(--primary); color:#fff; }
+    .btn-ocp-primary:hover { background:var(--primary-hover); box-shadow:0 4px 6px -1px rgba(37,99,235,.2); }
+    .btn-ocp-outline { background:#fff; border:1px solid #cbd5e1; color:var(--text-main); }
+    .btn-ocp-outline:hover { background:#f8fafc; border-color:#94a3b8; }
+
+    /* Status Badges */
+    .badge-ocp { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700;
+                 text-transform:uppercase; letter-spacing:.4px; white-space:nowrap; }
+    .badge-avail   { background:#ecfdf5; color:#059669; border:1px solid #6ee7b7; }
+
+    /* Recommendation Cards */
+    .rec-card { background:#fff; border:1px solid var(--border); border-radius:12px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,.02); }
+    .rec-header { padding:14px 20px; border-bottom:1px solid var(--border); background:#f8fafc; border-radius:12px 12px 0 0;
+                  display:flex; justify-content:space-between; align-items:center; }
+    .rec-body { padding:0; }
+    .rec-table { width:100%; font-size:12px; border-collapse: collapse; }
+    .rec-table th { padding:8px 12px; color:var(--secondary); text-transform:uppercase; font-size:10px; border-bottom:1px solid var(--border); text-align: left; }
+    .rec-table td { padding:8px 12px; border-bottom:1px solid #f1f5f9; }
+    .rec-footer { padding:12px 20px; background:#fdfdfe; border-radius:0 0 12px 12px; display:flex; justify-content:space-between; align-items:center; }
+
+    /* Alert box */
+    .ocp-alert { border-radius:8px; padding:13px 18px; margin-bottom:20px;
+                 border:1px solid transparent; display:flex; align-items:center; gap:10px; font-size:14px; }
+    .ocp-alert.info    { background:#eff6ff; border-color:#bfdbfe; color:#1e40af; }
+    .ocp-alert.warning { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+    .ocp-alert.danger  { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
+
+    /* Print styling */
+    @@media print {
+        .saas-panel, .ocp-breadcrumb, .rec-footer { display: none !important; }
+        .saas-container { padding: 0; }
+        .rec-card { box-shadow: none; border: 1px solid #000; break-inside: avoid; }
+        .rec-header { background: #eee !important; color: #000 !important; }
+        body { background: #fff; }
+    }
+</style>
+}
+
+<div class="saas-container">
+    @* --- Breadcrumb --- *@
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:18px;">
+        <i class="fa fa-home"></i>
+        <span>›</span> Store
+        <span>›</span> <strong>Purchase Recommendations</strong>
+    </div>
+
+    @* --- Header --- *@
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:24px;">
+        <div>
+            <h2 style="font-weight:800; color:var(--text-main); margin:0;">Procurement List</h2>
+            <p style="color:var(--text-muted); font-size:14px; margin:5px 0 0 0;">Ingredients required for production requests</p>
+        </div>
+        <div>
+            <button onclick="window.print()" class="btn-ocp btn-ocp-outline">
+                <i class="fa fa-print"></i> Print Recommendations
+            </button>
+        </div>
+    </div>
+
+    @* --- Alert Banner --- *@
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="ocp-alert @Model.AlertType">
+            <i class="fa fa-@(Model.AlertType == "danger" ? "times-circle" : "info-circle")"></i>
+            @Model.AlertMessage
+        </div>
+    }
+
+    @* --- Filter Panel --- *@
+    <div class="saas-panel">
+        <div class="saas-panel-header">
+            <div class="saas-panel-title">
+                <i class="fa fa-filter text-primary"></i> Filter Production Requirements
+            </div>
+        </div>
+        <div class="saas-panel-body">
+            <form method="post" asp-page-handler="Load">
+                <div class="row" style="align-items:flex-end;">
+                    <div class="col-md-4">
+                        <label class="form-label">Production Date</label>
+                        <input type="date" name="Filter.RequestDate"
+                               value="@(Model.Filter.RequestDate?.ToString("yyyy-MM-dd") ?? "")"
+                               class="form-control" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Store</label>
+                        <select name="Filter.StoreId" class="form-control" asp-items="Model.Stores">
+                            <option value="">-- All Stores --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn-ocp btn-ocp-primary" style="width:100%;">
+                            <i class="fa fa-search"></i> Generate Recommendations
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* --- Purchase Recommendations --- *@
+    @if (Model.Recommendations.Any())
+    {
+        <div class="row">
+            @foreach (var rec in Model.Recommendations)
+            {
+                <div class="col-md-6">
+                    <div class="rec-card">
+                        <div class="rec-header">
+                            <div style="font-weight:700; font-size:14px; color:var(--primary);">
+                                <i class="fa fa-truck"></i> @rec.SupplierName
+                            </div>
+                            <div class="badge-ocp badge-avail">@rec.Items.Count Items</div>
+                        </div>
+                        <div class="rec-body">
+                            <table class="rec-table">
+                                <thead>
+                                    <tr>
+                                        <th>Item Name</th>
+                                        <th style="text-align:right;">Required Qty</th>
+                                        <th style="text-align:center;">UOM</th>
+                                        <th style="text-align:right;">Est. Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in rec.Items)
+                                    {
+                                        <tr>
+                                            <td style="font-weight:600;">@item.ItemName</td>
+                                            <td style="text-align:right; font-weight:700; color:var(--danger);">@item.RequiredQty.ToString("N3")</td>
+                                            <td style="text-align:center; color:var(--text-muted);">@item.Uom</td>
+                                            <td style="text-align:right;">@item.EstimatedCost.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="rec-footer">
+                            <div style="font-size:13px; font-weight:700;">
+                                Total Est: <span class="text-success">@rec.TotalEstimatedCost.ToString("N2")</span>
+                            </div>
+                            <a href="/PurchaseOrder_Store?supplierId=@rec.SupplierId&autoFill=OCP&requestDate=@(Model.Filter.RequestDate?.ToString("yyyy-MM-dd"))@((Model.Filter.StoreId.HasValue && Model.Filter.StoreId != Guid.Empty) ? "&sourceStoreId=" + Model.Filter.StoreId : "")" 
+                               class="btn-ocp btn-ocp-primary btn-sm" style="padding:5px 12px; font-size:11px;">
+                                <i class="fa fa-plus"></i> Create PO
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else if (Model.DataLoaded)
+    {
+        <div style="padding:80px 40px; text-align:center; color:var(--text-muted); background:#fff; border-radius:12px; border:1px solid var(--border);">
+            <i class="fa fa-check-circle" style="font-size:48px; color:var(--success); margin-bottom:16px; display:block;"></i>
+            <h5>All Items in Stock</h5>
+            <p>No purchase recommendations needed for the selected production plan.</p>
+        </div>
+    }
+    else
+    {
+        <div style="padding:100px 40px; text-align:center; color:var(--text-muted); background:#fff; border-radius:12px; border:1px solid var(--border);">
+            <i class="fa fa-shopping-basket" style="font-size:56px; color:var(--border); margin-bottom:20px; display:block;"></i>
+            <h5>Ready to Generate?</h5>
+            <p>Pick a <strong>Production Date</strong> to see what ingredients you need to purchase.</p>
+        </div>
+    }
+</div>

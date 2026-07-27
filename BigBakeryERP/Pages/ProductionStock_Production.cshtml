@@ -1,0 +1,936 @@
+@page
+@model BigBakeryERP.Pages.ProductionStockModel
+@{
+    ViewData["Title"] = "Finished Goods Entry";
+}
+@section Styles {
+    <style>
+        /* --- Bootstrap Grid Essentials (COPIED FROM DailyStockRequest) --- */
+        .row {
+            --bs-gutter-x: 1.5rem; /* g-3 gutter */
+            --bs-gutter-y: 1.5rem; /* g-3 gutter */
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: calc(-1 * var(--bs-gutter-y));
+            margin-right: calc(-.5 * var(--bs-gutter-x));
+            margin-left: calc(-.5 * var(--bs-gutter-x));
+        }
+
+            .row > * {
+                flex-shrink: 0;
+                width: 100%;
+                max-width: 100%;
+                padding-right: calc(var(--bs-gutter-x) * .5);
+                padding-left: calc(var(--bs-gutter-x) * .5);
+                margin-top: var(--bs-gutter-y);
+            }
+
+        .align-items-end {
+            align-items: flex-end !important;
+        }
+
+        .col-md-3 {
+            flex: 0 0 auto;
+            width: 25%;
+        }
+
+        .col-md-4 { /* Added for new layout */
+            flex: 0 0 auto;
+            width: 33.33333%;
+        }
+
+        .col-md-5 {
+            flex: 0 0 auto;
+            width: 41.666667%;
+        }
+
+        .col-md-6 {
+            flex: 0 0 auto;
+            width: 50%;
+        }
+
+        .col-md-7 {
+            flex: 0 0 auto;
+            width: 58.333333%;
+        }
+
+        .col-md-8 { /* Added for new layout */
+            flex: 0 0 auto;
+            width: 66.666667%;
+        }
+
+        /* --- Bootstrap Form/Util Essentials --- */
+        .mt-3 {
+            margin-top: 1rem !important;
+        }
+
+        .mb-3 {
+            margin-bottom: 1rem !important;
+        }
+
+        .form-label {
+            margin-bottom: .5rem;
+        }
+
+        .form-control-sm { /* Added this for inputs */
+            min-height: calc(1.5em + .5rem + 2px);
+            padding: .25rem .5rem;
+            font-size: 1.3rem;
+            border-radius: .2rem;
+        }
+
+        .d-flex {
+            display: flex !important;
+        }
+
+        .gap-2 {
+            gap: .5rem !important;
+        }
+
+        .justify-content-end {
+            justify-content: flex-end !important;
+        }
+
+        /* --- Portlet Theme Styles (COPIED) --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+        }
+
+            .portlet.box {
+                border: 0;
+            }
+
+                .portlet.box.red {
+                    border: 1px solid #e7505a;
+                    border-top: 0;
+                }
+
+            .portlet > .portlet-title {
+                padding: 0 15px;
+                background-color: #f6f7f9;
+                border-bottom: 1px solid #e7ecf1;
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+            }
+
+            .portlet.box.red > .portlet-title {
+                background-color: #e7505a;
+                color: #fff;
+            }
+
+            .portlet > .portlet-title > .caption {
+                font-size: 18px;
+                line-height: 18px;
+                padding: 10px 0;
+            }
+
+                .portlet > .portlet-title > .caption i {
+                    margin-right: 5px;
+                }
+
+            .portlet > .portlet-body {
+                padding: 15px;
+                background-color: #fff;
+            }
+
+        .bold {
+            font-weight: 700 !important;
+        }
+
+        .uppercase {
+            text-transform: uppercase !important;
+        }
+        /* --- End of Portlet Styles --- */
+
+        /* --- Table Styles (COPIED) --- */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            margin-bottom: 1rem;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            vertical-align: top;
+            border: 1px solid #dee2e6;
+            text-align: left;
+            font-size: 0.9rem; /* Slightly smaller font for tables */
+        }
+
+        thead th {
+            vertical-align: bottom;
+            border-bottom: 2px solid #dee2e6;
+            background-color: #f8f9fa;
+        }
+
+        .text-end {
+            text-align: right !important;
+        }
+
+        .text-center {
+            text-align: center !important;
+        }
+
+        .align-middle {
+            vertical-align: middle !important;
+        }
+
+        /* --- Print Styles --- */
+        @@media print {
+            .no-print, .no-print * {
+                display: none !important;
+            }
+        }
+
+        /* Input group for +/- buttons (COPIED) */
+        .input-group {
+            display: flex;
+            flex-wrap: nowrap;
+        }
+
+            .input-group .form-control {
+                flex: 1 1 auto;
+                min-width: 60px; /* ensures 2+ digits show */
+            }
+
+            .input-group .btn {
+                flex-shrink: 0;
+                padding: 0.25rem 0.1rem;
+                font-size: 0.500rem;
+            }
+
+        /* Custom styles for this page */
+        .radio-group label {
+            margin-right: 15px;
+            cursor: pointer;
+        }
+
+        .search-input-group {
+            display: flex;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+            .search-input-group input {
+                flex-grow: 1;
+            }
+
+            .search-input-group button {
+                flex-shrink: 0;
+            }
+
+        #btnNewEntry:hover {
+            background-color: #fcfcfc !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        #btnBackToList:hover {
+            background-color: #f1f1f1 !important;
+        }
+    </style>
+}
+
+<div class="container-fluid" style="padding: 15px;">
+        
+        <!-- GRID SECTION (Initially Visible) -->
+        <div id="grid-section">
+            <div class="portlet box red mb-3 no-print">
+                <div class="portlet-title" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 15px;">
+                    <div class="caption">
+                        <i class="fa fa-list"></i>
+                        <span class="caption-subject bold uppercase" style="font-size: 16px;">Finished Goods Entries</span>
+                    </div>
+                    <div class="actions">
+                        <button type="button" class="btn btn-sm" id="btnNewEntry" style="background-color: #fff; color: #e7505a !important; border: 1px solid #fff; font-weight: bold; border-radius: 4px !important; padding: 5px 15px; font-size: 13px !important; display: inline-block !important;">
+                            <i class="fa fa-plus"></i> New Entry
+                        </button>
+                    </div>
+                </div>
+                <div class="portlet-body p-3">
+                    <!-- Grid Filters -->
+                    <form method="get" class="mb-3" id="grid-filter-form">
+                        <div class="row align-items-end g-1" style="margin-bottom: 10px;">
+                            <div class="col-md-3" style="width: 22%;">
+                                <label class="form-label" style="font-size: 1.1rem !important; font-weight: 600; margin-bottom: 2px;">From Date</label>
+                                <input type="date" asp-for="FilterFromDate" class="form-control form-control-sm" value="@Model.FilterFromDate?.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-md-3" style="width: 22%;">
+                                <label class="form-label" style="font-size: 1.1rem !important; font-weight: 600; margin-bottom: 2px;">To Date</label>
+                                <input type="date" asp-for="FilterToDate" class="form-control form-control-sm" value="@Model.FilterToDate?.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-md-4" style="width: 30%;">
+                                <label class="form-label" style="font-size: 1.1rem !important; font-weight: 600; margin-bottom: 2px;">Search Text</label>
+                                <input type="text" id="grid-search" class="form-control form-control-sm" placeholder="Search entries..." />
+                            </div>
+                            <div class="col-md-2" style="width: 26%; padding-bottom: 2px;">
+                                <button type="submit" class="btn btn-primary btn-sm" style="margin-right: 5px;"><i class="fa fa-filter"></i> Filter</button>
+                                <a href="/ProductionStock_Production" class="btn btn-default btn-sm" style="border: 1px solid #c2cad8; color: #333;"><i class="fa fa-refresh"></i> Reset</a>
+                            </div>
+                        </div>
+                    </form>
+                    <hr />
+                    <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                        <table class="table table-striped table-bordered align-middle" id="entries-grid">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Finish No.</th>
+                                    <th>Date</th>
+                                    <th>Prepared By</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var entry in Model.GridItems)
+                                {
+                                    <tr>
+                                        <td>@entry.FinishNo</td>
+                                        <td>@entry.FinishDate.ToString("dd-MMM-yyyy")</td>
+                                        <td>@entry.Prepared</td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-info btn-sm btn-view-details" data-id="@entry.FinishNo">
+                                                <i class="fa fa-eye"></i> View
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!Model.GridItems.Any())
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center">No entries found.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CREATION SECTION (Initially Hidden) -->
+        <div id="creation-section" style="display: none;">
+            <div class="mb-3 d-flex justify-content-between align-items-center">
+                <button type="button" class="btn btn-sm btn-default" id="btnBackToList" style="border: 1px solid #666; color: #333;">
+                    <i class="fa fa-arrow-left"></i> Back to List
+                </button>
+            </div>
+
+            <form id="finished-goods-form">
+            @Html.AntiForgeryToken()
+            <div class="portlet box red mb-3 no-print">
+
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold uppercase">Finished Goods Entry</div>
+                </div>
+                <div class="portlet-body p-3">
+                    <div class="row g-3 align-items-end">
+
+                        <!--   <div class="col-md-8">
+                            <label class="form-label bold">Type</label>
+                            <div class="radio-group">
+                               <input type="radio" id="typeManualStockReduce" name="entryType" value="ManualStockReduce">
+                                <label for="typeManualStockReduce">Manual Type/with Stock Reduce</label>
+
+                                <input type="radio" id="typeFromRequest" name="entryType" value="FromRequest">
+                                 <label for="typeFromRequest">From Request</label>
+
+                                <input type="radio" id="typeManualNoStockReduce" name="entryType" value="ManualNoStockReduce" checked>
+                                <label for="typeManualNoStockReduce">Manual Type/with-out Stock Reduce</label>
+                            </div>
+                        </div>
+                     
+                        <div class="col-md-3">
+                            <label class="form-label">Receive No.</label>
+                            <select id="receive-no" name="receiveNo" class="form-control form-control-sm"
+                                    asp-items="Model.ReceiveNumbers">
+                            </select>
+                        </div>  -->
+                        <div class="col-md-3">
+                            <label class="form-label">Category</label>
+                            <select id="filter-category" name="categoryId" class="form-control form-control-sm"
+                                    asp-items="Model.Categories">
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Finish No.</label>
+                            <input type="number" id="finish-no" name="finishNo" class="form-control form-control-sm" value="@Model.FinishNo" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Finish Date</label>
+                            <input id="finish-date" name="finishDate" class="form-control form-control-sm" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Prepared By <span class="text-danger" style="color: red;">*</span></label>
+                            <input type="text" id="prepared-by" name="preparedBy" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-9 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary" id="btnAddToQueue">Add to Queue</button>
+                            @*  <button type="button" class="btn btn-info" id="btnCheckQty">Check Qty</button> *@
+                            @if (Model.CanAdd)
+                            {
+                                <button type="button" class="btn btn-warning" id="btnExecuteRaw">Execute raw</button>
+                                <button type="button" class="btn btn-danger" id="btnExecutePar">Execute par</button>
+                                <button type="submit" class="btn btn-success" id="btnFinishRaw">Finish Raw</button>
+                            }
+                        </div>
+                    </div>
+                    <div id="request-item-hidden-inputs">
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="row g-3">
+            <div class="col-md-7">
+                <div class="portlet box red">
+                    <div class="portlet-title">
+                        <div class="caption bold">FINISHED GOODS DETAILS</div>
+                    </div>
+                    <div class="portlet-body p-3">
+                        <div class="search-input-group">
+                            <input type="text" id="search-items-left" class="form-control form-control-sm" placeholder="Search Category/Item...">
+                            <button type="button" class="btn btn-secondary btn-sm"><i class="fa fa-search"></i></button>
+                        </div>
+                        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                            <table class="table table-striped table-bordered align-middle">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Code</th>
+                                        <th>Item</th>
+                                        <th class="text-end">MRP</th>
+                                        <th class="text-end">Stock in Hand</th>
+                                        <th class="text-end">Par Stock</th>
+                                        <th style="width: 80px;">Qty</th>
+                                        <th>Unit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="finished-goods-body">
+                               
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-5">
+                <div class="portlet box red">
+                    <div class="portlet-title">
+                        <div class="caption bold">PRODUCTION STOCK QUEUE DETAILS</div>
+                    </div>
+                    <div class="portlet-body p-3" style="max-height: 550px; overflow-y: auto;">
+                        <h5 class="mb-3">Production Item List</h5>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-bordered align-middle">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Code</th>
+                                        <th>Item</th>
+                                        <th style="width: 120px;">Qty</th>
+                                        <th>Unit</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="queue-items-body">
+                                   
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        </div> <!-- End of creation-section -->
+    </div>
+
+    <!-- VIEW MODAL (BS3 Compatible) -->
+    <div class="modal fade" id="viewModal" tabindex="-1" role="dialog" aria-hidden="true" style="z-index: 10050;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background-color: #d9534f; color: white;">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true" style="color: white; opacity: 1;">&times;</button>
+                    <h4 class="modal-title" id="viewModalLabel">
+                        <i class="fa fa-info-circle"></i> Production Entry Details
+                    </h4>
+                </div>
+                <div class="modal-body">
+                    <div class="row" style="margin-bottom: 15px;">
+                        <div class="col-md-4">
+                            <strong>Finish No:</strong> <span id="view-finish-no" class="text-danger bold"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Date:</strong> <span id="view-finish-date" class="bold"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Prepared By:</strong> <span id="view-prepared-by" class="bold"></span>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-bordered table-hover">
+                            <thead style="background-color: #f9f9f9;">
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Item</th>
+                                    <th class="text-end" style="width: 100px;">Qty</th>
+                                    <th>Unit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="view-items-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            var token = $('input[name="__RequestVerificationToken"]').val();
+            var queuedItemIndex = 0; // To track hidden inputs
+
+            // --- 0. Toggle Logic ---
+            $('#btnNewEntry').on('click', function() {
+                console.log("New Entry clicked");
+                $('#btnFinishRaw, #btnExecuteRaw, #btnAddToQueue').show();
+                // Refresh Finish No before showing
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=NextFinishNo',
+                    success: function(data) {
+                        $('#finish-no').val(data.finishNo);
+                        $('#grid-section').hide();
+                        $('#creation-section').show();
+                    },
+                    error: function(err) {
+                        console.error("Error fetching next finish no", err);
+                    }
+                });
+            });
+
+            $('#btnBackToList').on('click', function() {
+                $('#creation-section').hide();
+                $('#grid-section').show();
+                // Clear form when going back
+                $('#queue-items-body').empty();
+                $('#request-item-hidden-inputs').empty();
+                $('#prepared-by').val('');
+                queuedItemIndex = 0;
+            });
+
+            // --- View Details ---
+            $(document).on('click', '.btn-view-details', function() {
+                var finishNo = $(this).data('id');
+                console.log("View Details clicked for ID:", finishNo);
+                var $btn = $(this);
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=EntryDetails',
+                    data: { finishNo: finishNo },
+                    success: function(response) {
+                        console.log("Details response received", response);
+                        if (response.success) {
+                            // 1. Populate Header
+                            $('#view-finish-no').text(response.finishNo);
+                            $('#view-finish-date').text(response.finishDate);
+                            $('#view-prepared-by').text(response.prepared);
+
+                            // 2. Clear and Populate Items Table
+                            var $body = $('#view-items-body');
+                            $body.empty();
+
+                            $.each(response.items, function(i, item) {
+                                var row = `<tr>
+                                    <td>${item.category}</td>
+                                    <td>${item.item}</td>
+                                    <td class="text-end">${item.qty}</td>
+                                    <td>${item.unit}</td>
+                                </tr>`;
+                                $body.append(row);
+                            });
+
+                            // 3. Show Modal (Using jQuery way for compatibility with Layout's Bootstrap)
+                            $('#viewModal').modal('show');
+                        } else {
+                            alert(response.message || 'Error loading details.');
+                        }
+                    },
+                    error: function(xhr) {
+                        console.error("AJAX error loading details", xhr);
+                        alert('Error loading details.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html('<i class="fa fa-eye"></i> View');
+                    }
+                });
+            });
+
+
+
+            // --- Grid Search ---
+            $('#grid-search').on('keyup', function() {
+                var value = $(this).val().toLowerCase();
+                $("#entries-grid tbody tr").filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+                });
+            });
+
+            // --- 1. Category Dropdown Change (Loads left table) ---
+            $('#filter-category').on('change', function() {
+                var categoryId = $(this).val();
+                fetchItems(categoryId, null); // Pass category, no search term
+            });
+
+            // --- 2. Search Box (Filters left table) ---
+            $('#search-items-left').on('keyup', function() {
+                var searchTerm = $(this).val().toLowerCase();
+
+                // Loop through all rows in the LEFT table
+                $('#finished-goods-body tr.item-row').each(function() {
+                    var $row = $(this);
+                    // Search in both category (col 0) and item name (col 2)
+                    var category = $row.find('td:eq(0)').text().toLowerCase();
+                    var itemName = $row.find('td:eq(2)').text().toLowerCase();
+
+                    if (category.includes(searchTerm) || itemName.includes(searchTerm)) {
+                        $row.show();
+                    } else {
+                        $row.hide();
+                    }
+                });
+            });
+
+            // --- 3. AJAX Function to Load Items ---
+            // This assumes you have an OnGetItemsAsync handler in ProductionStockModel.cs
+            function fetchItems(categoryId, searchTerm) {
+                // This handler name must match your C# backend
+                var handlerUrl = (searchTerm) ? '?handler=SearchItems' : '?handler=Items';
+                var data = (searchTerm) ? { term: searchTerm } : { categoryId: categoryId };
+
+                $.ajax({
+                    type: 'GET',
+                    url: handlerUrl,
+                    data: data,
+                    headers: { "RequestVerificationToken": token },
+                    success: function(items) {
+                        populateFinishedGoods(items);
+                    },
+                    error: function() {
+                        alert('Error loading items.');
+                        $('#finished-goods-body').html('<tr><td colspan="8" class="text-center text-danger">Error loading items.</td></tr>');
+                    }
+                });
+            }
+
+            // --- 4. Function to build the LEFT-hand table ---
+            // This is adapted for your new columns (Code, MRP, Stock, etc.)
+           // --- 4. Function to build the LEFT-hand table ---
+        function populateFinishedGoods(items) {
+            var $tableBody = $('#finished-goods-body');
+            $tableBody.empty();
+
+            if (items.length === 0) {
+                $tableBody.html('<tr><td colspan="8" class="text-center">No items found.</td></tr>');
+                return;
+            }
+
+            $.each(items, function(i, item) {
+                // *** This uses 'item.stock' and 'item.mrp' to match your C# class ***
+                var row = `
+                    <tr class="item-row"
+                        data-itemid="${item.itemId}"
+                        data-code="${item.code}"
+                        data-item="${item.item}"
+                        data-category="${item.category}"
+                        data-mrp="${item.mrp}"
+                        data-stock="${item.stock}"
+                        data-parstock="${item.parStock}"
+                        data-unit="${item.unit}">
+
+                        <td>${item.category}</td>
+                        <td>${item.code}</td>
+                        <td>${item.item}</td>
+                        <td class="text-end">${item.mrp.toFixed(2)}</td>
+                        <td class="text-end">${item.stock.toFixed(0)}</td>
+                        <td class="text-end">${item.parStock.toFixed(0)}</td>
+                        <td><input type="number" class="form-control form-control-sm qty-input" value="0" min="0" /></td>
+                        <td>${item.unit}</td>
+                    </tr>`;
+                $tableBody.append(row);
+            });
+        }
+
+            // --- 5. "Add to Queue" Button Click ---
+            // This copies logic from your working file
+            $('#btnAddToQueue').on('click', function() {
+                $('#finished-goods-body tr.item-row').each(function() {
+                    var $row = $(this);
+                    var qty = parseFloat($row.find('.qty-input').val());
+
+                    if (qty > 0) {
+                        var itemData = $row.data();
+
+                        // Check if item already exists in the RIGHT-hand table
+                        var $existingRow = $('#queue-items-body').find(`tr[data-itemid="${itemData.itemid}"]`);
+
+                        if ($existingRow.length > 0) {
+                            // Item exists: Update its quantity
+                            var $qtyInput = $existingRow.find('.request-qty');
+                            var currentQty = parseFloat($qtyInput.val());
+                            var newQty = currentQty + qty;
+                            updateQueueQty($qtyInput, newQty); // Use the helper function
+                        } else {
+                            // Item is new: Add it to the queue
+                            addQueueItem(itemData, qty);
+                        }
+
+                        // Reset the quantity in the left table
+                        $row.find('.qty-input').val(0);
+                    }
+                });
+            });
+
+                 // --- 6. Function to build the RIGHT-hand (Queue) table ---
+                    function addQueueItem(data, qty) {
+                        var $tableBody = $('#queue-items-body');
+
+                        // (This part is the same as your code)
+                        var newRow = `
+                    <tr class="request-row" data-itemid="${data.itemid}" data-index="${queuedItemIndex}">
+                        <td>${data.category}</td>
+                        <td>${data.code}</td>
+                        <td>${data.item}</td>
+                        <td>
+                            <div class="input-group">
+                                <button class="btn btn-outline-secondary btn-sm btn-qty-minus" type="button">-</button>
+                                <input type="text" class="form-control form-control-sm text-center request-qty" value="${qty.toFixed(0)}">
+                                <button class="btn btn-outline-secondary btn-sm btn-qty-plus" type="button">+</button>
+                                </div>
+                        </td>
+                        <td>${data.unit}</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-danger btn-sm btn-delete">Delete</button>
+                        </td>
+                    </tr>`;
+                        $tableBody.append(newRow);
+
+                        // --- *** START: THIS IS THE CRITICAL FIX *** ---
+                        // This fills in the hidden inputs correctly for the C# model
+                        var hiddenInputs = `
+                <div id="requestItemRow_${queuedItemIndex}">
+                    <input type="hidden" name="RequestItems[${queuedItemIndex}].ItemId" value="${data.itemid}" />
+                    <input type="hidden" name="RequestItems[${queuedItemIndex}].Item" value="${data.item}" />
+                    <input type="hidden" name="RequestItems[${queuedItemIndex}].Category" value="${data.category}" />
+                    <input type="hidden" name="RequestItems[${queuedItemIndex}].Code" value="${data.code}" />
+                    <input type="hidden" name="RequestItems[${queuedItemIndex}].Unit" value="${data.unit}" />
+                    <input type="hidden" name="RequestItems[${queuedItemIndex}].Mrp" value="${data.mrp}" />
+                    <input type="hidden" name="RequestItems[${queuedItemIndex}].CategoryId" value="${data.categoryid}" />
+                    <input type="hidden" name="RequestItems[${queuedItemIndex}].Stock" value="${data.stock}" />
+                    <input type="hidden" name="RequestItems[${queuedItemIndex}].ParStock" value="${data.parstock}" />
+                    <input type="hidden" class="request-qty-hidden" name="RequestItems[${queuedItemIndex}].Qty" value="${qty.toFixed(0)}" />
+                </div>`;
+                        // --- *** END OF FIX *** ---
+
+                        $('#request-item-hidden-inputs').append(hiddenInputs);
+
+                        queuedItemIndex++;
+                    }
+
+ 
+
+            // --- 7. Logic for buttons on the right-hand table ---
+
+            // Delete button
+            $(document).on('click', '.btn-delete', function() {
+                var $row = $(this).closest('tr');
+                var index = $row.data('index');
+
+                $row.remove(); // Remove visual row
+                $('#request-item-hidden-inputs').find('#requestItemRow_' + index).remove(); // Remove hidden inputs
+            });
+
+            // Helper function to update quantity (handles decimals/integers)
+            function updateQueueQty($input, newValue) {
+                if (isNaN(newValue) || newValue < 0) {
+                    newValue = 0;
+                }
+
+                // Get unit from the row to check for 'Kg'
+                var unit = $input.closest('tr').find('td:eq(2)').text();
+                var formattedValue = (unit === 'Kg') ? newValue.toFixed(3) : newValue.toFixed(0);
+
+                $input.val(formattedValue);
+
+                // Update the hidden input
+                var $row = $input.closest('tr');
+                var index = $row.data('index');
+                $('#request-item-hidden-inputs').find(`#requestItemRow_${index}`).find('.request-qty-hidden').val(formattedValue);
+            }
+
+            // +/- buttons
+            $(document).on('click', '.btn-qty-plus', function() {
+                var $input = $(this).siblings('.request-qty');
+                var currentQty = parseFloat($input.val());
+                updateQueueQty($input, currentQty + 1);
+            });
+
+            $(document).on('click', '.btn-qty-minus', function() {
+                var $input = $(this).siblings('.request-qty');
+                var currentQty = parseFloat($input.val());
+                if (currentQty > 0) {
+                    updateQueueQty($input, currentQty - 1);
+                }
+            });
+
+            // Manual input change
+            $(document).on('change', 'input.request-qty', function() {
+                var $input = $(this);
+                var currentQty = parseFloat($input.val());
+                updateQueueQty($input, currentQty);
+            });
+
+            // --- 8. "Send Request" Button (AJAX Submit) ---
+            // This is a placeholder - you will need to adapt the URL and success logic
+            $('#finished-goods-form').on('submit', function(e) {
+                e.preventDefault();
+
+                var preparedBy = $('#prepared-by').val().trim();
+                if (preparedBy === '') {
+                    alert('Prepared By field is required.');
+                    $('#prepared-by').focus();
+                    return false;
+                }
+
+                var $btn = $('#btnFinishRaw'); // Get the submit button
+                $btn.prop('disabled', true).text('Submitting...');
+
+                var formData = $(this).serialize();
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=SubmitProduction', // *** MUST MATCH YOUR C# HANDLER ***
+                    data: formData,
+                    headers: { "RequestVerificationToken": token },
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success) {
+                            alert(response.message);
+                            location.reload(); // Reload for a fresh entry
+                        } else {
+                            alert('Error: ' + response.message);
+                            $btn.prop('disabled', false).text('Finish Raw');
+                        }
+                    },
+                    error: function(xhr) {
+                        alert('An error occurred while submitting.');
+                        console.error("Submit Error:", xhr.responseText);
+                        $btn.prop('disabled', false).text('Finish Raw');
+                    }
+                });
+            });
+
+            // --- 10. "Execute Raw" Button Handler ---
+            $('#btnExecuteRaw').on('click', function() {
+                var $btn = $(this);
+                
+                // Basic validation: ensure items exist
+                if ($('#queue-items-body tr').length === 0) {
+                    alert('Please add items to the queue first.');
+                    return;
+                }
+
+                if (!confirm('This will deduct ingredient quantities from your store stock based on the recipes for the queued items. Continue?')) {
+                    return;
+                }
+
+                $btn.prop('disabled', true).text('Executing...');
+
+                // We need to send the form data because RequestItems are bound from it
+                var formData = $('#finished-goods-form').serialize();
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=ExecuteRaw',
+                    data: formData,
+                    headers: { "RequestVerificationToken": token },
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success) {
+                            alert(response.message);
+                            // Do NOT reload page automatically, allowing user to then "Finish Raw"
+                            // or maybe we should? User said "execute raw not working", implying they expect an action.
+                            // If they just want to deduct stock, keeping the list allows them to then "Finish" (add to FG stock).
+                            $btn.text('Executed').removeClass('btn-warning').addClass('btn-secondary');
+                        } else {
+                            alert('Error: ' + response.message);
+                            $btn.prop('disabled', false).text('Execute Raw');
+                        }
+                    },
+                    error: function(xhr) {
+                        alert('An error occurred while executing raw materials.');
+                        console.error("Execute Error:", xhr.responseText);
+                        $btn.prop('disabled', false).text('Execute Raw');
+                    }
+                });
+            });
+
+            // --- 11. "Execute Par" Button Handler ---
+            $('#btnExecutePar').on('click', function() {
+                var $btn = $(this);
+                if ($('#queue-items-body tr').length === 0) {
+                    alert('Please add items to the queue first.');
+                    return;
+                }
+
+                if (!confirm('This will deduct PAR finished goods stock based on the frozen/par mapping. Continue?')) {
+                    return;
+                }
+
+                $btn.prop('disabled', true).text('Executing...');
+                var formData = $('#finished-goods-form').serialize();
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=ExecutePar',
+                    data: formData,
+                    headers: { "RequestVerificationToken": token },
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success) {
+                            alert(response.message);
+                            $btn.text('Executed').removeClass('btn-danger').addClass('btn-secondary');
+                        } else {
+                            alert('Error: ' + response.message);
+                            $btn.prop('disabled', false).text('Execute par');
+                        }
+                    },
+                    error: function(xhr) {
+                        alert('An error occurred while executing par materials.');
+                        $btn.prop('disabled', false).text('Execute par');
+                    }
+                });
+            });
+
+            // --- 9. Trigger initial item load (optional, but good) ---
+            // This will load "All" items when the page first loads
+            fetchItems($('#filter-category').val(), null);
+        });
+    </script>
+}

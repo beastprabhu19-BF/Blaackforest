@@ -1,0 +1,119 @@
+﻿@page
+@model BigBakeryERP.Pages.FloorMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Floor Master";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Floor_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Floor_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Floor_Master");
+}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Floor List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase"><i class="fa fa-list"></i> Floor Master</div>
+                </div>
+                <div class="portlet-body">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger">@TempData["Error"]</div>
+                    }
+                    <!-- Search Row -->
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                      
+                        <input type="text" id="floorSearch" class="form-control form-control-sm" placeholder="Search Floor ..." />
+                   <div class="center">
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="floorTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Floor Name</th>
+                                    <th style="width: 70px;">Edit</th>
+                                    <th style="width: 70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var floor in Model.FloorList)
+                                {
+                                    <tr>
+                                        <td>@floor.FloorName</td>
+                                        <td class="text-center table-actions">
+                                            @if (canEdit)
+                                            {
+                                                <a asp-page="Floor_Master" asp-page-handler="Edit" asp-route-id="@floor.FloorId">
+                                                    <i class="fa fa-pencil-square-o text-primary"></i>
+                                                </a>
+                                            }
+                                        </td>
+                                        <td class="text-center table-actions">
+                                            @if (canDelete)
+                                            {
+                                                <form method="post" asp-page-handler="Delete" asp-route-id="@floor.FloorId" onsubmit="return confirm('Are you sure want to delete?');">
+                                                    <button type="submit" class="btn btn-link p-0">
+                                                        <i class="fa fa-trash text-danger"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!Model.FloorList.Any())
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center">No floors found.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> @(Model.Form.FloorId > 0 ? "Edit Floor Master" : "Add Floor Master")
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <form method="post">
+                        <input type="hidden" asp-for="Form.FloorId" />
+
+                        <div class="form-group mb-3">
+                            <label>Floor Name</label>
+                            <input asp-for="Form.FloorName" class="form-control" placeholder="Enter Floor Name" required />
+                            <span asp-validation-for="Form.FloorName" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-actions d-flex">
+                            @{
+                                bool isEditMode = Model.Form.FloorId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <button type="button" class="btn btn-secondary w-50" onclick="location.href='@Url.Page("Floor_Master")'">
+                                <i class="fa fa-times"></i> Clear
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

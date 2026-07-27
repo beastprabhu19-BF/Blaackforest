@@ -1,0 +1,364 @@
+@page
+@model BigBakeryERP.Pages.DayClose_FinancialModel
+@{
+    ViewData["Title"] = "Branch Day Closing (Financial Control)";
+}
+
+@section Styles {
+    <style>
+        .portlet.light { margin-bottom: 15px; }
+        .dashboard-stat { border-radius: 8px; margin-bottom: 15px; }
+        .control-label { font-weight: 600; color: #666; }
+        .form-control-static { padding-top: 7px; font-weight: 700; color: #333; display: block; }
+        
+        /* Denomination Grid */
+        .table-denom thead th { background: #f1f4f7; font-size: 11px; text-transform: uppercase; font-weight: 700; }
+        .denom-input { width: 80px; text-align: right; font-weight: 700; border-color: #c2cad8; }
+        .denom-total { font-weight: 700; color: #333; }
+
+        /* Reconciliation Summary Cards */
+        .recon-card { background: #fff; border: 1px solid #e7ecf1; padding: 15px; border-radius: 8px; text-align: center; }
+        .recon-card .val { display: block; font-size: 22px; font-weight: 700; margin-bottom: 5px; }
+        .recon-card .lab { display: block; font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Status Colors */
+        .status-open { color: #36c6d3; }
+        .status-locked { color: #ed6b75; }
+        
+        .diff-match { color: #26c281; }
+        .diff-short { color: #ed6b75; }
+        .diff-surplus { color: #F1C40F; }
+
+        .btn-lock { background-color: #ed6b75; border-color: #ed6b75; color: #fff; font-weight: 700; }
+        .btn-lock:hover { background-color: #e7505a; }
+    </style>
+}
+
+<div class="row">
+    <div class="col-md-9">
+        
+        <!-- 1️⃣ DAY HEADER & STATUS SECTION -->
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-calendar font-blue-hoki"></i>
+                    <span class="caption-subject font-blue-hoki bold uppercase">Financial Day Header</span>
+                </div>
+                <div class="actions">
+                    @if (Model.IsLocked)
+                    {
+                        <span class="label label-danger">LOCKED</span>
+                    }
+                    else
+                    {
+                        <span class="label label-info">OPEN</span>
+                    }
+                </div>
+            </div>
+            <div class="portlet-body form">
+                <form method="get" class="form-horizontal">
+                    <div class="form-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="col-md-5 control-label">Business Date</label>
+                                    <div class="col-md-7">
+                                        <input type="date" asp-for="BusinessDate" class="form-control" onchange="this.form.submit()">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="col-md-5 control-label">Branch</label>
+                                    <div class="col-md-7">
+                                        <span class="form-control-static">Main Branch</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="col-md-5 control-label">Opening Bal</label>
+                                    <div class="col-md-7">
+                                        <span class="form-control-static font-blue">₹ @Model.Summary.OpeningBalance.ToString("N2")</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @if (Model.IsLocked)
+        {
+            <div class="alert alert-danger">
+                <strong><i class="fa fa-lock"></i> DAY LOCKED!</strong> This business day was locked by <strong>@Model.LockedBy</strong> on <strong>@Model.LockedTime?.ToString("dd-MMM-yyyy HH:mm")</strong>. No further modifications allowed.
+            </div>
+        }
+
+        <form method="post" asp-page-handler="Lock" id="lockForm">
+            <input type="hidden" name="BusinessDate" value="@Model.BusinessDate.ToString("yyyy-MM-dd")" />
+            <input type="hidden" name="formData.OpeningBalance" value="@Model.Summary.OpeningBalance" />
+            <input type="hidden" name="formData.CashSales" value="@Model.Summary.CashSales" />
+            <input type="hidden" name="formData.OnlineSales" value="@Model.Summary.OnlineSales" />
+            <input type="hidden" name="formData.CardSales" value="@Model.Summary.CardSales" />
+            <input type="hidden" name="formData.NetSales" value="@Model.Summary.NetSales" />
+
+            <div class="row">
+                <!-- 2️⃣ AUTO SALES SUMMARY PANEL -->
+                <div class="col-md-5">
+                    <div class="portlet light bordered">
+                        <div class="portlet-title">
+                            <div class="caption"><span class="caption-subject bold uppercase font-grey-gallery">Sales Summary (System)</span></div>
+                        </div>
+                        <div class="portlet-body">
+                            <table class="table table-light">
+                                <tr>
+                                    <td>Cash Sales</td>
+                                    <td align="right"><strong>₹ @Model.Summary.CashSales.ToString("N2")</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>Online Sales</td>
+                                    <td align="right"><strong>₹ @Model.Summary.OnlineSales.ToString("N2")</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>Card Sales</td>
+                                    <td align="right"><strong>₹ @Model.Summary.CardSales.ToString("N2")</strong></td>
+                                </tr>
+                                <tr class="bg-grey-steel">
+                                    <td><strong>NET SALES</strong></td>
+                                    <td align="right"><strong class="font-blue">₹ @Model.Summary.NetSales.ToString("N2")</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>Total Bills</td>
+                                    <td align="right">@Model.Summary.TotalBills</td>
+                                </tr>
+                            </table>
+                            <p class="small text-muted"><i class="fa fa-info-circle"></i> Sales data is auto-fetched from POS.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3️⃣ CASH DENOMINATION ENTRY GRID -->
+                <div class="col-md-7">
+                    <div class="portlet light bordered">
+                        <div class="portlet-title">
+                            <div class="caption"><span class="caption-subject bold uppercase font-blue-sharp">Cash Denominations</span></div>
+                        </div>
+                        <div class="portlet-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-denom" id="denomGrid">
+                                    <thead>
+                                        <tr>
+                                            <th>Denomination</th>
+                                            <th style="text-align:center;">Count</th>
+                                            <th style="text-align:right;">Total Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (int i = 0; i < Model.Denominations.Count; i++)
+                                        {
+                                            <tr>
+                                                <input type="hidden" name="denoms[@i].Value" value="@Model.Denominations[i].Value" class="denom-val" />
+                                                <td><strong>@Model.Denominations[i].Value</strong></td>
+                                                <td align="center">
+                                                    <input type="number" name="denoms[@i].Count" class="form-control input-sm denom-input" value="0" min="0" oninput="calculateDenom(this)" disabled="@(Model.IsLocked ? "disabled" : null)">
+                                                </td>
+                                                <td align="right" class="denom-total">₹ 0.00</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="bg-light">
+                                            <th colspan="2" style="text-align:right;">PHYSICAL CASH TOTAL</th>
+                                            <th style="text-align:right;"><span id="totalPhysical" class="font-red-intense bold">₹ 0.00</span></th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4️⃣ EXPENSE ENTRY PANEL -->
+            <div class="portlet light bordered">
+                <div class="portlet-title">
+                    <div class="caption"><span class="caption-subject bold uppercase font-purple-plum">Daily Expenses</span></div>
+                    <div class="actions">
+                        <button type="button" class="btn btn-sm btn-default" onclick="addExpenseRow()" disabled="@(Model.IsLocked ? "disabled" : null)"><i class="fa fa-plus"></i> Add Expense</button>
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <table class="table table-bordered" id="expenseTable">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th style="width:150px;">Amount</th>
+                                <th style="width:150px;">Mode</th>
+                                <th>Remarks</th>
+                                <th style="width:50px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Rows added dynamically -->
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="1" style="text-align:right;">TOTAL EXPENSES (CASH)</th>
+                                <th style="text-align:right;" id="totalCashExpenses">₹ 0.00</th>
+                                <th colspan="3"></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 5️⃣ FINAL RECONCILIATION & LOCK PANEL -->
+            <div class="portlet light bordered">
+                <div class="portlet-body">
+                    <div class="row">
+                        <div class="col-md-2">
+                            <div class="recon-card">
+                                <span class="val" id="recExpected">₹ 0.00</span>
+                                <span class="lab">Expected Cash</span>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="recon-card">
+                                <span class="val" id="recPhysical">₹ 0.00</span>
+                                <span class="lab">Physical Cash</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="recon-card">
+                                <span class="val" id="recDiff">₹ 0.00</span>
+                                <span class="lab" id="recDiffLabel">Difference</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="shortageReasonPanel" style="display:none; margin-top:15px;">
+                        <textarea name="reason" class="form-control" placeholder="Please provide reason for discrepancy (Surplus/Shortage)..." rows="2"></textarea>
+                    </div>
+
+                    <div class="form-actions right" style="margin-top:20px;">
+                        @if (!Model.IsLocked)
+                        {
+                            <button type="button" class="btn btn-lg btn-lock btn-block uppercase" onclick="confirmLock()">
+                                <i class="fa fa-lock"></i> Verify & Lock Business Day
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-md-3">
+        <!-- ACTIVITY TIMELINE -->
+        <div class="portlet light bordered">
+            <div class="portlet-title">
+                <div class="caption"><span class="caption-subject bold uppercase text-muted">Daily Timeline</span></div>
+            </div>
+            <div class="portlet-body">
+                <div class="note note-success small">
+                    <p>First Sale: 09:12 AM</p>
+                    <p>Last Sale: 02:45 PM</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let openingBalance = @Model.Summary.OpeningBalance;
+        let cashSales = @Model.Summary.CashSales;
+
+        function calculateDenom(input) {
+            let row = $(input).closest('tr');
+            let val = parseFloat(row.find('.denom-val').val());
+            let count = parseInt(input.value) || 0;
+            let total = val * count;
+            row.find('.denom-total').text("₹ " + total.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            
+            calculateGrandTotals();
+        }
+
+        function addExpenseRow() {
+            let index = $('#expenseTable tbody tr').length;
+            let html = `
+                <tr>
+                    <td><input type="text" name="exps[${index}].Description" class="form-control input-sm" placeholder="e.g. Tea/Coffee"></td>
+                    <td><input type="number" step="0.01" name="exps[${index}].Amount" class="form-control input-sm exp-amount" value="0" oninput="calculateGrandTotals()"></td>
+                    <td>
+                        <select name="exps[${index}].PaymentMode" class="form-control input-sm exp-mode" onchange="calculateGrandTotals()">
+                            <option value="Cash">Cash</option>
+                            <option value="Online">Online</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="exps[${index}].Remarks" class="form-control input-sm"></td>
+                    <td><button type="button" class="btn btn-default btn-xs" onclick="$(this).closest('tr').remove(); calculateGrandTotals();"><i class="fa fa-trash font-red"></i></button></td>
+                </tr>
+            `;
+            $('#expenseTable tbody').append(html);
+        }
+
+        function calculateGrandTotals() {
+            // 1. Total Physical Cash
+            let totalPhys = 0;
+            $('.denom-input').each(function() {
+                let v = parseFloat($(this).closest('tr').find('.denom-val').val());
+                let c = parseInt($(this).val()) || 0;
+                totalPhys += (v * c);
+            });
+            $('#totalPhysical').text("₹ " + totalPhys.toLocaleString(undefined, {minimumFractionDigits: 2}));
+            $('#recPhysical').text("₹ " + totalPhys.toLocaleString(undefined, {minimumFractionDigits: 2}));
+
+            // 2. Total Expenses
+            let cashExp = 0;
+            $('#expenseTable tbody tr').each(function() {
+                let amt = parseFloat($(this).find('.exp-amount').val()) || 0;
+                let mode = $(this).find('.exp-mode').val();
+                if (mode === "Cash") cashExp += amt;
+            });
+            $('#totalCashExpenses').text("₹ " + cashExp.toLocaleString(undefined, {minimumFractionDigits: 2}));
+
+            // 3. Expected Closing Cash
+            let expected = openingBalance + cashSales - cashExp;
+            $('#recExpected').text("₹ " + expected.toLocaleString(undefined, {minimumFractionDigits: 2}));
+
+            // 4. Difference
+            let diff = totalPhys - expected;
+            let diffElem = $('#recDiff');
+            diffElem.text("₹ " + Math.abs(diff).toLocaleString(undefined, {minimumFractionDigits: 2}));
+            
+            if (Math.abs(diff) < 0.01) {
+                diffElem.attr('class', 'val diff-match');
+                $('#recDiffLabel').text('Balanced');
+                $('#shortageReasonPanel').hide();
+            } else if (diff < 0) {
+                diffElem.attr('class', 'val diff-short');
+                $('#recDiffLabel').text('Shortage');
+                $('#shortageReasonPanel').show();
+            } else {
+                diffElem.attr('class', 'val diff-surplus');
+                $('#recDiffLabel').text('Surplus');
+                $('#shortageReasonPanel').show();
+            }
+        }
+
+        function confirmLock() {
+            let diff = parseFloat($('#recDiff').text().replace(/[^-0-9.]/g, ''));
+            if (diff !== 0 && $('textarea[name="reason"]').val().trim() === "") {
+                alert("Please provide a reason for the cash discrepancy.");
+                return;
+            }
+
+            if (confirm("CRITICAL: You are about to lock this business day. This action is irreversible and will freeze all sales, stock and financial entries for this date. Continue?")) {
+                document.getElementById('lockForm').submit();
+            }
+        }
+    </script>
+}

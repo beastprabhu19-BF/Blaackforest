@@ -1,0 +1,724 @@
+@{
+    ViewData["Title"] = "Pricing Plans - BigBakery ERP";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <link href="~/assets/global/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pricing.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+<body>
+    <nav>
+        <div class="logo">BIGBAKERY ERP</div>
+        <ul class="nav-links">
+            <li><a href="/index.html">Home</a></li>
+            <li><a href="/production.html">Production</a></li>
+            <li><a href="/pos.html">POS</a></li>
+            <li><a href="/inventory.html">Inventory</a></li>
+            <li><a href="/vendor.html">Vendor</a></li>
+            <li><a href="/analytics.html">Analytics</a></li>
+            <li><a href="/PricingPlans/Index">Pricing</a></li>
+        </ul>
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <a href="#pricing" class="btn-register">Register</a>
+            <a href="/CompanyLogin" class="btn-login">Log in</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="pricing-hero">
+        <div class="container text-center">
+            <h1 class="hero-title">Choose Your Perfect Plan</h1>
+            <p class="hero-subtitle">Flexible pricing for bakeries of all sizes</p>
+            
+            <!-- Billing Toggle -->
+            <div class="billing-toggle">
+                <span class="toggle-label" id="monthlyLabel">Monthly</span>
+                <label class="switch">
+                    <input type="checkbox" id="billingToggle">
+                    <span class="slider"></span>
+                </label>
+                <span class="toggle-label active" id="annualLabel">Annual <span class="badge-save">Save 20%</span></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Cards Section -->
+    <section class="pricing-section" id="pricing">
+        <div class="container">
+            <div class="row">
+                <!-- Starter Plan -->
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <div class="pricing-card">
+                        <div class="card-header">
+                            <h3 class="plan-name">Starter</h3>
+                            <p class="plan-subtitle">For small bakeries</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="price-container">
+                                <span class="currency">₹</span>
+                                <span class="price monthly-price">2,999</span>
+                                <span class="price annual-price" style="display:none;">28,800</span>
+                                <span class="period monthly-period">/month</span>
+                                <span class="period annual-period" style="display:none;">/year</span>
+                            </div>
+                            
+                            <!-- Core Features -->
+                            <ul class="features-list">
+                                <li><i class="fa fa-check"></i> Single Branch</li>
+                                <li><i class="fa fa-check"></i> Basic POS</li>
+                                <li><i class="fa fa-check"></i> Inventory Management</li>
+                                <li><i class="fa fa-check"></i> Daily Reports</li>
+                                <li><i class="fa fa-check"></i> Email Support</li>
+                            </ul>
+
+                            <!-- Expandable Modules -->
+                            <div class="modules-dropdown" style="display:none;">
+                                <div class="dropdown-header" onclick="toggleModules(this)">
+                                    <span>View All Modules</span>
+                                    <i class="fa fa-chevron-down"></i>
+                                </div>
+                                <div class="dropdown-content">
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-shopping-cart"></i> Sales & Billing</strong>
+                                        <ul>
+                                            <li>Basic POS</li>
+                                            <li>Sales History</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-warehouse"></i> Inventory</strong>
+                                        <ul>
+                                            <li>Item Master</li>
+                                            <li>Stock Tracking</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-chart-bar"></i> Reports</strong>
+                                        <ul>
+                                            <li>Daily Sales Report</li>
+                                            <li>Stock Report</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <a href="/RegisterVerify?plan=starter" class="btn-plan">Buy Plan</a>
+                                <a href="/RegisterVerify?plan=trial" class="btn-plan" style="background-color: transparent !important; color: #ffffff !important; border: 2px solid #ffffff;">Free Trial</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Standard Plan -->
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <div class="pricing-card">
+                        <div class="card-header">
+                            <h3 class="plan-name">Standard</h3>
+                            <p class="plan-subtitle">For growing businesses</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="price-container">
+                                <span class="currency">₹</span>
+                                <span class="price monthly-price">5,999</span>
+                                <span class="price annual-price" style="display:none;">57,600</span>
+                                <span class="period monthly-period">/month</span>
+                                <span class="period annual-period" style="display:none;">/year</span>
+                            </div>
+                            
+                            <ul class="features-list">
+                                <li><i class="fa fa-check"></i> Up to 3 Branches</li>
+                                <li><i class="fa fa-check"></i> Advanced POS</li>
+                                <li><i class="fa fa-check"></i> Production Planning</li>
+                                <li><i class="fa fa-check"></i> Recipe Management</li>
+                                <li><i class="fa fa-check"></i> Priority Support</li>
+                            </ul>
+
+                            <div class="modules-dropdown" style="display:none;">
+                                <div class="dropdown-header" onclick="toggleModules(this)">
+                                    <span>View All Modules</span>
+                                    <i class="fa fa-chevron-down"></i>
+                                </div>
+                                <div class="dropdown-content">
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-shopping-cart"></i> Sales & Billing</strong>
+                                        <ul>
+                                            <li>Advanced POS</li>
+                                            <li>Custom Cake Orders</li>
+                                            <li>Sales Grid & History</li>
+                                            <li>KOT & Table Management</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-industry"></i> Production</strong>
+                                        <ul>
+                                            <li>Production Planning</li>
+                                            <li>Recipe Management</li>
+                                            <li>Batch Tracking</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-warehouse"></i> Inventory</strong>
+                                        <ul>
+                                            <li>Item Master</li>
+                                            <li>Purchase Management</li>
+                                            <li>Stock Transfer</li>
+                                            <li>Stock Tracking</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-chart-line"></i> Reports</strong>
+                                        <ul>
+                                            <li>Sales Reports</li>
+                                            <li>Stock Reports</li>
+                                            <li>Production Reports</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <a href="/RegisterVerify?plan=standard" class="btn-plan">Buy Plan</a>
+                                <a href="/RegisterVerify?plan=trial" class="btn-plan" style="background-color: transparent !important; color: #ffffff !important; border: 2px solid #ffffff;">Free Trial</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Professional Plan (Most Popular) -->
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <div class="pricing-card popular">
+                        <div class="popular-badge">Most Popular</div>
+                        <div class="card-header">
+                            <h3 class="plan-name" style="margin-left:-25px">Professional</h3>
+                            <p class="plan-subtitle">Complete ERP solution</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="price-container">
+                                <span class="currency">₹</span>
+                                <span class="price monthly-price">9,999</span>
+                                <span class="price annual-price" style="display:none;">95,990</span>
+                                <span class="period monthly-period">/month</span>
+                                <span class="period annual-period" style="display:none;">/year</span>
+                            </div>
+                            
+                            <ul class="features-list">
+                                <li><i class="fa fa-check"></i> Unlimited Branches</li>
+                                <li><i class="fa fa-check"></i> Full ERP Suite</li>
+                                <li><i class="fa fa-check"></i> Vendor Management</li>
+                                <li><i class="fa fa-check"></i> Advanced Analytics</li>
+                                <li><i class="fa fa-check"></i> 24/7 Support</li>
+                            </ul>
+
+                            <div class="modules-dropdown" style="display:none;">
+                                <div class="dropdown-header" onclick="toggleModules(this)">
+                                    <span>View All Modules</span>
+                                    <i class="fa fa-chevron-down"></i>
+                                </div>
+                                <div class="dropdown-content">
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-shopping-cart"></i> Sales & Billing</strong>
+                                        <ul>
+                                            <li>Point of Sale (POS)</li>
+                                            <li>Custom Cake Orders</li>
+                                            <li>Sales Grid & History</li>
+                                            <li>KOT & Table Management</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-industry"></i> Production & Manufacturing</strong>
+                                        <ul>
+                                            <li>Production Stock Management</li>
+                                            <li>Recipe Management</li>
+                                            <li>Icing Department</li>
+                                            <li>Dispatch Management</li>
+                                            <li>Vendor Management</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-warehouse"></i> Inventory & Store</strong>
+                                        <ul>
+                                            <li>Item Master</li>
+                                            <li>Purchase Management</li>
+                                            <li>Stock Transfer</li>
+                                            <li>Stock Tracking</li>
+                                            <li>Stock Return</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-chart-line"></i> Reports & Analytics</strong>
+                                        <ul>
+                                            <li>Sales Reports</li>
+                                            <li>Stock Reports</li>
+                                            <li>Production Reports</li>
+                                            <li>Financial Reports</li>
+                                            <li>Analytics Dashboards</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-cog"></i> Administration</strong>
+                                        <ul>
+                                            <li>Branch & Store Master</li>
+                                            <li>Employee Management</li>
+                                            <li>Role & Access Control</li>
+                                            <li>Master Data Setup</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <a href="/RegisterVerify?plan=professional" class="btn-plan btn-popular">Buy Plan</a>
+                                <a href="/RegisterVerify?plan=trial" class="btn-plan" style="background-color: transparent !important; color: #ffffff !important; border: 2px solid #ffffff;">Free Trial</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enterprise Plan -->
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <div class="pricing-card">
+                        <div class="card-header">
+                            <h3 class="plan-name">Enterprise</h3>
+                            <p class="plan-subtitle">For large operations</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="price-container">
+                                <span class="price-custom">Custom</span>
+                            </div>
+                            
+                            <ul class="features-list">
+                                <li><i class="fa fa-check"></i> Everything in Professional</li>
+                                <li><i class="fa fa-check"></i> Custom Integrations</li>
+                                <li><i class="fa fa-check"></i> Dedicated Support</li>
+                                <li><i class="fa fa-check"></i> On-premise Option</li>
+                                <li><i class="fa fa-check"></i> SLA Guarantee</li>
+                            </ul>
+
+                            <div class="modules-dropdown" style="display:none;">
+                                <div class="dropdown-header" onclick="toggleModules(this)">
+                                    <span>View All Modules</span>
+                                    <i class="fa fa-chevron-down"></i>
+                                </div>
+                                <div class="dropdown-content">
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-star"></i> All Professional Features</strong>
+                                        <ul>
+                                            <li>Complete ERP Suite</li>
+                                            <li>All Modules Included</li>
+                                        </ul>
+                                    </div>
+                                    <div class="module-category-item">
+                                        <strong><i class="fa fa-plus-circle"></i> Enterprise Add-ons</strong>
+                                        <ul>
+                                            <li>Custom API Development</li>
+                                            <li>Third-party Integrations</li>
+                                            <li>White-label Options</li>
+                                            <li>Custom Workflows</li>
+                                            <li>Dedicated Account Manager</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <a href="#" class="btn-plan">Contact Sales</a>
+                                <a href="/RegisterVerify?plan=trial" class="btn-plan" style="background-color: transparent !important; color: #ffffff !important; border: 2px solid #ffffff;">Free Trial</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Feature Comparison Table -->
+    <section class="feature-comparison">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2 class="section-title">All Features</h2>
+                <p class="section-subtitle">Compare features across all plans</p>
+            </div>
+
+            <div class="table-responsive">
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>All Features</th>
+                            <th>
+                                STARTER<br>
+                                <small class="table-price-monthly">Monthly<br>₹2,999</small>
+                                <small class="table-price-annual" style="display:none;">Yearly<br>₹28,800</small>
+                            </th>
+                            <th>
+                                STANDARD<br>
+                                <small class="table-price-monthly">Monthly<br>₹5,999</small>
+                                <small class="table-price-annual" style="display:none;">Yearly<br>₹57,600</small>
+                            </th>
+                            <th>
+                                PROFESSIONAL<br>
+                                <small class="table-price-monthly">Monthly<br>₹9,999</small>
+                                <small class="table-price-annual" style="display:none;">Yearly<br>₹95,990</small>
+                            </th>
+                            <th>ENTERPRISE<br><small>Request for quote</small></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Sales & Billing -->
+                        <tr class="category-row">
+                            <td colspan="5"><i class="fa fa-shopping-cart"></i> Sales & Billing</td>
+                        </tr>
+                        <tr>
+                            <td>Point of Sale (POS)</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Custom Cake Orders</td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Sales Grid & History</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>KOT & Table Management</td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+
+                        <!-- Production & Manufacturing -->
+                        <tr class="category-row">
+                            <td colspan="5"><i class="fa fa-industry"></i> Production & Manufacturing</td>
+                        </tr>
+                        <tr>
+                            <td>Production Stock Management</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Recipe Management</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Icing Department</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Dispatch Management</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Vendor Management</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+
+                        <!-- Inventory & Store Management -->
+                        <tr class="category-row">
+                            <td colspan="5"><i class="fa fa-warehouse"></i> Inventory & Store Management</td>
+                        </tr>
+                        <tr>
+                            <td>Item Master</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Purchase Management</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Stock Transfer</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Stock Tracking</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Stock Return</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+
+                        <!-- Reports & Analytics -->
+                        <tr class="category-row">
+                            <td colspan="5"><i class="fa fa-chart-line"></i> Reports & Analytics</td>
+                        </tr>
+                        <tr>
+                            <td>Sales Reports</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Stock Reports</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Production Reports</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Financial Reports</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Analytics Dashboards</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+
+                        <!-- Master Data & Administration -->
+                        <tr class="category-row">
+                            <td colspan="5"><i class="fa fa-cog"></i> Master Data & Administration</td>
+                        </tr>
+                        <tr>
+                            <td>Branch & Store Master</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Employee Management</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Role & Access Control</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Master Data Setup</td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+
+                        <!-- Additional Features -->
+                        <tr class="category-row">
+                            <td colspan="5"><i class="fa fa-plus-circle"></i> Additional Features</td>
+                        </tr>
+                        <tr>
+                            <td>Multi-Branch Support</td>
+                            <td>1 Branch</td>
+                            <td>Up to 3</td>
+                            <td>Unlimited</td>
+                            <td>Unlimited</td>
+                        </tr>
+                        <tr>
+                            <td>Mobile App Access</td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>API Access</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><span class="addon-label">Add-on</span></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Custom Integrations</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Dedicated Support</td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-times text-muted"></i></td>
+                            <td><i class="fa fa-check text-success"></i></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <div class="container text-center">
+            <h2>Ready to Transform Your Bakery?</h2>
+            <p>Start your free trial today - no credit card required</p>
+            <div class="mt-4">
+                <a href="/RegisterVerify?plan=trial" class="btn-cta">Start Free Trial</a>
+                <a href="#" class="btn-outline-cta">Contact Sales</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="main-footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <div class="footer-logo">BIGBAKERY ERP</div>
+                <p>Leading ERP solution for modern bakeries. Manage sales, inventory, recipes, and production all within
+                    a single professional software suite.</p>
+                <div class="social-links">
+                    <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="#"><i class="fa-brands fa-twitter"></i></a>
+                    <a href="#"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#"><i class="fa-brands fa-linkedin-in"></i></a>
+                </div>
+            </div>
+            <div class="footer-col">
+                <h4>Quick Links</h4>
+                <ul class="contact-info">
+                    <li><a href="/production.html">Production Management</a></li>
+                    <li><a href="/pos.html">POS & Billing</a></li>
+                    <li><a href="/inventory.html">Store & Inventory</a></li>
+                    <li><a href="/vendor.html">Distribution</a></li>
+                    <li><a href="/PricingPlans/Index">Pricing</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Contact Details</h4>
+                <ul class="contact-info">
+                    <li>
+                        <i class="fa-solid fa-location-dot"></i>
+                        <span>Bharathi nagar, <br>Madurai-625014</span>
+                    </li>
+                    <li>
+                        <i class="fa-solid fa-phone"></i>
+                        <span>+91 98846 16569</span>
+                    </li>
+                    <li>
+                        <i class="fa-solid fa-envelope"></i>
+                        <span>contactus@bigdbiz.in</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <p class="copyright">Copyright © 2026 BigBakeryERP. All Rights Reserved. Powered by Bigdbiz.</p>
+    </footer>
+
+    <script>
+        // Billing Toggle
+        const billingToggle = document.getElementById('billingToggle');
+        const monthlyPrices = document.querySelectorAll('.monthly-price');
+        const annualPrices = document.querySelectorAll('.annual-price');
+        const monthlyPeriods = document.querySelectorAll('.monthly-period');
+        const annualPeriods = document.querySelectorAll('.annual-period');
+        
+        // Table Pricing Elements
+        const tableMonthlyPrices = document.querySelectorAll('.table-price-monthly');
+        const tableAnnualPrices = document.querySelectorAll('.table-price-annual');
+        
+        const monthlyLabel = document.getElementById('monthlyLabel');
+        const annualLabel = document.getElementById('annualLabel');
+
+        billingToggle.addEventListener('change', function() {
+            if (this.checked) {
+                // Show annual pricing
+                monthlyPrices.forEach(el => el.style.display = 'none');
+                annualPrices.forEach(el => el.style.display = 'inline');
+                monthlyPeriods.forEach(el => el.style.display = 'none');
+                annualPeriods.forEach(el => el.style.display = 'inline');
+                
+                // Toggle table prices
+                tableMonthlyPrices.forEach(el => el.style.display = 'none');
+                tableAnnualPrices.forEach(el => el.style.display = 'inline');
+                
+                monthlyLabel.classList.remove('active');
+                annualLabel.classList.add('active');
+            } else {
+                // Show monthly pricing
+                monthlyPrices.forEach(el => el.style.display = 'inline');
+                annualPrices.forEach(el => el.style.display = 'none');
+                monthlyPeriods.forEach(el => el.style.display = 'inline');
+                annualPeriods.forEach(el => el.style.display = 'none');
+                
+                // Toggle table prices
+                tableMonthlyPrices.forEach(el => el.style.display = 'inline');
+                tableAnnualPrices.forEach(el => el.style.display = 'none');
+                
+                monthlyLabel.classList.add('active');
+                annualLabel.classList.remove('active');
+            }
+        });
+
+        // Module Dropdown Toggle
+        function toggleModules(header) {
+            const dropdown = header.parentElement;
+            const content = header.nextElementSibling;
+            const icon = header.querySelector('i');
+            
+            dropdown.classList.toggle('active');
+            if (dropdown.classList.contains('active')) {
+                content.style.maxHeight = content.scrollHeight + 'px';
+                icon.style.transform = 'rotate(180deg)';
+            } else {
+                content.style.maxHeight = '0';
+                icon.style.transform = 'rotate(0deg)';
+            }
+        }
+    </script>
+</body>
+</html>

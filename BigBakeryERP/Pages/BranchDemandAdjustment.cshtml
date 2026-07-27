@@ -1,0 +1,555 @@
+@page
+@model BigBakeryERP.Pages.BranchDemandAdjustmentModel
+@{
+    ViewData["Title"] = "Branch Daily Demand";
+    Layout = "_Layout";
+    bool isLocked = (Model.Input.Status == "Submitted" || Model.Input.Status == "Approved");
+}
+
+<style>
+    .saas-board { padding: 10px; background-color: #f1f5f9; min-height: 100vh; font-family: 'Inter', sans-serif; }
+    .page-title { font-size: 20px; font-weight: 700; color: #1e293b; margin-bottom: 20px; }
+    
+    .card-panel { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; padding: 20px; margin-bottom: 20px; }
+    .panel-header { font-size: 14px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+    
+    /* Input Fields */
+    .form-label { font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 4px; display: block; }
+    .form-control { border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; padding: 8px 12px; transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+    .form-control:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); outline: none; }
+    .form-control:disabled, .form-control[readonly] { background-color: #f8fafc; border-color: #e2e8f0; color: #64748b; font-weight: 500; }
+
+    /* Badges */
+    .badge-status { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .badge-draft { background: #f1f5f9; color: #475569; }
+    .badge-submitted { background: #eff6ff; color: #2563eb; }
+    .badge-approved { background: #f0fdf4; color: #16a34a; }
+    .badge-modified { background: #fff7ed; color: #ea580c; }
+    .badge-rejected { background: #fef2f2; color: #dc2626; }
+
+    /* Grid */
+    .table-container { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .data-grid { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    .data-grid th { background: #f8fafc; color: #475569; font-weight: 600; padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; white-space: nowrap; }
+    .data-grid td { padding: 12px; border-bottom: 1px solid #e2e8f0; color: #334155; vertical-align: middle; }
+    .data-grid tr:last-child td { border-bottom: none; }
+    
+    /* Grid Highlights CSS Driven Variables */
+    .row-increase { background-color: #f0fdf4 !important; }
+    .row-decrease { background-color: #fff7ed !important; }
+    .row-removed { background-color: #f1f5f9 !important; opacity: 0.6; }
+    .row-removed td { text-decoration: line-through; }
+
+    /* Summary Highlights */
+    .stat-card { background: #f8fafc; border-radius: 8px; padding: 16px; margin-bottom: 12px; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+    .stat-val { font-size: 18px; font-weight: 700; color: #0f172a; }
+    .stat-lbl { font-size: 12px; font-weight: 500; color: #64748b; }
+
+    .diff-badge { font-weight: 700; padding: 4px 8px; border-radius: 4px; font-size: 13px; display:inline-flex; align-items:center; gap:4px; }
+    .diff-neutral { color: #64748b; background: #f1f5f9; }
+    .diff-up { color: #16a34a; background: #dcfce7; }
+    .diff-down { color: #ea580c; background: #ffedd5; }
+
+    /* Buttons */
+    .btn-action { display: inline-flex; justify-content: center; align-items: center; gap: 8px; font-weight: 500; border-radius: 6px; padding: 8px 16px; font-size: 13px; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; white-space: nowrap; }
+    .btn-primary { background: #2563eb; color: white; box-shadow: 0 1px 2px rgba(37,99,235,0.2); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: white; border-color: #cbd5e1; color: #475569; }
+    .btn-secondary:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-danger:hover { background: #fecaca; }
+
+    /* Timeline */
+    .timeline { list-style: none; padding: 0; margin: 0; position: relative; }
+    .timeline::before { content: ''; position: absolute; top: 0; bottom: 0; left: 16px; width: 2px; background: #e2e8f0; }
+    .timeline-item { position: relative; padding-left: 40px; margin-bottom: 20px; }
+    .timeline-item:last-child { margin-bottom: 0; }
+    .timeline-dot { position: absolute; left: 11px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #3b82f6; border: 2px solid #fff; box-shadow: 0 0 0 2px #e2e8f0; z-index: 1; }
+    .tl-date { font-size: 11px; color: #94a3b8; margin-bottom: 2px; }
+    .tl-event { font-size: 13px; font-weight: 600; color: #334155; }
+    .tl-user { font-size: 12px; color: #64748b; margin-top: 2px; display: inline-flex; align-items: center; gap: 4px; }
+</style>
+
+<div class="saas-board">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="page-title"><i class="fas fa-boxes me-2 text-primary"></i> Daily Branch Demand Adjustment</h2>
+        @if(TempData["SuccessMsg"] != null) {
+            <div class="alert alert-success alert-dismissible fade show text-sm py-2 px-3 m-0" role="alert" style="border-radius: 8px;">
+                <i class="fas fa-check-circle me-1"></i> @TempData["SuccessMsg"]
+                <button type="button" class="btn-close" style="padding: 0.6rem; font-size: 10px;" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" style="border-radius: 8px; font-size: 13px;">
+            <div asp-validation-summary="All" class="mb-0"></div>
+        </div>
+    }
+
+    <form method="post" id="demandForm">
+        <input type="hidden" asp-for="Input.DemandId" />
+        <input type="hidden" asp-for="Input.TemplateId" />
+        <input type="hidden" asp-for="Input.TemplateVersion" />
+        <input type="hidden" asp-for="Input.IndentDate" />
+        <input type="hidden" asp-for="Input.Status" />
+
+        <!-- 1. HEADER SECTION -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card-panel">
+                    <div class="panel-header">
+                        <span><i class="fas fa-info-circle me-2"></i> Demand Context</span>
+                        <div class="badge-status badge-@((Model.Input.Status ?? "Draft").ToLower())">
+                            <i class="fas fa-circle me-1" style="font-size:8px; vertical-align:middle;"></i> @Model.Input.Status
+                        </div>
+                    </div>
+                    <div class="row gx-4">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Branch Pipeline</label>
+                            <input type="text" class="form-control" asp-for="Input.BranchName" readonly />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Governing Template</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" asp-for="Input.TemplateName" readonly />
+                                <span class="input-group-text bg-light text-muted" style="font-size:12px; font-weight:600;">v@(Model.Input.TemplateVersion.ToString("0.0"))</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Indent Reference Date</label>
+                            <input type="date" class="form-control text-primary font-weight-bold" value="@Model.Input.IndentDate.ToString("yyyy-MM-dd")" readonly />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label text-primary">Required Delivery Date</label>
+                            <input type="date" class="form-control" asp-for="Input.RequiredDeliveryDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" disabled="@isLocked" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 2. DEMAND ADJUSTMENT GRID (Left 9 cols) -->
+            <div class="col-md-9">
+                <div class="card-panel" style="min-height: 500px;">
+                    <div class="panel-header">
+                        <span><i class="fas fa-sliders-h me-2"></i> Product Request Sandbox</span>
+                        @if(!isLocked) {
+                            <button type="button" class="btn-action btn-secondary btn-sm" onclick="openAddProductModal()">
+                                <i class="fas fa-plus"></i> Add Special Requirement
+                            </button>
+                        }
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-grid" id="mainGrid">
+                            <thead>
+                                <tr>
+                                    <th style="width: 140px;">Category</th>
+                                    <th>Product Name</th>
+                                    <th style="width: 80px; text-align: center;">Default</th>
+                                    <th style="width: 130px; text-align: center;">Allowed Limits</th>
+                                    <th style="width: 110px; text-align: center;">Required Qty</th>
+                                    <th style="width: 90px; text-align: center;">Delta</th>
+                                    <th style="width: 180px;">Remarks / Justification</th>
+                                    <th style="width: 50px; text-align: center;">Acts</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gridBody">
+                                @for(int i = 0; i < Model.GridItems.Count; i++)
+                                {
+                                    var itm = Model.GridItems[i];
+                                    var displayState = itm.IsRemoved ? "row-removed" : "";
+                                    <tr class="grid-row @displayState" data-idx="@i" id="row-@i">
+                                        <td style="font-weight: 500; font-size: 12px; color: #64748b;">
+                                            @itm.Category
+                                            <input type="hidden" name="GridItems[@i].ItemId" class="bind-itemid" value="@itm.ItemId" />
+                                            <input type="hidden" name="GridItems[@i].Category" class="bind-cat" value="@itm.Category" />
+                                            <input type="hidden" name="GridItems[@i].Name" class="bind-name" value="@itm.Name" />
+                                            <input type="hidden" name="GridItems[@i].IsRemoved" class="bind-rmv" value="@itm.IsRemoved.ToString().ToLower()" />
+                                            <input type="hidden" name="GridItems[@i].DefaultQty" class="bind-def" value="@itm.DefaultQty" />
+                                            <input type="hidden" name="GridItems[@i].MinQty" class="bind-min" value="@itm.MinQty" />
+                                            <input type="hidden" name="GridItems[@i].MaxQty" class="bind-max" value="@itm.MaxQty" />
+                                        </td>
+                                        <td style="font-weight: 600;">@itm.Name</td>
+                                        <td style="text-align: center; color: #64748b; font-weight:600;" class="lbl-def">@itm.DefaultQty</td>
+                                        <td style="text-align: center; font-size: 11px;">
+                                            <div style="background:#f1f5f9;border-radius:4px;padding:4px;display:inline-block;">
+                                                Min: <span style="font-weight:600;color:#334155;">@itm.MinQty</span> <br/> 
+                                                Max: <span style="font-weight:600;color:#ea580c;">@itm.MaxQty</span>
+                                            </div>
+                                        </td>
+                                        <td style="text-align: center;">
+                                            <input type="number" step="1" name="GridItems[@i].AdjustedQty" class="form-control text-center font-weight-bold bind-adj" style="width: 80px; display: inline-block; padding: 4px;" value="@itm.AdjustedQty" @(isLocked || itm.IsRemoved ? "readonly" : "") oninput="calcRowDiff(@i)" />
+                                        </td>
+                                        <td style="text-align: center;">
+                                            <span class="diff-badge diff-neutral" id="diff-@i">-</span>
+                                        </td>
+                                        <td>
+                                            <input type="text" name="GridItems[@i].Remarks" class="form-control" style="padding: 4px;" placeholder="Optional" value="@itm.Remarks" @(isLocked || itm.IsRemoved ? "readonly" : "") />
+                                        </td>
+                                        <td style="text-align: center;">
+                                            @if(!isLocked)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-light text-danger" onclick="toggleRemoveRow(@i)" title="Remove Item">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if(Model.GridItems.Count == 0) {
+                            <div class="text-center p-4 text-muted" style="font-size:13px; font-weight:500;"><i class="fas fa-inbox mb-2" style="font-size:24px; color:#cbd5e1;"></i><br/>No Template mapping actively bound for this delivery date.</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: 3. Summary & 4. Actions -->
+            <div class="col-md-3">
+                
+                <!-- SUMMARY PANEL -->
+                <div class="card-panel">
+                    <div class="panel-header">
+                        <span><i class="fas fa-chart-pie me-2"></i> Demand Projection</span>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div>
+                            <div class="stat-lbl"><i class="fas fa-bullseye text-primary me-1"></i> Baseline Target</div>
+                            <div class="stat-val" id="sum-def">@Model.TotalDefaultQty</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card" style="background:#eff6ff; border-color:#bfdbfe;">
+                        <div>
+                            <div class="stat-lbl"><i class="fas fa-shopping-cart text-primary me-1"></i> Adjusted Total</div>
+                            <div class="stat-val text-primary" id="sum-adj">@Model.TotalAdjustedQty</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card" id="card-diff">
+                        <div>
+                            <div class="stat-lbl"><i class="fas fa-balance-scale text-warning me-1"></i> Net Variant Delta</div>
+                            <div class="stat-val d-flex align-items-center gap-2">
+                                <span id="sum-diff">@Model.NetDifference</span>
+                                <span class="diff-badge diff-neutral" id="sum-pct" style="font-size:11px;">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="font-size: 11px; color:#64748b; line-height: 1.4;">
+                        Notice: Differences above arbitrary bounds may require explicit remarks justifying the market exception to the dispatch center.
+                    </div>
+                </div>
+
+                <!-- ACTION PANEL -->
+                <div class="card-panel">
+                    <div class="panel-header">
+                        <span><i class="fas fa-bolt me-2"></i> Actions</span>
+                    </div>
+                    <div class="d-grid gap-2">
+                        @if(!isLocked) {
+                            <button type="submit" formaction="?handlerType=Draft" class="btn-action btn-secondary w-100">
+                                <i class="fas fa-save"></i> Save Revision Draft
+                            </button>
+                            <button type="button" class="btn-action btn-primary w-100 mt-2" onclick="confirmSubmit()">
+                                <i class="fas fa-paper-plane"></i> Finalize & Submit Demand
+                            </button>
+                        } else {
+                            <div class="text-center p-3 rounded" style="background:#f1f5f9; border: 1px dashed #cbd5e1;">
+                                <i class="fas fa-lock text-muted mb-2" style="font-size: 20px;"></i>
+                                <div style="font-size:12px; font-weight:600; color:#475569;">Demand Trajectory Locked</div>
+                                <div style="font-size:11px; color:#64748b; margin-top:4px;">Under Review by Operations</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- AUDIT TIMELINE -->
+                <div class="card-panel">
+                    <div class="panel-header">
+                        <span><i class="fas fa-history me-2"></i> Record Lifecycle</span>
+                    </div>
+                    <ul class="timeline">
+                        @foreach(var lg in Model.AuditLogs) {
+                            <li class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="tl-date">@lg.ActionDate.ToString("MMM dd HH:mm")</div>
+                                <div class="tl-event">@lg.ActionType</div>
+                                <div class="tl-user"><i class="fas fa-user-circle"></i> @lg.ActionBy</div>
+                                @if(!string.IsNullOrEmpty(lg.Remarks)) {
+                                    <div style="font-size:11px; color:#64748b; background:#f8fafc; padding:6px; border-radius:4px; margin-top:4px;">
+                                        "@lg.Remarks"
+                                    </div>
+                                }
+                            </li>
+                        }
+                        @if(Model.AuditLogs.Count == 0) {
+                            <li style="font-size:12px; color:#94a3b8; padding-left:24px;">No lifecycle logs found.</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Add Extra Assortment Product Modal -->
+<div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+            <div class="modal-header" style="border-bottom: 1px solid #f1f5f9; padding: 16px 24px;">
+                <h5 class="modal-title" style="font-size: 16px; font-weight: 700; color: #1e293b;">Search Allowed Catalog Items</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="padding: 24px; background: #fafafa;">
+                <div class="input-group mb-3">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control border-start-0 custom-focus" id="tmp-prod-search" placeholder="Search by name, category..." onkeyup="simulateSearch()">
+                </div>
+                <div id="search-results" style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; max-height:250px; overflow-y:auto; display:none;">
+                    <ul style="list-style:none; padding:0; margin:0;" id="simulated-res"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const isPageLocked = @Html.Raw(isLocked ? "true" : "false");
+        const availableItemsDb = [
+            @foreach(var prod in Model.AvailableItems) {
+                <text>{ id: @prod.Id, name: '@Html.Raw(prod.Name?.Replace("'", "\\'") ?? "")', cat: '@Html.Raw(prod.Category?.Replace("'", "\\'") ?? "")' },</text>
+            }
+        ];
+        
+        // Form dynamic re-indexer counter
+        let globalRowIndex = @Model.GridItems.Count;
+
+        function MathRound(val) {
+            return Math.round(val * 100) / 100;
+        }
+
+        $(document).ready(function() {
+            // Initial render math run
+            refreshAllMath();
+        });
+
+        function calcRowDiff(idx) {
+            const row = $(`#row-${idx}`);
+            if(row.hasClass('row-removed')) return; // Ignore removed rows during active math
+
+            const defStr = row.find('.bind-def').val();
+            const adjStr = row.find('.bind-adj').val();
+            
+            const defQty = parseFloat(defStr) || 0;
+            const adjQty = parseFloat(adjStr) || 0;
+            const diff = MathRound(adjQty - defQty);
+
+            const badge = row.find(`#diff-${idx}`);
+            row.removeClass('row-increase row-decrease');
+            badge.removeClass('diff-up diff-down diff-neutral');
+
+            if(diff > 0) {
+                badge.addClass('diff-up').html(`<i class="fas fa-long-arrow-alt-up"></i> ${diff}`);
+                row.addClass('row-increase');
+            } else if (diff < 0) {
+                badge.addClass('diff-down').html(`<i class="fas fa-long-arrow-alt-down"></i> ${Math.abs(diff)}`);
+                row.addClass('row-decrease');
+            } else {
+                badge.addClass('diff-neutral').html('-');
+            }
+
+            // Also validate bounds visually
+            const minQty = parseFloat(row.find('.bind-min').val()) || 0;
+            const maxQty = parseFloat(row.find('.bind-max').val()) || 0;
+            row.find('.bind-adj').css('border-color', '');
+            row.find('.bind-adj').css('color', '');
+            if(maxQty > 0 && adjQty > maxQty) {
+                row.find('.bind-adj').css('border-color', '#ef4444').css('color', '#ef4444').attr('title', 'Exceeds Maximum Allowed limit!');
+            }
+            if(minQty > 0 && adjQty < minQty) {
+                row.find('.bind-adj').css('border-color', '#eab308').css('color', '#eab308').attr('title', 'Below Recommended Minimum buffer!');
+            }
+
+            refreshAllMath(); // Propagate to totals
+        }
+
+        function toggleRemoveRow(idx) {
+            if(isPageLocked) return;
+            const row = $(`#row-${idx}`);
+            const rmvField = row.find('.bind-rmv');
+            
+            const isCurrentlyRemoved = (rmvField.val() === 'true');
+            if(!isCurrentlyRemoved) {
+                // Remove
+                rmvField.val('true');
+                row.addClass('row-removed');
+                row.find('.bind-adj').prop('readonly', true);
+                row.find('input[type="text"]').prop('readonly', true);
+                row.find(`#diff-${idx}`).html('-');
+                row.removeClass('row-increase row-decrease');
+            } else {
+                // Restore
+                rmvField.val('false');
+                row.removeClass('row-removed');
+                row.find('.bind-adj').prop('readonly', false);
+                row.find('input[type="text"]').prop('readonly', false);
+                calcRowDiff(idx); // Restores the previous delta
+            }
+
+            refreshAllMath();
+        }
+
+        function refreshAllMath() {
+            let totalDef = 0;
+            let totalAdj = 0;
+
+            $('.grid-row:not(.row-removed)').each(function() {
+                const defQty = parseFloat($(this).find('.bind-def').val()) || 0;
+                const adjQty = parseFloat($(this).find('.bind-adj').val()) || 0;
+                totalDef += defQty;
+                totalAdj += adjQty;
+            });
+
+            totalDef = MathRound(totalDef);
+            totalAdj = MathRound(totalAdj);
+            const netDiff = MathRound(totalAdj - totalDef);
+            let pct = totalDef > 0 ? ((netDiff / totalDef) * 100).toFixed(1) : 0;
+
+            $('#sum-def').text(totalDef);
+            $('#sum-adj').text(totalAdj);
+            
+            const pBadge = $('#sum-pct');
+            pBadge.removeClass('diff-up diff-down diff-neutral');
+
+            if (netDiff > 0) {
+                $('#sum-diff').html(`<i class="fas fa-long-arrow-alt-up text-success"></i> +${netDiff}`).css('color', '#16a34a');
+                pBadge.addClass('diff-up').text(`+${pct}%`);
+                $('#card-diff').css('background', '#f0fdf4').css('border-color', '#bbf7d0');
+            } else if (netDiff < 0) {
+                $('#sum-diff').html(`<i class="fas fa-long-arrow-alt-down text-danger"></i> ${Math.abs(netDiff)}`).css('color', '#dc2626');
+                pBadge.addClass('diff-down').text(`${pct}%`);
+                $('#card-diff').css('background', '#fff7ed').css('border-color', '#fed7aa');
+            } else {
+                $('#sum-diff').text(netDiff).css('color', '#64748b');
+                pBadge.addClass('diff-neutral').text(`0%`);
+                $('#card-diff').css('background', '#f8fafc').css('border-color', '#e2e8f0');
+            }
+        }
+
+        // --- Simulated internal Product Search Picker ---
+        function openAddProductModal() {
+            if(isPageLocked) return;
+            $('#addProductModal').modal('show');
+            $('#search-results').hide();
+            simulateSearch(); // List top 50 
+        }
+
+        function simulateSearch() {
+            const term = $('#tmp-prod-search').val().toLowerCase();
+            const results = availableItemsDb.filter(p => p.name.toLowerCase().includes(term) || p.cat.toLowerCase().includes(term)).slice(0, 50);
+            
+            let html = '';
+            if(results.length === 0) { 
+                html = '<li style="padding:10px;text-align:center;color:#64748b;">No matching internal products.</li>'; 
+            }
+            for(let r of results) {
+               html += `
+                <li style="padding:10px; cursor:pointer; border-bottom:1px solid #f1f5f9; transition:background 0.2s;" class="hover-bg-light" onclick="injectNewRow(${r.id}, '${r.name.replace(/'/g,"\\'")}', '${r.cat.replace(/'/g,"\\'")}')">
+                   <div style="font-weight:600; color:#2563eb;">${r.name}</div>
+                   <div style="font-size:11px;color:#64748b;">Category: ${r.cat}</div>
+                </li>`;
+            }
+            $('#simulated-res').html(html);
+            $('#search-results').fadeIn();
+        }
+
+        function injectNewRow(itemId, name, cat) {
+            // Check duplications
+            let exists = false;
+            $('.bind-itemid').each(function() {
+                if($(this).val() == itemId) exists = true;
+            });
+            if(exists) { alert('Product natively exists in the template. Use the search filter or modify the inline grid row.'); return; }
+
+            const newTpl = `
+                <tr class="grid-row row-increase" data-idx="${globalRowIndex}" id="row-${globalRowIndex}">
+                    <td style="font-weight: 500; font-size: 12px; color: #64748b;">
+                        ${cat}
+                        <input type="hidden" name="GridItems[${globalRowIndex}].ItemId" class="bind-itemid" value="${itemId}" />
+                        <input type="hidden" name="GridItems[${globalRowIndex}].Category" class="bind-cat" value="${cat}" />
+                        <input type="hidden" name="GridItems[${globalRowIndex}].Name" class="bind-name" value="${name}" />
+                        <input type="hidden" name="GridItems[${globalRowIndex}].IsRemoved" class="bind-rmv" value="false" />
+                        <input type="hidden" name="GridItems[${globalRowIndex}].DefaultQty" class="bind-def" value="0" />
+                        <input type="hidden" name="GridItems[${globalRowIndex}].MinQty" class="bind-min" value="0" />
+                        <input type="hidden" name="GridItems[${globalRowIndex}].MaxQty" class="bind-max" value="999" />
+                    </td>
+                    <td style="font-weight: 600;"><span class="badge bg-warning text-dark me-1" style="font-size:9px;">Custom</span> ${name}</td>
+                    <td style="text-align: center; color: #cbd5e1; font-weight:600;" class="lbl-def">0</td>
+                    <td style="text-align: center; font-size: 11px;">
+                        <span style="color:#94a3b8;font-style:italic;">No Constraint Limits</span>
+                    </td>
+                    <td style="text-align: center;">
+                        <input type="number" step="1" name="GridItems[${globalRowIndex}].AdjustedQty" class="form-control text-center font-weight-bold bind-adj" style="width: 80px; display: inline-block; padding: 4px;" value="1" oninput="calcRowDiff(${globalRowIndex})" />
+                    </td>
+                    <td style="text-align: center;">
+                        <span class="diff-badge diff-up" id="diff-${globalRowIndex}"><i class="fas fa-long-arrow-alt-up"></i> 1</span>
+                    </td>
+                    <td>
+                        <input type="text" name="GridItems[${globalRowIndex}].Remarks" class="form-control" style="padding: 4px;" placeholder="Branch Demand override" value="Special Indent" />
+                    </td>
+                    <td style="text-align: center;">
+                        <button type="button" class="btn btn-sm btn-light text-danger" onclick="toggleRemoveRow(${globalRowIndex})" title="Remove Item">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+            $('#gridBody').prepend(newTpl);
+            globalRowIndex++;
+            $('#addProductModal').modal('hide');
+            
+            // Re-apply regex logic to ensure array stability before submit
+            reindexRows();
+            refreshAllMath();
+        }
+
+        // ASP.NET array binder strict continuity fix
+        function reindexRows() {
+            let i = 0;
+            $('.grid-row').each(function() {
+                // Safely rewrite nested name indexing: name="GridItems[i].PropName"
+                $(this).find('input[name^="GridItems"]').each(function() {
+                    let oldName = $(this).attr('name');
+                    let newName = oldName.replace(/GridItems\[(?:\\d+|XX)\]/, `GridItems[${i}]`);
+                    $(this).attr('name', newName);
+                });
+                i++;
+            });
+        }
+
+        // Action Hook Form Logic
+        function confirmSubmit() {
+            if(isPageLocked) return;
+            reindexRows(); // clean gaps
+            if(confirm("Submit final demand for central approval? You cannot edit or adjust quantities once submitted to operations.")) {
+                // Inject action trigger explicitly to avoid tag helper quirks
+                $('<input>').attr({ type: 'hidden', name: 'handlerType', value: 'Submit'}).appendTo('#demandForm');
+                $('#demandForm').submit();
+            }
+        }
+
+        // Hook saving to reindex ensuring no array gaps.
+        $('#demandForm').on('submit', function() {
+            reindexRows();
+        });
+    </script>
+}

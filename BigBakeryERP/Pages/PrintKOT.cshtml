@@ -1,0 +1,228 @@
+@page
+@using BigBakeryERP.Pages
+@model BigBakeryERP.Pages.PrintKOTModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KOT - @Model.TableName</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 18px;
+            font-weight: bold;
+            color: #000;
+            margin: 0;
+            padding: 10px;
+            width: 80mm; /* Standard thermal printer width */
+        }
+
+        .kot-container {
+            width: 100%;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-left {
+            text-align: left;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .font-bold {
+            font-weight: bold;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px 0;
+            text-transform: uppercase;
+        }
+
+        .company-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 3px 0;
+        }
+
+        .address {
+            font-size: 14px;
+            margin: 2px 0;
+        }
+
+        .dotted-line {
+            border-bottom: 2px dashed black;
+            margin: 8px 0;
+        }
+
+        .bill-info {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+
+        .items-table th {
+            border-bottom: 1px solid black;
+            padding: 5px 2px;
+            font-size: 18px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .items-table td {
+            padding: 3px 2px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .total-qty {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 8px 0;
+        }
+
+        .cancelled-item {
+            text-decoration: line-through;
+            color: #555;
+        }
+
+        .cancelled-badge {
+            background-color: #d9534f;
+            color: white;
+            padding: 2px 6px;
+            font-size: 14px;
+            border-radius: 3px;
+            margin-left: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="kot-container">
+        <!-- Header -->
+        <div class="text-center header-title">KOT</div>
+        <div class="text-center company-name">@(Model.SubCompany?.CompanyName ?? "STEEM ENGINE")</div>
+        <div class="text-center" style="font-weight: bold; font-size: 16px;">@Model.Branch?.BranchName</div>
+        <div class="text-center address">@Model.Branch?.Address</div>
+        
+        <div class="dotted-line"></div>
+
+        <!-- Bill Info -->
+        <table style="width: 100%;">
+            <tr>
+                <td class="bill-info text-left"><strong>Table: @Model.TableName</strong></td>
+                <td class="bill-info text-right">@Model.PrintDateTime.ToString("dd/MM/yyyy hh:mm tt")</td>
+            </tr>
+            <tr>
+                <td colspan="2" class="bill-info text-left"><strong>KOT No: @(Model.KOTNo ?? 1)</strong></td>
+            </tr>
+            <tr>
+                <td colspan="2" class="bill-info text-left"><strong>Attender: @Model.Attender</strong></td>
+            </tr>
+        </table>
+
+        <div class="dotted-line"></div>
+
+        <!-- Items Table -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th style="width: 70%;">Item Name</th>
+                    <th style="width: 30%; text-align: right;">Qty</th>
+                </tr>
+            </thead>
+            <tbody id="kotItemsBody">
+                <tr><td colspan="2" class="text-center">-- No Items --</td></tr>
+            </tbody>
+        </table>
+
+        <div class="dotted-line"></div>
+
+        <!-- Total -->
+        <div class="total-qty">
+            Total Qty: <span id="totalQty">0</span>
+        </div>
+    </div>
+
+    <script>
+        // Get items from URL parameters or localStorage
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check for Server-Side Items (from Redis)
+            var serverItems = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.KOTItems));
+            
+            if (serverItems && serverItems.length > 0) {
+                 renderKOTItems(serverItems);
+                 return;
+            }
+
+            // Try to get items from localStorage (set by KOT_Billing page)
+            var kotItemsJson = localStorage.getItem('kotPrintItems');
+            
+            if (kotItemsJson) {
+                var items = JSON.parse(kotItemsJson);
+                renderKOTItems(items);
+                
+                // Clear after use
+                localStorage.removeItem('kotPrintItems');
+            } else {
+                // Fallback: Sample data for testing
+                // var sampleItems = [{ itemName: 'No Items Found', qty: 0 }];
+                // renderKOTItems(sampleItems);
+            }
+        });
+
+        function renderKOTItems(items) {
+            var tbody = document.getElementById('kotItemsBody');
+            tbody.innerHTML = '';
+            
+            var totalQty = 0;
+
+            items.forEach(function(item) {
+                var qty = parseFloat(item.qty || item.Qty || item.quantity || item.Quantity || 0);
+                var isCancelled = item.isCancelled || item.IsCancelled || false;
+                
+                // Only add to total if not cancelled
+                if (!isCancelled) {
+                    totalQty += qty;
+                }
+
+                var instructionHtml = '';
+                var instructionFn = item.instruction || item.Instruction || item.cookingInstruction || item.CookingInstruction || '';
+                if(instructionFn) {
+                    instructionHtml = `<div style="font-size: 11px; font-style: italic; margin-left: 5px;">(${instructionFn})</div>`;
+                }
+
+                var cancelledClass = isCancelled ? 'cancelled-item' : '';
+                var cancelledBadge = isCancelled ? '<span class="cancelled-badge">CANCELLED</span>' : '';
+
+                var tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="${cancelledClass}">
+                        ${item.itemName || item.ItemName}${cancelledBadge}
+                        ${instructionHtml}
+                    </td>
+                    <td style="text-align: right; vertical-align: top;" class="${cancelledClass}">${qty}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('totalQty').innerText = totalQty;
+        }
+    </script>
+</body>
+</html>

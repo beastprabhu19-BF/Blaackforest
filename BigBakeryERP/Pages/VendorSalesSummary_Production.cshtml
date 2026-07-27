@@ -1,0 +1,337 @@
+@page
+@model BigBakeryERP.Pages.VendorSalesSummaryProductionModel
+@{
+    ViewData["Title"] = "Vendor Sales Summary Report";
+}
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" />
+<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css" />
+<link rel="stylesheet" href="https://cdn.datatables.net/rowgroup/1.4.0/css/rowGroup.dataTables.min.css" />
+
+<style>
+    .sticky-header th { position: sticky; top: 0; background: #eee; z-index: 10; }
+    .group-row { background-color: #f0f0f0 !important; font-weight: bold; cursor: pointer; }
+    .total-row { font-weight: bold; background-color: #e8e8e8 !important; }
+    .net-column { font-weight: bold; color: #2c3e50; }
+    .dt-buttons { margin-bottom: 15px; }
+    .table-scrollable { overflow-x: auto; max-width: 100%; border: none !important; }
+    .portlet.box.purple-plum { border: 1px solid #8E44AD; }
+</style>
+
+<div class="page-bar">
+    <ul class="page-breadcrumb">
+        <li><a href="/">Home</a><i class="fa fa-circle"></i></li>
+        <li><span>Reports</span><i class="fa fa-circle"></i></li>
+        <li><span>Vendor Sales Summary</span></li>
+    </ul>
+</div>
+
+<h1 class="page-title"> Vendor Sales Summary Report
+    <small>Analyze revenue, trends, and item-wise contribution</small>
+</h1>
+
+@if (!string.IsNullOrEmpty(Model.DebugInfo))
+{
+    <div class="alert alert-info alert-dismissable">
+        <button type="button" class="close" data-dismiss="alert" aria-hidden="true"></button>
+        <strong>Status:</strong> @Model.DebugInfo
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="portlet box purple-plum">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="icon-bar-chart"></i>
+                    <span class="caption-subject bold uppercase">Sales Summary Details</span>
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn btn-sm btn-default" onclick="loadData()"><i class="fa fa-refresh"></i> Refresh Data</button>
+                    <button type="button" class="btn btn-sm btn-default" onclick="resetFilters()"><i class="fa fa-times"></i> Reset</button>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <!-- Filters Panel -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="control-label">Date Range</label>
+                            <div class="input-group">
+                                <input type="date" id="fromDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-01")" />
+                                <span class="input-group-addon">to</span>
+                                <input type="date" id="toDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            <label class="control-label">Vendor</label>
+                            <select id="vendorFilter" class="form-control select2">
+                                <option value="">All Vendors</option>
+                                @foreach (var v in Model.Vendors) { <option value="@v.Value">@v.Text</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            <label class="control-label">Category</label>
+                            <select id="catFilter" class="form-control select2">
+                                <option value="">All Categories</option>
+                                @foreach (var c in Model.Categories) { <option value="@c.Value">@c.Text</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            <label class="control-label">Item</label>
+                            <select id="itemFilter" class="form-control select2">
+                                <option value="">All Items</option>
+                                @foreach (var i in Model.Items) { <option value="@i.Value">@i.Text</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label class="control-label">Grouping View</label><br/>
+                            <div class="btn-group btn-group-circle" id="groupView">
+                                <button type="button" class="btn btn-outline purple-plum btn-sm active" data-col="0">Vendor</button>
+                                <button type="button" class="btn btn-outline purple-plum btn-sm" data-col="3">Date</button>
+                                <button type="button" class="btn btn-outline purple-plum btn-sm" data-col="4">Item</button>
+                                <button type="button" class="btn btn-outline grey-salsa btn-sm" data-col="none">None</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mb-5">
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            <label class="control-label">Bill No</label>
+                            <input type="text" id="billNoFilter" class="form-control" placeholder="Search bill..." />
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            <label class="control-label">Min Amt</label>
+                            <input type="number" id="minAmt" class="form-control" step="0.01" />
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            <label class="control-label">Max Amt</label>
+                            <input type="number" id="maxAmt" class="form-control" step="0.01" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-scrollable">
+                    <table id="reportTable" class="table table-striped table-bordered table-hover display nowrap" style="width:100%">
+                        <thead>
+                            <tr class="uppercase">
+                                <th>Vendor Name</th>
+                                <th>Code</th>
+                                <th>Bill No</th>
+                                <th>Bill Date</th>
+                                <th>Item Name</th>
+                                <th>Category</th>
+                                <th class="text-right">Qty</th>
+                                <th class="text-right">Rate</th>
+                                <th class="text-right">Gross</th>
+                                <th class="text-right">Disc</th>
+                                <th class="text-right">Tax</th>
+                                <th class="text-right">Net Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                        <tfoot>
+                            <tr class="total-row">
+                                <th colspan="6" class="text-right">Grand Total:</th>
+                                <th class="text-right" id="totalQty">0</th>
+                                <th></th>
+                                <th class="text-right" id="totalGross">0.00</th>
+                                <th class="text-right" id="totalDisc">0.00</th>
+                                <th class="text-right" id="totalTax">0.00</th>
+                                <th class="text-right" id="totalNet">0.00</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+    <script src="https://cdn.datatables.net/colreorder/1.7.0/js/dataTables.colReorder.min.js"></script>
+    <script src="https://cdn.datatables.net/rowgroup/1.4.0/js/dataTables.rowGroup.min.js"></script>
+
+    <script>
+        let table;
+        $(document).ready(function() {
+            $('.select2').select2({ width: '100%' });
+            initTable();
+            loadData();
+
+            $('#groupView button').click(function() {
+                $('#groupView button').removeClass('active btn-primary').addClass('btn-outline');
+                $(this).addClass('active btn-primary').removeClass('btn-outline');
+                let col = $(this).data('col');
+                if(col === 'none') {
+                    table.rowGroup().disable().draw();
+                } else {
+                    table.rowGroup().dataSrc(parseInt(col)).enable().draw();
+                }
+            });
+        });
+
+        function initTable() {
+            table = $('#reportTable').DataTable({
+                pageLength: 50,
+                colReorder: true,
+                dom: 'Bfrtip',
+                buttons: [
+                    { 
+                        extend: 'excelHtml5', 
+                        footer: true, 
+                        title: 'Vendor Sales Summary Report',
+                        exportOptions: { columns: ':visible' }
+                    },
+                    { 
+                        extend: 'print', 
+                        footer: true, 
+                        title: '',
+                        header: true,
+                        customize: function(win) {
+                            $(win.document.body).css('font-size', '10pt');
+                            $(win.document.body).prepend(`
+                                <div class="text-center">
+                                    <h3>Big Bakery ERP</h3>
+                                    <h4>Vendor Sales Summary Report</h4>
+                                    <p>Date: ${$('#fromDate').val()} to ${$('#toDate').val()}</p>
+                                </div>
+                            `);
+                        }
+                    },
+                    {
+                        extend: 'colvis',
+                        className: 'btn btn-outline purple-plum btn-sm'
+                    }
+                ],
+                columns: [
+                    { data: 'vendor_name' },
+                    { data: 'vendor_code' },
+                    { data: 'billno' },
+                    { data: 'bill_date' },
+                    { data: 'itemname' },
+                    { data: 'category' },
+                    { data: 'quantity', render: $.fn.dataTable.render.number(',', '.', 2), className: 'text-right' },
+                    { data: 'unitprice', render: $.fn.dataTable.render.number(',', '.', 2), className: 'text-right' },
+                    { data: 'gross', render: $.fn.dataTable.render.number(',', '.', 2), className: 'text-right' },
+                    { data: 'discount', render: $.fn.dataTable.render.number(',', '.', 2), className: 'text-right' },
+                    { data: 'tax', render: $.fn.dataTable.render.number(',', '.', 2), className: 'text-right' },
+                    { data: 'net', render: $.fn.dataTable.render.number(',', '.', 2), className: 'text-right net-column' }
+                ],
+                rowGroup: {
+                    dataSrc: 0,
+                    startRender: function (rows, group) {
+                        let totalQty = rows.data().pluck('quantity').reduce((a, b) => a + b, 0);
+                        let totalNet = rows.data().pluck('net').reduce((a, b) => a + b, 0);
+                        return $('<tr class="group-row"/>')
+                            .append('<td colspan="6">' + group + ' (' + rows.count() + ' entries)</td>')
+                            .append('<td class="text-right">' + totalQty.toFixed(2) + '</td>')
+                            .append('<td colspan="4"></td>')
+                            .append('<td class="text-right">₹' + totalNet.toFixed(2) + '</td>');
+                    }
+                },
+                drawCallback: function() {
+                    updateTotals();
+                }
+            });
+        }
+
+        function loadData() {
+            let params = {
+                fromDate: $('#fromDate').val(),
+                toDate: $('#toDate').val(),
+                vendorId: $('#vendorFilter').val() || '',
+                itemId: $('#itemFilter').val() || '',
+                catId: $('#catFilter').val() || '',
+                billNo: $('#billNoFilter').val() || '',
+                minAmt: $('#minAmt').val() || '',
+                maxAmt: $('#maxAmt').val() || ''
+            };
+
+            console.log("=== LOADING VENDOR SALES DATA ===");
+            console.log("Request Parameters:", params);
+            console.log("URL:", '?handler=ReportData');
+
+            $.get('?handler=ReportData', params, function(data) {
+                console.log("=== DATA RECEIVED ===");
+                console.log("Response Type:", typeof data);
+                console.log("Is Array:", Array.isArray(data));
+                console.log("Response:", data);
+                
+                if (data && data.success === false) {
+                    console.error("Server returned error:", data.message);
+                    alert('❌ Error loading data: ' + (data.message || 'Unknown error'));
+                    return;
+                }
+                
+                if (!Array.isArray(data)) {
+                    console.error("Response is not an array! Got:", data);
+                    alert('❌ Invalid response format from server');
+                    return;
+                }
+                
+                if(data.length === 0) {
+                    console.warn("⚠️ No data returned from server for the selected filters.");
+                    console.warn("Check server logs for diagnostic information");
+                    alert('ℹ️ No data found for the selected date range and filters.\n\nCheck:\n1. Date range has vendor sales\n2. Selected vendor has sales in this period\n3. Server logs for details');
+                } else {
+                    console.log(`✓ Successfully loaded ${data.length} rows`);
+                    console.log("First row sample:", data[0]);
+                }
+                
+                table.clear().rows.add(data).draw();
+            }).fail(function(xhr, status, error) {
+                console.error("=== AJAX REQUEST FAILED ===");
+                console.error("Status:", status);
+                console.error("Error:", error);
+                console.error("Response:", xhr.responseText);
+                console.error("Status Code:", xhr.status);
+                alert('❌ Server error occurred while fetching report data.\n\nStatus: ' + xhr.status + '\nError: ' + error + '\n\nCheck browser console for details.');
+            });
+        }
+
+        function updateTotals() {
+            let data = table.rows({ filter: 'applied' }).data();
+            let qty = 0, gross = 0, disc = 0, tax = 0, net = 0;
+            
+            data.each(function(x) {
+                qty += parseFloat(x.quantity) || 0;
+                gross += parseFloat(x.gross) || 0;
+                disc += parseFloat(x.discount) || 0;
+                tax += parseFloat(x.tax) || 0;
+                net += parseFloat(x.net) || 0;
+            });
+
+            $('#totalQty').text(qty.toLocaleString(undefined, { minimumFractionDigits: 2 }));
+            $('#totalGross').text(gross.toLocaleString(undefined, { minimumFractionDigits: 2 }));
+            $('#totalDisc').text(disc.toLocaleString(undefined, { minimumFractionDigits: 2 }));
+            $('#totalTax').text(tax.toLocaleString(undefined, { minimumFractionDigits: 2 }));
+            $('#totalNet').text(net.toLocaleString(undefined, { minimumFractionDigits: 2 }));
+        }
+
+        function resetFilters() {
+            $('.portlet-body input, .portlet-body select').val('').trigger('change');
+            $('#fromDate').val('@DateTime.Now.ToString("yyyy-MM-01")');
+            $('#toDate').val('@DateTime.Now.ToString("yyyy-MM-dd")');
+            loadData();
+        }
+    </script>
+}

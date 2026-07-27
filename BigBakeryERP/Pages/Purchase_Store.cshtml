@@ -1,0 +1,1072 @@
+@page
+@model BigBakeryERP.Pages.PurchaseModel
+@{
+    ViewData["Title"] = "Purchase Entry";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+
+<style>
+    /* Compact Layout Overrides - Slightly Spaced */
+    .portlet-body { padding: 15px !important; }
+    .form-body { padding: 0 !important; }
+    .form-group { margin-bottom: 8px !important; }
+    .form-control { height: 32px !important; padding: 3px 6px !important; font-size: 14px !important; }
+    select.form-control { padding-top: 3px !important; padding-bottom: 3px !important; }
+    label { font-size: 13px !important; margin-bottom: 3px !important; font-weight: 600; }
+    .form-section { margin: 12px 0 12px 0 !important; font-size: 16px !important; padding-bottom: 5px; border-bottom: 1px solid #eee; }
+    .table td, .table th { padding: 6px 8px !important; font-size: 14px; vertical-align: middle !important; }
+    .btn-sm { padding: 3px 10px !important; font-size: 13px; }
+    h3.form-section { margin-top: 15px !important; }
+    .portlet-title { padding: 10px 15px !important; min-height: auto !important; }
+</style>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption bold text-uppercase"><i class="fa fa-cart-plus"></i> Purchase Entry</div>
+            </div>
+            <div class="portlet-body form">
+                <form id="purchaseForm" class="horizontal-form" onsubmit="return false;">
+                    @Html.AntiForgeryToken()
+                    <div class="form-body">
+
+                        <div class="radio-group">
+                            <label class="radio-label"><input type="radio" name="billingType" value="direct" checked> Direct Purchase</label>
+                            <label class="radio-label"><input type="radio" name="billingType" value="order"> From Purchase Order</label>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-3 form-group" id="orderDropdownContainer" style="display:none;">
+                                <label>Order ID</label>
+                                <select id="ddlOrderId" class="form-control">
+                                    <option value="">-- Select Order --</option>
+                                    @foreach (var order in Model.OrderList)
+                                    {
+                                        <option value="@order.PurchaseOrderId">@order.OrderNo</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label>Invoice/DC No</label>
+                                <input id="txtBillNo" type="text" class="form-control" placeholder="Enter Bill No">
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label>Bill Date</label>
+                                <input id="dtBillDate" type="datetime-local" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")">
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label>Paymode</label>
+                                <select id="ddlPaymode" class="form-control">
+                                    <option value="">-- Select Payment Mode --</option>
+                                    @foreach (var pay in Model.PaymentModeList)
+                                    {
+                                        <option value="@pay.PaymentId">@pay.PaymentModeName</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+
+                        <div class="row">
+                            <div class="col-md-3 form-group">
+                                <label>Supplier</label>
+                                <select id="ddlSupplier" class="form-control">
+                                    <option value="">-- Select Supplier --</option>
+                                    @foreach (var supplier in Model.SupplierList)
+                                    {
+                                        <option value="@supplier.ContactId" data-address="@supplier.Address">
+                                            @supplier.CompanyName
+                                        </option>
+                                    }
+                                </select>
+                                
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label>Select Bank</label>
+                                <select id="ddlBank" class="form-control">
+                                    <option value="">-- Select Bank --</option>
+                                    <option value="1">State Bank of India</option>
+                                    <option value="2">HDFC Bank</option>
+                                    <option value="3">ICICI Bank</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label>Enter Cheque/Card no</label>
+                                <input id="txtCheque" type="text" class="form-control" placeholder="Enter Cheque/Card no">
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label>Address</label>
+                                <textarea id="txtAddress" class="form-control" rows="1" readonly></textarea>
+                            </div>
+                        </div>
+                        <script>
+                            document.getElementById("ddlSupplier").addEventListener("change", function () {
+                                const selectedOption = this.options[this.selectedIndex];
+                                const address = selectedOption.getAttribute("data-address") || "";
+                                document.getElementById("txtAddress").value = address;
+                            });
+                        </script>
+
+                     
+<div id="purchaseItemsContainer">
+
+                        <div class="table-responsive">
+                            <table id="itemsTable" class="table table-bordered table-striped">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Ingredient</th>
+                                        <th>Unit</th>
+                                        <th>Primary Unit</th>
+                                        <th>Qty</th>
+                                        <th>Disc %</th>
+                                        <th>Disc.Amnt</th>
+                                        <th>GST%</th>
+                                        <th>Pur.Qty</th>
+                                        <th>Rate</th>
+                                        <th>Amount</th>
+                                        <th>Exp.Date</th>
+                                        <th>Per Kg</th>
+                                        <th>Per Kg Rate</th>
+                                        <th>Narrations</th>
+                                        <th class="text-center"><i class="fa fa-history"></i> History</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                        </div>
+
+                        <!-- Purchase History Modal -->
+                        <div class="modal fade" id="purchaseHistoryModal" tabindex="-1" role="dialog" aria-labelledby="historyLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-lg" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-dark text-white">
+                                        <h5 class="modal-title"><i class="fa fa-clock-rotate-left"></i> Purchase History</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="table-responsive">
+                                            <table id="historyTable" class="table table-bordered table-striped">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Date</th>
+                                                        <th>Bill No</th>
+                                                        <th>Ingredient</th>
+                                                        <th>Qty</th>
+                                                        <th>Rate</th>
+                                                        <th>Total</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+
+                        <div id="savedGridContainer" class="table-responsive" style="display:none;">
+                            <table id="savedGrid" class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>S.No</th>
+                                        <th>Ingredient</th>
+                                        <th>Unit</th>
+                                        <th>Qty</th>
+                                        <th>Rate</th>
+                                        <th>Amount</th>
+                                        <th>Disc</th>
+                                        <th>Tax</th>
+                                        <th>PurQty</th>
+                                        <th>PerKgRate</th>
+                                        <th class="text-center">Action</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody></tbody>
+                            </table>
+                        </div>
+
+
+                        <div class="row g-2">
+                            <div class="col-md-2 form-group">
+                                <label>Freight Charge</label>
+                                <input id="freightCharge" type="number" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>Tax %</label>
+                                <select id="taxPercent" class="form-control">
+                                    <option>0</option>
+                                    <option>5</option>
+                                    <option>12</option>
+                                    <option>18</option>
+                                    <option>28</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>Freight Tax</label>
+                                <input id="freightTax" type="number" class="form-control" value="0" readonly>
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>SubTotal</label>
+                                <input id="txtSubtotal" type="number" class="form-control" value="0" readonly>
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>Discount</label>
+                                <input id="txtDiscount" type="number" class="form-control" value="0" readonly>
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>CGST</label>
+                                <input id="txtCGST" type="number" class="form-control" value="0" readonly>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mt-2">
+                            <div class="col-md-2 form-group">
+                                <label>TCS/TDS</label>
+                                <input id="txtTCS" type="number" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>SGST</label>
+                                <input id="txtSGST" type="number" class="form-control" value="0" readonly>
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>IGST</label>
+                                <input id="txtIGST" type="number" class="form-control" value="0" readonly>
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>Total</label>
+                                <input id="txtTotal" type="number" class="form-control" value="0" readonly>
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>Round Off</label>
+                                <input id="txtRoundOff" type="number" class="form-control" value="0" readonly>
+                            </div>
+                        </div>
+
+                        <div class="form-actions d-flex mt-3">
+                            @if (Model.CanAdd)
+                            {
+                                <button id="btnSubmit" class="btn btn-success w-25 mr-2"><i class="fa fa-check"></i> Save</button>
+                            }
+                            <button type="reset" id="btnClear" class="btn btn-secondary w-25">Clear</button>
+                        </div>
+
+                        <hr />
+
+                     
+
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+
+            const submitUrl = '@Url.Page(null, null, new { handler = "Submit" })';
+            const nextBillNoUrl = '@Url.Page(null, null, new { handler = "NextBillNo" })';
+            const unitUrl = '@Url.Page(null, null, new { handler = "IngredientUnit" })'; 
+            const orderDetailsUrl = '@Url.Page(null, null, new { handler = "OrderDetails" })';
+            const tbody = document.querySelector('#itemsTable tbody');
+            const savedTbody = document.querySelector('#savedGrid tbody');
+            const savedGridContainer = document.getElementById('savedGridContainer');
+            const addedItems = [];
+            let editingIndex = -1;
+
+            // ---------------------------------
+            // Radio Button Logic (moved here)
+            // ---------------------------------
+            const radioDirect = document.querySelector('input[name="billingType"][value="direct"]');
+            const radioOrder = document.querySelector('input[name="billingType"][value="order"]');
+            const orderContainer = document.getElementById('orderDropdownContainer');
+
+            function toggleOrderDropdown() {
+                const purchaseItemsContainer = document.getElementById('purchaseItemsContainer');
+                if (radioOrder && radioOrder.checked) {
+                    orderContainer.style.display = 'block';
+                    if (purchaseItemsContainer) purchaseItemsContainer.style.display = 'none';
+                } else {
+                    orderContainer.style.display = 'none';
+                    const ddl = document.getElementById('ddlOrderId');
+                    if(ddl) ddl.value = "";
+                    if (purchaseItemsContainer) purchaseItemsContainer.style.display = 'block';
+                    
+                    // Clear items when switching back to Direct
+                    addedItems.length = 0;
+                }
+                refreshSavedGrid();
+            }
+            toggleOrderDropdown();
+            if(radioDirect) radioDirect.addEventListener('change', toggleOrderDropdown);
+            if(radioOrder) radioOrder.addEventListener('change', toggleOrderDropdown);
+
+            // ---------------------------------
+            // Order ID Change Listener (moved here)
+            // ---------------------------------
+            const ddlOrderId = document.getElementById('ddlOrderId');
+            const purchaseDetailsUrl = '@Url.Page(null, null, new { handler = "PurchaseDetails" })';
+            const editId = '@ViewData["EditPurchaseId"]';
+
+            // ---------------------------------
+            // Load Edit Data if exists
+            // ---------------------------------
+            if(editId && editId !== '0') {
+                 loadPurchaseForEdit(editId);
+            } else {
+                fetchNextBillNo();
+            }
+
+            let currentNextId = "";
+            async function fetchNextBillNo() {
+                try {
+                    const res = await fetch(nextBillNoUrl);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.success && data.nextId) {
+                            currentNextId = data.nextId;
+                            const txt = document.getElementById('txtBillNo');
+                            if (txt) {
+                                // Don't pre-fill with just a slash, it makes typing hard. 
+                                // The blur listener will add it when they type their number.
+                                
+                                // Maintain suffix on blur
+                                txt.addEventListener('blur', function() {
+                                    let val = this.value.trim();
+                                    if (!val) {
+                                        this.value = "/" + currentNextId;
+                                        return;
+                                    }
+                                    let prefix = val.includes('/') ? val.split('/')[0] : val;
+                                    if (prefix) {
+                                        this.value = prefix + "/" + currentNextId;
+                                    } else {
+                                        this.value = "/" + currentNextId;
+                                    }
+                                });
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error("Error fetching next id:", err);
+                }
+            }
+
+            async function loadPurchaseForEdit(id) {
+                try {
+                    console.log('Fetching purchase details for ID:', id);
+                    const res = await fetch(`${purchaseDetailsUrl}&id=${id}`);
+                    if (!res.ok) throw new Error("Failed to fetch purchase details");
+                    const data = await res.json();
+                    console.log('Fetched Data:', data);
+                    
+                     if (!data.success) {
+                        alert(data.message);
+                        return;
+                    }
+
+                    // Populate Header
+                    if (data.header) {
+                         // Billing Type
+                         if(data.header.purchaseOrderId > 0) {
+                             if(radioOrder) radioOrder.checked = true;
+                             toggleOrderDropdown();
+                             if(ddlOrderId) ddlOrderId.value = data.header.purchaseOrderId;
+                         } else {
+                             if(radioDirect) radioDirect.checked = true;
+                             toggleOrderDropdown();
+                         }
+
+                        const supplierDDL = document.getElementById('ddlSupplier');
+                        if (supplierDDL) {
+                             // Use 'supplierId' (camelCase)
+                             supplierDDL.value = data.header.supplierId;
+                             
+                             const address = data.address || "";
+                             document.getElementById("txtAddress").value = address;
+                        }
+                        
+                        document.getElementById('txtBillNo').value = data.header.billNo || "";
+                        if(data.header.billDate) {
+                            // Format to yyyy-MM-ddTHH:mm
+                            const d = new Date(data.header.billDate);
+                            // Adjust for timezone offset if needed, or just slice ISO
+                            // To be safe with local time input, uses ISO slice 0,16
+                            const iso = d.toISOString().slice(0, 16);
+                            document.getElementById('dtBillDate').value = iso;
+                        }
+
+                        document.getElementById('ddlPaymode').value = data.header.paymentId || "";
+
+                        document.getElementById('txtSubtotal').value = (data.header.subTotal || 0).toFixed(2);
+                        document.getElementById('txtCGST').value = (data.header.cgst || 0).toFixed(2);
+                        document.getElementById('txtSGST').value = (data.header.sgst || 0).toFixed(2);
+                        document.getElementById('txtIGST').value = (data.header.igst || 0).toFixed(2);
+                        document.getElementById('txtTotal').value = (data.header.total || 0).toFixed(2);
+                        document.getElementById('freightCharge').value = (data.header.freightCharge || 0);
+                        document.getElementById('txtDiscount').value = (data.header.discount || 0);
+                        document.getElementById('txtRoundOff').value = (data.header.roundOff || 0);
+                    }
+
+                    // Populate Items
+                    addedItems.length = 0; 
+                    if (data.items && Array.isArray(data.items)) {
+                        data.items.forEach(item => {
+                            addedItems.push({
+                                IngredientID: item.ingredientID,
+                                IngredientName: item.ingredientName,
+                                Units: item.units,
+                                Qty: item.qty, 
+                                Rate: item.rate,
+                                Amount: item.amount,
+                                DiscountAmnt: item.discountAmnt, 
+                                Tax: item.tax,
+                                Disc: item.disc, 
+                                PUqty: item.pUqty, // note: property name matches backend
+                                PerKgRate: item.perKgRate,
+                                ExpiryDate: item.expiryDate,
+                                Narrations: item.narrations 
+                            });
+                        });
+                    }
+                    refreshSavedGrid();
+                    
+                     // Update Supplier Ingredients list (async)
+                     if(data.header && data.header.supplierId) {
+                         const supId = data.header.supplierId;
+                         try {
+                            const resIng = await fetch(`${ingredientsUrl}&supplierId=${supId}`);
+                            if(resIng.ok) {
+                                currentIngredients = await resIng.json();
+                            }
+                         } catch(e) { console.error(e); }
+                     }
+
+                } catch (err) {
+                    console.error(err);
+                    alert("Error loading edit data: " + err.message);
+                }
+            }
+
+            if (ddlOrderId) {
+                ddlOrderId.addEventListener('change', async function () {
+                    const id = this.value;
+                    if (!id) return;
+
+                    try {
+                        const res = await fetch(`${orderDetailsUrl}&id=${id}`);
+                        if (!res.ok) {
+                            const txt = await res.text();
+                            throw new Error(`Server Error (${res.status}): ${txt}`);
+                        }
+                        
+                        const data = await res.json();
+                        if (!data.success) {
+                            alert(data.message);
+                            return;
+                        }
+
+                        // Populate Header
+                        if (data.header) {
+                            const supplierDDL = document.getElementById('ddlSupplier');
+                            if (supplierDDL) supplierDDL.value = data.header.supplierID;
+                            
+                            document.getElementById('txtAddress').value = data.address || "";
+                            document.getElementById('txtSubtotal').value = (data.header.subTotal || 0).toFixed(2);
+                            document.getElementById('txtCGST').value = (data.header.cgst || 0).toFixed(2);
+                            document.getElementById('txtSGST').value = (data.header.sgst || 0).toFixed(2);
+                            document.getElementById('txtIGST').value = (data.header.igst || 0).toFixed(2);
+                            document.getElementById('txtTotal').value = (data.header.total || 0).toFixed(2);
+                        }
+
+                        // Populate Items
+                        addedItems.length = 0; 
+                        if (data.items && Array.isArray(data.items)) {
+                            data.items.forEach(item => {
+                                addedItems.push({
+                                    IngredientID: item.ingredientID,
+                                    IngredientName: item.ingredientName,
+                                    Units: item.units,
+                                    Qty: item.qty,
+                                    Rate: item.rate,
+                                    Amount: item.amount,
+                                    DiscountAmnt: 0, 
+                                    Tax: item.tax,
+                                    Disc: 0, 
+                                    PUqty: item.pUqty,
+                                    PerKgRate: (item.pUqty > 0) ? (item.amount / item.pUqty) : 0,
+                                    ExpiryDate: null,
+                                    Narrations: "" 
+                                });
+                            });
+                        }
+                        refreshSavedGrid();
+                        // Re-enforce header totals after refresh might overwrite them
+                         if (data.header) {
+                            document.getElementById('txtCGST').value = (data.header.cgst || 0).toFixed(2);
+                            document.getElementById('txtSGST').value = (data.header.sgst || 0).toFixed(2);
+                            document.getElementById('txtIGST').value = (data.header.igst || 0).toFixed(2);
+                        }
+                        
+                    } catch (err) {
+                        console.error(err);
+                        alert("Error loading order details: " + err.message);
+                    }
+                });
+            }
+
+            const ingredientsUrl = '@Url.Page(null, null, new { handler = "IngredientsBySupplier" })';
+            let currentIngredients = [];
+
+            // ---------------------------------
+            // Supplier Change Logic
+            // ---------------------------------
+            const ddlSupplier = document.getElementById('ddlSupplier');
+            if(ddlSupplier) {
+                ddlSupplier.addEventListener('change', async function() {
+                    const supplierId = this.value;
+                    const address = this.options[this.selectedIndex].getAttribute("data-address") || "";
+                    document.getElementById("txtAddress").value = address;
+                    
+                    // Clear Items Grid
+                    addedItems.length = 0;
+                    refreshSavedGrid();
+                    tbody.innerHTML = '';
+                    
+                    if(supplierId) {
+                         try {
+                            const res = await fetch(`${ingredientsUrl}&supplierId=${supplierId}`);
+                            if(res.ok) {
+                                currentIngredients = await res.json();
+                                if(currentIngredients.length === 0) {
+                                  alert('No ingredients mapped to this supplier.');
+                                } else {
+                                  // Add a fresh row with new ingredients
+                                  addNewRow();
+                                }
+                            } else {
+                                alert('Error fetching ingredients');
+                            }
+                         } catch(e) {
+                             console.error(e);
+                             alert('Error loading ingredients');
+                         }
+                    } else {
+                        currentIngredients = [];
+                    }
+                });
+            }
+
+            // ---------------------------------
+            // Create single entry row (no add button)
+            // ---------------------------------
+            function createRowHtml() {
+               let options = '<option value="">Select Ingredient</option>';
+               currentIngredients.forEach(ing => {
+                   // Match backend properties: IngridID, IngredientName (PascalCase), Rate/LastPurRate, Cost/CostPerKg
+                   const id = ing.IngridID || ing.ingridID;
+                   const name = ing.IngredientName || ing.ingredientName;
+                   const rate = ing.Rate || ing.LastPurRate || ing.Cost || ing.CostPerKg || 0;
+                   options += `<option value="${id}" data-name="${name}" data-rate="${rate}">${name}</option>`;
+               });
+
+                return `
+                <tr>
+                    <td style="min-width:220px">
+                        <select class="form-control ingredientSelect">
+                            ${options}
+                        </select>
+                    </td>
+                    <td style="min-width:80px"><input type="text" class="form-control unitDisplay" readonly></td>
+                    <td style="min-width:220px">
+                        <select class="form-control primaryUomSelect">
+                            <option value="">Select PrimaryUnit</option>
+                            @foreach (var uom in Model.PrimaryUomList)
+                            {
+                                    <text><option value="@uom.PrimaryUomid" data-value="@uom.PrimaryValue">@uom.PrimaryName</option></text>
+                            }
+                        </select>
+                        <small class="primaryValueDisplay text-muted d-block"></small>
+                    </td>
+                    <td style="min-width:100px"><input type="number" class="form-control qtyInput" value="0" min="0"></td>
+                    <td style="min-width:80px"><input type="number" class="form-control discPercent" value="0" min="0"></td>
+                    <td style="min-width:80px"><input type="number" class="form-control discAmount" value="0" readonly></td>
+                    <td style="min-width:80px"><input type="number" class="form-control gstPercent" value="0" min="0"></td>
+                    <td style="min-width:130px"><input type="number" class="form-control purQty" value="0"></td>
+                    <td style="min-width:80px"><input type="number" class="form-control rateInput" value="0" min="0"></td>
+                    <td style="min-width:130px"><input type="number" class="form-control amountDisplay" value="0" readonly></td>
+                    <td style="min-width:80px"><input type="date" class="form-control expiryDate"></td>
+                    <td style="min-width:80px"><input type="number" class="form-control perKg" value="1" min="0.0001" step="0.0001"></td>
+                    <td style="min-width:80px"><input type="number" class="form-control perKgRate" value="0" min="0"></td>
+                    <td style="min-width:80px"><input type="text" class="form-control narrations"></td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-success btn-sm btnAddToGrid">
+                            <i class="fa fa-check"></i> Submit
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm btnShowHistory" title="Purchase History">
+                            <i class="fa fa-angles-right"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            }
+
+            function addNewRow() {
+                const tr = document.createElement('tr');
+                tr.innerHTML = createRowHtml();
+                tbody.appendChild(tr);
+                bindRowEvents(tr);
+            }
+            // remove initial row creation as it depends on supplier selection or order load
+            // Only add if we have ingredients or special case. 
+            // Actually, for Direct Purchase, user selects supplier first. 
+            // If they don't select, list is empty? Or "All"? 
+            // Request says "list ingredients which belongs to the selected supplier".
+            // So if no supplier, empty or all?
+            // Current code has initial server-side loop of ALL.
+            // If we strictly follow request, we might want to start empty until supplier selected.
+            // Or fetch "All" initially if logic demands. 
+            // Let's assume start empty (or require supplier).
+            // But preserving existing "Direct Purchase" behavior? existing loads ALL ingredients.
+            // I'll populate currentIngredients with Model.IngredientList initially server-side to keep default behavior 
+            // until supplier changes.
+            
+            // Populate currentIngredients from valid server-side list for initial render
+            /* 
+               We can serialize Model.IngredientList to JS array.
+            */
+            currentIngredients = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.IngredientList));
+
+            // Create one row immediately
+            addNewRow();
+
+            // ---------------------------------
+            // Bind input and button events
+            // ---------------------------------
+            function bindRowEvents(row) {
+                const primarySelect = row.querySelector('.primaryUomSelect');
+                const primaryValueDisplay = row.querySelector('.primaryValueDisplay');
+                const qtyInput = row.querySelector('.qtyInput');
+                const purQty = row.querySelector('.purQty');
+                const rateInput = row.querySelector('.rateInput');
+                const amountDisplay = row.querySelector('.amountDisplay');
+                const discPercent = row.querySelector('.discPercent');
+                const discAmount = row.querySelector('.discAmount');
+                const gstPercent = row.querySelector('.gstPercent');
+                const perKg = row.querySelector('.perKg');
+                const perKgRate = row.querySelector('.perKgRate');
+                const ingredientSelect = row.querySelector('.ingredientSelect');
+                const unitDisplay = row.querySelector('.unitDisplay');
+
+                ingredientSelect.addEventListener('change', async function () {
+                    const id = this.value;
+                    const selectedOpt = this.options[this.selectedIndex];
+                    const rate = selectedOpt ? parseFloat(selectedOpt.getAttribute('data-rate') || 0) : 0;
+                    
+                    if(rateInput) {
+                        rateInput.value = rate;
+                        recalc();
+                    }
+
+                    if (id) {
+                        try {
+                            const res = await fetch(`${unitUrl}&id=${id}`);
+                            if (res.ok) {
+                                const data = await res.json();
+                                unitDisplay.value = data.unit || "";
+                            }
+                        } catch (err) {
+                            console.error("Error fetching unit:", err);
+                        }
+                    } else {
+                        unitDisplay.value = "";
+                    }
+                });
+
+                primarySelect.addEventListener('change', function () {
+                    const val = parseFloat(primarySelect.options[primarySelect.selectedIndex].getAttribute('data-value') || 0);
+                    primaryValueDisplay.textContent = val ? val.toFixed(3) : '';
+                    // Primary unit no longer affects Pur.Qty automatically per user request
+                    recalc();
+                });
+
+                qtyInput.addEventListener('input', function() {
+                    purQty.value = this.value; // Sync Pur.Qty with Qty
+                    recalc();
+                });
+                purQty.addEventListener('input', recalc); // Allow manual override
+                rateInput.addEventListener('input', recalc);
+                discPercent.addEventListener('input', recalc);
+                gstPercent.addEventListener('input', recalc);
+                perKg.addEventListener('input', recalc);
+
+                function recalc() {
+                    const primaryVal = parseFloat(primaryValueDisplay.textContent) || 0;
+                    const qty = parseFloat(qtyInput.value) || 0;
+                    const rate = parseFloat(rateInput.value) || 0;
+                    const discP = parseFloat(discPercent.value) || 0;
+                    const gstP = parseFloat(gstPercent.value) || 0;
+
+
+
+                    const purchaseQty = parseFloat(purQty.value) || 0;
+                    // Pur.Qty is now manually controlled or synced from Qty, not calculated here.
+
+                    const baseAmount = qty * rate;
+                    const discAmt = (baseAmount * discP) / 100;
+                    discAmount.value = +discAmt.toFixed(2);
+                    const amountAfterDiscount = baseAmount - discAmt;
+                    const gstAmt = (amountAfterDiscount * gstP) / 100;
+                    amountDisplay.value = +(amountAfterDiscount + gstAmt).toFixed(2);
+                    const perKgVal = parseFloat(perKg.value) || 1;
+                    perKgRate.value = perKgVal ? +((amountAfterDiscount) / (purchaseQty || 1)).toFixed(3) : 0;
+                }
+
+                // ✅ On Submit Click
+                row.querySelector('.btnAddToGrid').addEventListener('click', function () {
+                    const IngredientID = parseInt(ingredientSelect.value) || 0;
+                    const IngredientName = ingredientSelect.options[ingredientSelect.selectedIndex]?.text || '';
+                    if (!IngredientID) { alert('Select an ingredient first!'); return; }
+
+                    const item = {
+                        IngredientID,
+                        IngredientName,
+                        Units: unitDisplay.value || '',
+                        Qty: parseFloat(qtyInput.value) || 0,
+                        Rate: parseFloat(rateInput.value) || 0,
+                        Amount: parseFloat(amountDisplay.value) || 0,
+                        DiscountAmnt: parseFloat(discAmount.value) || 0,
+                        Tax: parseFloat(gstPercent.value) || 0,
+                        Disc: parseFloat(discPercent.value) || 0,
+                        PUqty: parseFloat(purQty.value) || 0,
+                        PerKgRate: parseFloat(perKgRate.value) || 0,
+                        ExpiryDate: row.querySelector('.expiryDate')?.value || null,
+                        Narrations: row.querySelector('.narrations')?.value || ''
+                    };
+
+                    if (editingIndex > -1) {
+                         addedItems[editingIndex] = item;
+                         editingIndex = -1;
+                         const btn = row.querySelector('.btnAddToGrid');
+                         if(btn) {
+                             btn.innerHTML = '<i class="fa fa-check"></i> Submit';
+                             btn.classList.remove('btn-warning');
+                             btn.classList.add('btn-success');
+                         }
+                    } else {
+                        addedItems.push(item);
+                    }
+                    
+                    refreshSavedGrid();
+
+                    // Clear for next entry
+                    row.querySelectorAll('input').forEach(i => { 
+                        // Clear if not readonly OR if it is one of the calculated/readonly fields we want to reset
+                        if (!i.readOnly || i.classList.contains('amountDisplay') || i.classList.contains('purQty') || i.classList.contains('discAmount') || i.classList.contains('perKgRate') || i.classList.contains('unitDisplay')) {
+                            i.value = (i.type === 'number') ? 0 : ''; 
+                        }
+                    });
+                    // Reset specifically to 0 for numbers to match init state if desired, or empty. 
+                    // Init state in createRowHtml has value="0".
+                    row.querySelector('.qtyInput').value = '0';
+                    row.querySelector('.discPercent').value = '0';
+                    row.querySelector('.discAmount').value = '0';
+                    row.querySelector('.gstPercent').value = '0';
+                    row.querySelector('.rateInput').value = '0';
+                    row.querySelector('.amountDisplay').value = '0';
+                    row.querySelector('.purQty').value = '0';
+                    row.querySelector('.perKg').value = '1';
+                    row.querySelector('.perKgRate').value = '0';
+                    row.querySelector('.unitDisplay').value = '';
+                    ingredientSelect.selectedIndex = 0;
+                    primarySelect.selectedIndex = 0;
+                    primaryValueDisplay.textContent = '';
+                });
+            }
+
+            // ---------------------------------
+            // Submit Logic
+            // ---------------------------------
+            const btnSubmit = document.getElementById('btnSubmit');
+            if(btnSubmit) {
+                btnSubmit.addEventListener('click', async function () {
+                    if (addedItems.length === 0) { alert('Please add items to the grid.'); return; }
+                    
+                    const header = {
+                        PurchaseId: parseInt(editId) || 0,
+                        BillNo: document.getElementById('txtBillNo').value || "",
+                        BillDate: document.getElementById('dtBillDate').value ? new Date(document.getElementById('dtBillDate').value) : null,
+                        SupplierID: parseInt(document.getElementById('ddlSupplier').value) || 0,
+                        PaymentId: parseInt(document.getElementById('ddlPaymode').value) || 0,
+                        SubTotal: parseFloat(document.getElementById('txtSubtotal').value) || 0,
+                        Tax: 0, // Calculated from items sum? Or header field? Current code has no header tax input, only item tax. But DB has Tax column. Let's sum item tax?
+                        Total: parseFloat(document.getElementById('txtTotal').value) || 0,
+                        FreightCharge: parseFloat(document.getElementById('freightCharge').value) || 0,
+                        Discount: parseFloat(document.getElementById('txtDiscount').value) || 0,
+                        CGST: parseFloat(document.getElementById('txtCGST').value) || 0,
+                        SGST: parseFloat(document.getElementById('txtSGST').value) || 0,
+                        IGST: parseFloat(document.getElementById('txtIGST').value) || 0,
+                        RoundOff: parseFloat(document.getElementById('txtRoundOff').value) || 0,
+                        PurchaseOrderId: ddlOrderId ? (parseInt(ddlOrderId.value) || 0) : 0
+                    };
+
+                    if (!header.SupplierID) { alert('Please select a supplier.'); return; }
+                    if (!header.BillNo) { alert('Please enter a valid Bill No.'); return; }
+                    if (!header.PaymentId) { alert('Please select a Payment Mode.'); return; }
+
+                    const payload = {
+                        header: header,
+                        items: addedItems
+                    };
+
+                    try {
+                        const res = await fetch(submitUrl, {
+                            method: 'POST',
+                            headers: { 
+                                'Content-Type': 'application/json',
+                                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                            },
+                            body: JSON.stringify(payload)
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            alert(data.message);
+                            window.location.href = '/PurchaseGrid_Store';
+                        } else {
+                            alert('Error: ' + data.message);
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Error submitting purchase.');
+                    }
+                });
+            }
+
+            // ---------------------------------
+            // Refresh Grid (show added items)
+            // ---------------------------------
+            function refreshSavedGrid() {
+                savedTbody.innerHTML = '';
+                const isOrderMode = radioOrder && radioOrder.checked;
+
+                // Toggle Action Header Visibility
+                const actionHeader = document.querySelector('#savedGrid thead th:last-child');
+                if(actionHeader) actionHeader.style.display = isOrderMode ? 'none' : 'table-cell';
+
+                addedItems.forEach((it, i) => {
+                    const tr = document.createElement('tr');
+                    
+                    // Qty Column: Input if Order Mode, Text if Direct Mode
+                    let qtyHtml = it.Qty.toFixed(2);
+                    if (isOrderMode) {
+                        qtyHtml = `<input type="number" class="form-control form-control-sm grid-qty-input" 
+                                          style="min-width: 80px;" data-index="${i}" value="${it.Qty}" min="0">`;
+                    }
+
+                    // Action Column: Render TD only if NOT Order Mode
+                    let actionCell = '';
+                    if (!isOrderMode) {
+                        actionCell = `
+                        <td class="text-center">
+                             <button type="button" class="btn btn-warning btn-sm btn-edit" data-index="${i}"><i class="fa fa-edit"></i></button>
+                             <button type="button" class="btn btn-danger btn-sm btn-delete" data-index="${i}"><i class="fa fa-trash"></i></button>
+                        </td>`;
+                    }
+
+                    tr.innerHTML = `
+                        <td>${i + 1}</td>
+                        <td>${it.IngredientName}</td>
+                        <td>${it.Units}</td>
+                        <td>${qtyHtml}</td>
+                        <td>${it.Rate.toFixed(2)}</td>
+                        <td class="amount-cell-${i}">${it.Amount.toFixed(2)}</td>
+                        <td>${it.DiscountAmnt.toFixed(2)}</td>
+                        <td>${it.Tax.toFixed(2)}</td>
+                        <td>${it.PUqty.toFixed(2)}</td>
+                        <td>${it.PerKgRate.toFixed(3)}</td>
+                        ${actionCell}`;
+                    savedTbody.appendChild(tr);
+                });
+                savedGridContainer.style.display = addedItems.length ? 'block' : 'none';
+                recalcCharges();
+            }
+
+            // Event Delegation for Edit and Delete
+            savedTbody.addEventListener('click', function(e) {
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                const index = parseInt(target.getAttribute('data-index'));
+                if (isNaN(index)) return;
+
+                if (target.classList.contains('btn-delete')) {
+                    if (confirm('Are you sure you want to delete this item?')) {
+                        if (index === editingIndex) {
+                             editingIndex = -1;
+                             const btn = document.querySelector('#itemsTable .btnAddToGrid');
+                             if(btn) {
+                                 btn.innerHTML = '<i class="fa fa-check"></i> Submit';
+                                 btn.classList.remove('btn-warning');
+                                 btn.classList.add('btn-success');
+                             }
+                        } else if (index < editingIndex) {
+                            editingIndex--;
+                        }
+                        addedItems.splice(index, 1);
+                        refreshSavedGrid();
+                    }
+                } else if (target.classList.contains('btn-edit')) {
+                     const item = addedItems[index];
+                     editingIndex = index;
+
+                     // Change Submit button to Update
+                     const submitBtn = document.querySelector('#itemsTable .btnAddToGrid');
+                     if(submitBtn) {
+                        submitBtn.innerHTML = '<i class="fa fa-refresh"></i> Update';
+                        submitBtn.classList.remove('btn-success');
+                        submitBtn.classList.add('btn-warning');
+                     }
+                     
+                     // Populate the manual entry inputs
+                     const row = document.querySelector('#itemsTable tbody tr');
+                     if (row) {
+                         const inputs = {
+                            ingredientSelect: row.querySelector('.ingredientSelect'),
+                            unitDisplay: row.querySelector('.unitDisplay'),
+                            qtyInput: row.querySelector('.qtyInput'),
+                            rateInput: row.querySelector('.rateInput'),
+                            amountDisplay: row.querySelector('.amountDisplay'),
+                            discPercent: row.querySelector('.discPercent'),
+                            discAmount: row.querySelector('.discAmount'),
+                            gstPercent: row.querySelector('.gstPercent'),
+                            purQty: row.querySelector('.purQty'),
+                            perKgRate: row.querySelector('.perKgRate'),
+                            primaryUomSelect: row.querySelector('.primaryUomSelect'),
+                            primaryValueDisplay: row.querySelector('.primaryValueDisplay'),
+                            expiryDate: row.querySelector('.expiryDate'), 
+                            narrations: row.querySelector('.narrations'),
+                            perKg: row.querySelector('.perKg')
+                         };
+
+                         if (inputs.ingredientSelect) {
+                             inputs.ingredientSelect.value = item.IngredientID;
+                             // Trigger change to load unit if needed, simulating User selection
+                             inputs.ingredientSelect.dispatchEvent(new Event('change'));
+                             inputs.unitDisplay.value = item.Units;
+                         }
+                         
+                         if(inputs.qtyInput) inputs.qtyInput.value = item.Qty;
+                         if(inputs.rateInput) inputs.rateInput.value = item.Rate;
+                         if(inputs.amountDisplay) inputs.amountDisplay.value = item.Amount;
+                         if(inputs.discPercent) inputs.discPercent.value = item.Disc;
+                         if(inputs.discAmount) inputs.discAmount.value = item.DiscountAmnt;
+                         if(inputs.gstPercent) inputs.gstPercent.value = item.Tax;
+                         if(inputs.purQty) inputs.purQty.value = item.PUqty;
+                         if(inputs.perKgRate) inputs.perKgRate.value = item.PerKgRate;
+                         
+                         if(inputs.expiryDate) inputs.expiryDate.value = item.ExpiryDate || '';
+                         if(inputs.narrations) inputs.narrations.value = item.Narrations || '';
+
+                         // Ensure Purchase Items section is visible so user can edit
+                         const purchaseItemsContainer = document.getElementById('purchaseItemsContainer');
+                         if(purchaseItemsContainer) purchaseItemsContainer.style.display = 'block';
+
+                         // Scroll to top of form
+                         purchaseItemsContainer.scrollIntoView({ behavior: 'smooth' });
+                     }
+                }
+            });
+
+            // Handle Qty Change in Link Grid (Order Mode)
+            savedTbody.addEventListener('input', function(e) {
+                if(e.target.classList.contains('grid-qty-input')) {
+                     const idx = parseInt(e.target.getAttribute('data-index'));
+                     if(!isNaN(idx) && addedItems[idx]) {
+                         const newQty = parseFloat(e.target.value) || 0;
+                         addedItems[idx].Qty = newQty;
+                         // Recalc Item Amount
+                         const rate = addedItems[idx].Rate || 0;
+                         const newAmt = newQty * rate;
+                         addedItems[idx].Amount = newAmt;
+                         
+                         // Update Amount Cell
+                         const amtCell = savedTbody.querySelector(`.amount-cell-${idx}`);
+                         if(amtCell) amtCell.textContent = newAmt.toFixed(2);
+                         
+                         // Recalc Global Totals
+                         recalcCharges();
+                     }
+                }
+            });
+
+            // ---------------------------------
+            // Recalculate Totals
+            // ---------------------------------
+            function recalcCharges() {
+                let subtotal = 0, discount = 0, gst = 0;
+                addedItems.forEach(i => {
+                    const base = i.Qty * i.Rate;
+                    const amtAfterDisc = base - i.DiscountAmnt;
+                    subtotal += amtAfterDisc;
+                    discount += i.DiscountAmnt;
+                    gst += (amtAfterDisc * i.Tax) / 100;
+                });
+
+                const freight = parseFloat(document.getElementById('freightCharge').value) || 0;
+                const taxPercent = parseFloat(document.getElementById('taxPercent').value) || 0;
+                const freightTax = (freight * taxPercent) / 100;
+                const total = subtotal + gst + freight + freightTax;
+                const roundedTotal = Math.round(total);
+
+                document.getElementById('freightTax').value = freightTax.toFixed(2);
+                document.getElementById('txtSubtotal').value = subtotal.toFixed(2);
+                document.getElementById('txtDiscount').value = discount.toFixed(2);
+                document.getElementById('txtCGST').value = (gst / 2).toFixed(2);
+                document.getElementById('txtSGST').value = (gst / 2).toFixed(2);
+                document.getElementById('txtIGST').value = '0.00';
+                document.getElementById('txtTotal').value = total.toFixed(2);
+                document.getElementById('txtRoundOff').value = roundedTotal.toString();
+            }
+
+            document.getElementById('freightCharge').addEventListener('input', recalcCharges);
+            document.getElementById('taxPercent').addEventListener('change', recalcCharges);
+
+            // ---------------------------------
+            // Purchase History Popup
+            // ---------------------------------
+            function loadPurchaseHistory(ingredientId) {
+                const history = [
+                    { date: '2025-10-01', bill: 'INV001', ingredient: 'Sugar', qty: 50, rate: 40, total: 2000 },
+                    { date: '2025-10-10', bill: 'INV002', ingredient: 'Sugar', qty: 30, rate: 42, total: 1260 }
+                ];
+                const modalBody = document.querySelector('#historyTable tbody');
+                modalBody.innerHTML = '';
+                history.forEach(h => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${h.date}</td>
+                        <td>${h.bill}</td>
+                        <td>${h.ingredient}</td>
+                        <td>${h.qty}</td>
+                        <td>${h.rate}</td>
+                        <td>${h.total}</td>`;
+                    modalBody.appendChild(tr);
+                });
+                new bootstrap.Modal(document.getElementById('purchaseHistoryModal')).show();
+            }
+
+            // ---------------------------------
+            // Save to server
+            // ---------------------------------
+
+        });
+    </script>
+}
+

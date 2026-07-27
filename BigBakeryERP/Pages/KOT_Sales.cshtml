@@ -1,0 +1,204 @@
+@page
+@model BigBakeryERP.Pages.KOTSalesModel
+@{
+    ViewData["Title"] = "KOT Sales";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        .portlet.box.red {
+            border-top: 3px solid #e7505a;
+        }
+        .portlet-title {
+            padding: 10px;
+            background: #e7505a;
+            color: white;
+            font-weight: bold;
+        }
+        .table-btn {
+            width: 100%;
+            height: 60px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            white-space: normal; /* Allow text wrapping if needed */
+        }
+        .billing-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-bottom: 1px solid #eee;
+        }
+        .radio-inline {
+            font-weight: bold;
+            font-size: 16px;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="portlet box red">
+        <div class="portlet-title">
+            <div class="caption bold text-uppercase">
+                <i class="fa fa-cutlery"></i> TABLE DETAILS
+            </div>
+        </div>
+        <div class="portlet-body">
+            
+            <div class="text-center mb-4 mt-3">
+                <button type="button" class="btn btn-success mb-3" onclick="handlePrintClear()">Print Clear</button>
+                
+                <div class="billing-controls">
+                    <span style="font-weight: bold;">Billing Type:</span>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="BillingMode" id="billingMode" value="Billing" checked onchange="updateMode()">
+                        <label class="form-check-label fw-bold" for="billingMode">Billing</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="BillingMode" id="cancelMode" value="Cancel" onchange="updateMode()">
+                        <label class="form-check-label fw-bold" for="cancelMode">Cancel</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                @if (Model.TableList != null && Model.TableList.Count > 0)
+                {
+                    @foreach (var table in Model.TableList)
+                    {
+                        <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+                             <button type="button" id="btn-table-@table.TableId" class="btn btn-primary table-btn" onclick="onTableClick(@table.TableId, '@table.TableName')">
+                                 @table.TableName
+                             </button>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="col-12 text-center">
+                        <h4>No Tables Found</h4>
+                    </div>
+                }
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function updateMode() {
+            var mode = document.querySelector('input[name="BillingMode"]:checked').value;
+            console.log("Current Mode: " + mode);
+        }
+
+        function onTableClick(tableId, tableName) {
+            var mode = document.querySelector('input[name="BillingMode"]:checked').value;
+            // You can implement navigation or logic here
+            // For now, logging to console
+            console.log("Clicked Table: " + tableName + " (ID: " + tableId + ") in mode: " + mode);
+            
+            if(mode === 'Billing') {
+                // Save to localStorage for data passing without URL params
+                localStorage.setItem('selectedTableId', tableId);
+                localStorage.setItem('selectedTableName', tableName);
+                
+                window.location.href = '/KOT_Billing';
+            } else if (mode === 'Cancel') {
+                // Cancel logic
+                alert("Selected Table: " + tableName + " for Cancellation");
+            }
+        }
+        // Load table statuses from Redis on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTableStatuses();
+        });
+
+        async function handlePrintClear() {
+            var mode = document.querySelector('input[name="BillingMode"]:checked').value;
+            
+            if (mode === 'Cancel') {
+                if (!confirm("Are you sure you want to CLEAR ALL Open KOT Orders for this branch? This cannot be undone.")) {
+                    return;
+                }
+                
+                // Get all table IDs
+                var buttons = document.querySelectorAll('button[id^="btn-table-"]');
+                if (buttons.length === 0) return;
+
+                var tableIds = Array.from(buttons).map(btn => btn.id.replace('btn-table-', ''));
+                
+                try {
+                    const response = await fetch('/Api/KOTApi?handler=ClearMultipleKOT', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || ''
+                        },
+                        body: JSON.stringify({ tableIds: tableIds })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        alert("All KOT Orders Cleared!");
+                        // Reset all buttons to blue first
+                        buttons.forEach(btn => {
+                            btn.classList.remove('btn-success');
+                            btn.classList.add('btn-primary');
+                        });
+                        // Reload statuses (should be all clear)
+                        loadTableStatuses();
+                    } else {
+                        alert("Failed to clear KOT orders: " + data.message);
+                    }
+                } catch (error) {
+                    console.error('Error clearing KOTs:', error);
+                    alert("An error occurred while clearing orders.");
+                }
+            } else {
+                // Normal Print Clear logic (if any)
+                alert("Please select 'Cancel' mode to clear KOT orders.");
+            }
+        }
+
+        async function loadTableStatuses() {
+            try {
+                // Get all table IDs from buttons
+                var buttons = document.querySelectorAll('button[id^="btn-table-"]');
+                if (buttons.length === 0) return;
+
+                var tableIds = Array.from(buttons).map(btn => btn.id.replace('btn-table-', '')).join(',');
+                
+                // Fetch statuses from Redis
+                const url = `/Api/KOTApi?handler=AllTableStatuses&tableIds=${tableIds}`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.success && data.statuses) {
+                    // Update button colors based on Redis data
+                    buttons.forEach(function(btn) {
+                        var tableId = btn.id.replace('btn-table-', '');
+                        
+                        // Reset first
+                        btn.classList.remove('btn-success');
+                        btn.classList.add('btn-primary');
+
+                        if (data.statuses[tableId] === true) {
+                            btn.classList.remove('btn-primary');
+                            btn.classList.add('btn-success'); // Green for occupied
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading table statuses:', error);
+            }
+        }
+    </script>
+}

@@ -1,0 +1,623 @@
+@page
+@model BigBakeryERP.Pages.BranchStockBranchModel
+@{
+    ViewData["Title"] = "Branch Stock Entry";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Branch Stock Entry</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        /* --- Reuse styles from ProductionStock_Production --- */
+        .row {
+            --bs-gutter-x: 1.5rem;
+            --bs-gutter-y: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: calc(-1 * var(--bs-gutter-y));
+            margin-right: calc(-.5 * var(--bs-gutter-x));
+            margin-left: calc(-.5 * var(--bs-gutter-x));
+        }
+
+            .row > * {
+                flex-shrink: 0;
+                width: 100%;
+                max-width: 100%;
+                padding-right: calc(var(--bs-gutter-x) * .5);
+                padding-left: calc(var(--bs-gutter-x) * .5);
+                margin-top: var(--bs-gutter-y);
+            }
+
+        .align-items-end {
+            align-items: flex-end !important;
+        }
+
+        .col-md-3 {
+            flex: 0 0 auto;
+            width: 25%;
+        }
+           .col-md-4 {
+            flex: 0 0 auto;
+            width: 33.33333%;
+        }
+
+        .col-md-5 {
+            flex: 0 0 auto;
+            width: 41.666667%;
+        }
+        .col-md-6 {
+            flex: 0 0 auto;
+            width: 50%;
+        }
+
+        .col-md-7 {
+            flex: 0 0 auto;
+            width: 58.333333%;
+        }
+         .col-md-8 {
+            flex: 0 0 auto;
+            width: 66.666667%;
+        }
+        .col-md-9 {
+            flex: 0 0 auto;
+            width: 75%;
+        }
+
+
+        /* --- Bootstrap Form/Util Essentials --- */
+        .mt-3 {
+            margin-top: 1rem !important;
+        }
+
+        .mb-3 {
+            margin-bottom: 1rem !important;
+        }
+
+        .form-label {
+            margin-bottom: .5rem;
+        }
+
+        .form-control-sm {
+            min-height: calc(1.5em + .5rem + 2px);
+            padding: .25rem .5rem;
+            font-size: 1.3rem;
+            border-radius: .2rem;
+        }
+
+        .d-flex {
+            display: flex !important;
+        }
+
+        .gap-2 {
+            gap: .5rem !important;
+        }
+
+        .justify-content-end {
+            justify-content: flex-end !important;
+        }
+
+        /* --- Portlet Theme Styles --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+        }
+
+            .portlet.box {
+                border: 0;
+            }
+
+                .portlet.box.red {
+                    border: 1px solid #e7505a;
+                    border-top: 0;
+                }
+
+            .portlet > .portlet-title {
+                padding: 0 15px;
+                background-color: #f6f7f9;
+                border-bottom: 1px solid #e7ecf1;
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+            }
+
+            .portlet.box.red > .portlet-title {
+                background-color: #e7505a;
+                color: #fff;
+            }
+
+            .portlet > .portlet-title > .caption {
+                font-size: 18px;
+                line-height: 18px;
+                padding: 10px 0;
+            }
+
+                .portlet > .portlet-title > .caption i {
+                    margin-right: 5px;
+                }
+
+            .portlet > .portlet-body {
+                padding: 15px;
+                background-color: #fff;
+            }
+
+        .bold {
+            font-weight: 700 !important;
+        }
+
+        .uppercase {
+            text-transform: uppercase !important;
+        }
+
+        /* --- Table Styles --- */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            margin-bottom: 1rem;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            vertical-align: top;
+            border: 1px solid #dee2e6;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        thead th {
+            vertical-align: bottom;
+            border-bottom: 2px solid #dee2e6;
+            background-color: #f8f9fa;
+        }
+
+        .text-end {
+            text-align: right !important;
+        }
+
+        .text-center {
+            text-align: center !important;
+        }
+
+        .align-middle {
+            vertical-align: middle !important;
+        }
+
+        /* --- Input group for +/- buttons --- */
+        .input-group {
+            display: flex;
+            flex-wrap: nowrap;
+        }
+
+            .input-group .form-control {
+                flex: 1 1 auto;
+                min-width: 60px;
+            }
+
+            .input-group .btn {
+                flex-shrink: 0;
+                padding: 0.25rem 0.1rem;
+                font-size: 0.500rem;
+            }
+
+        /* Custom styles */
+        .search-input-group {
+            display: flex;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+            .search-input-group input {
+                flex-grow: 1;
+            }
+
+            .search-input-group button {
+                flex-shrink: 0;
+            }
+    </style>
+</head>
+<body>
+    <div class="container" style="width: 1300px; max-width: 95vw;">
+
+        @if (TempData["Message"] != null)
+        {
+            var msg = TempData["Message"].ToString();
+            var alertClass = msg.Contains("Error") ? "alert-danger" : "alert-success";
+            <div class="alert @alertClass alert-dismissible fade show mb-3" role="alert">
+                <strong>@msg</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <!-- BULK UPLOAD SECTION (Hidden by default) -->
+        <div id="bulk-upload-section" class="portlet box red mb-3" style="display:none;">
+            <div class="portlet-title d-flex justify-content-between align-items-center">
+                <div class="caption bold uppercase"><i class="fa fa-upload"></i> Bulk Stock Upload</div>
+                <div>
+                    <button type="button" class="btn btn-sm btn-light text-dark" onclick="toggleBulkSection()">
+                        <i class="fa fa-arrow-left"></i> Back to Live Stock
+                    </button>
+                </div>
+            </div>
+            <div class="portlet-body p-3">
+                <form method="post" asp-page-handler="BulkUpload" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <div class="alert alert-warning" style="background-color: #fff3cd; border-color: #ffecb5; color: #664d03; padding: 15px; border-radius: 4px;">
+                                <h4 class="block bold"><i class="fa fa-info-circle"></i> Instructions for Bulk Stock Upload</h4>
+                                <p style="margin-bottom: 5px;">1. Excel file must have headers: <strong>Category</strong>, <strong>Item Name</strong>, and <strong>Qty</strong> (or <strong>Quantity</strong>).</p>
+                                <p style="margin-bottom: 5px;">2. Category and Item Name must match existing items in the system (case-insensitive).</p>
+                                <p style="margin-bottom: 0;">3. Qty should be a number greater than 0. Legacy "nil" values or zero will be skipped.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label bold">Select Excel File (.xls, .xlsx)</label>
+                            <input type="file" name="Upload" class="form-control form-control-sm" accept=".xls,.xlsx" required />
+                        </div>
+                        <div class="col-md-12 d-flex justify-content-end gap-2 mt-3">
+                            <button type="submit" class="btn btn-primary" id="btnStartBulkUpload">
+                                <i class="fa fa-upload"></i> Start Bulk Upload
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                @if (Model.MappingLog != null && Model.MappingLog.Any())
+                {
+                    <div class="mt-4" style="border-top: 1px solid #eee; padding-top: 20px;">
+                        <h4 class="bold text-danger">Upload Status Log:</h4>
+                        <div style="max-height: 300px; overflow-y: auto; background: #f9f9f9; padding: 15px; border: 1px solid #ddd; border-radius: 4px;">
+                            <ul class="list-unstyled" style="margin-bottom: 0; padding-left: 0;">
+                                @foreach (var log in Model.MappingLog)
+                                {
+                                    var color = log.Contains("ERROR") ? "#d9534f" : (log.Contains("SKIP") ? "#f0ad4e" : "#5cb85c");
+                                    <li style="color: @color; margin-bottom: 5px; font-family: monospace; font-size: 13px;">
+                                        <i class="fa fa-angle-right"></i> @log
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <form id="branch-stock-form">
+            @Html.AntiForgeryToken()
+            <div class="portlet box red mb-3">
+
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold uppercase">Branch Stock Entry</div>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-light text-dark" id="btnToggleBulk" onclick="toggleBulkSection()">
+                            <i class="fa fa-upload"></i> Bulk Upload
+                        </button>
+                    </div>
+                </div>
+                <div class="portlet-body p-3">
+                    <div class="row g-3 align-items-end">
+
+                         <div class="col-md-3">
+                            <label class="form-label">Category</label>
+                            <select id="filter-category" name="categoryId" class="form-control form-control-sm"
+                                    asp-items="Model.Categories">
+                            </select>
+                        </div>
+
+
+                        <div class="col-md-3">
+                            <label class="form-label">Entry Date</label>
+                            <input id="entry-date" name="entryDate" class="form-control form-control-sm" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Prepared By</label>
+                             <input type="text" id="prepared-by" name="preparedBy" class="form-control form-control-sm" value="@User.Identity.Name" readonly />
+                        </div>
+                        <div class="col-md-12 d-flex gap-2 justify-content-end mt-3">
+                            <button type="button" class="btn btn-primary" id="btnAddToQueue">Add to Queue</button>
+                             @if (Model.CanAdd)
+                            {
+                                <button type="submit" class="btn btn-success" id="btnSaveStock">Save Stock</button>
+                            }
+                        </div>
+                    </div>
+                    <div id="request-item-hidden-inputs">
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="row g-3">
+            <div class="col-md-7">
+                <div class="portlet box red">
+                    <div class="portlet-title">
+                        <div class="caption bold">BRANCH STOCK DETAILS (Available Items)</div>
+                    </div>
+                    <div class="portlet-body p-3">
+                        <div class="search-input-group">
+                            <input type="text" id="search-items-left" class="form-control form-control-sm" placeholder="Search Category/Item...">
+                            <button type="button" class="btn btn-secondary btn-sm"><i class="fa fa-search"></i></button>
+                        </div>
+                        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                            <table class="table table-striped table-bordered align-middle">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Code</th>
+                                        <th>Item</th>
+                                        <th class="text-end">Cur. Stock</th>
+                                        <th style="width: 80px;">Qty to Add</th>
+                                        <th>Unit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="branch-goods-body">
+                                    <!-- Populated via AJAX -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-5">
+                <div class="portlet box red">
+                    <div class="portlet-title">
+                        <div class="caption bold">STOCK ENTRY QUEUE</div>
+                    </div>
+                    <div class="portlet-body p-3" style="max-height: 550px; overflow-y: auto;">
+                        <h5 class="mb-3">Items to be Added</h5>
+                        <div class="table-responsive">
+                            <table class="table table-striped table-bordered align-middle">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Item</th>
+                                        <th style="width: 120px;">Qty</th>
+                                        <th>Unit</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="queue-items-body">
+                                    <!-- Populated on 'Add to Queue' -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleBulkSection() {
+            var bulkSection = $('#bulk-upload-section');
+            var mainForm = $('#branch-stock-form');
+            if (bulkSection.is(':visible')) {
+                bulkSection.slideUp();
+                mainForm.slideDown();
+            } else {
+                mainForm.slideUp();
+                bulkSection.slideDown();
+            }
+        }
+
+        $(document).ready(function() {
+            @if (Model.MappingLog != null && Model.MappingLog.Any())
+            {
+                <text>
+                toggleBulkSection();
+                </text>
+            }
+
+            var token = $('input[name="__RequestVerificationToken"]').val();
+            var queuedItemIndex = 0;
+
+            // --- 1. Category Dropdown Change ---
+            $('#filter-category').on('change', function() {
+                var categoryId = $(this).val();
+                fetchItems(categoryId, null);
+            });
+
+            // --- 2. Search Box ---
+            $('#search-items-left').on('keyup', function() {
+                var searchTerm = $(this).val().toLowerCase();
+                $('#branch-goods-body tr.item-row').each(function() {
+                    var $row = $(this);
+                    var category = $row.find('td:eq(0)').text().toLowerCase();
+                    var itemName = $row.find('td:eq(2)').text().toLowerCase();
+                    if (category.includes(searchTerm) || itemName.includes(searchTerm)) {
+                        $row.show();
+                    } else {
+                        $row.hide();
+                    }
+                });
+            });
+
+            // --- 3. Function to Fetch Items ---
+            function fetchItems(categoryId, searchTerm) {
+                var handlerUrl = '?handler=Items';
+                var data = { categoryId: categoryId, term: searchTerm };
+
+                $.ajax({
+                    type: 'GET',
+                    url: handlerUrl,
+                    data: data,
+                    headers: { "RequestVerificationToken": token },
+                    success: function(items) {
+                        populateBranchGoods(items);
+                    },
+                    error: function() {
+                        alert('Error loading items.');
+                    }
+                });
+            }
+
+            // --- 4. Populate Left Table ---
+            function populateBranchGoods(items) {
+                var $tableBody = $('#branch-goods-body');
+                $tableBody.empty();
+
+                if (items.length === 0) {
+                    $tableBody.html('<tr><td colspan="6" class="text-center">No items found.</td></tr>');
+                    return;
+                }
+
+                $.each(items, function(i, item) {
+                    var row = `
+                        <tr class="item-row"
+                            data-itemid="${item.itemId}"
+                            data-code="${item.code}"
+                            data-item="${item.item}"
+                            data-category="${item.category}"
+                            data-stock="${item.stock}"
+                            data-unit="${item.unit}">
+
+                            <td>${item.category}</td>
+                            <td>${item.code}</td>
+                            <td>${item.item}</td>
+                            <td class="text-end">${item.stock.toFixed(3)}</td>
+                            <td><input type="number" class="form-control form-control-sm qty-input" value="0" min="0" step="0.001" /></td>
+                            <td>${item.unit}</td>
+                        </tr>`;
+                    $tableBody.append(row);
+                });
+            }
+
+            // --- 5. Add to Queue ---
+            $('#btnAddToQueue').on('click', function() {
+                $('#branch-goods-body tr.item-row').each(function() {
+                    var $row = $(this);
+                    var qty = parseFloat($row.find('.qty-input').val());
+
+                    if (qty > 0) {
+                        var itemData = $row.data();
+                        var $existingRow = $('#queue-items-body').find(`tr[data-itemid="${itemData.itemid}"]`);
+
+                        if ($existingRow.length > 0) {
+                            var $qtyInput = $existingRow.find('.request-qty');
+                            var currentQty = parseFloat($qtyInput.val());
+                            updateQueueQty($qtyInput, currentQty + qty);
+                        } else {
+                            addQueueItem(itemData, qty);
+                        }
+                        $row.find('.qty-input').val(0);
+                    }
+                });
+            });
+
+            // --- 6. Add Queue Item Row ---
+            function addQueueItem(data, qty) {
+                var $tableBody = $('#queue-items-body');
+                var newRow = `
+                    <tr class="request-row" data-itemid="${data.itemid}" data-index="${queuedItemIndex}">
+                        <td>${data.category}</td>
+                        <td>${data.item}</td>
+                        <td>
+                            <div class="input-group">
+                                <button class="btn btn-outline-secondary btn-sm btn-qty-minus" type="button">-</button>
+                                <input type="number" step="0.001" class="form-control form-control-sm text-center request-qty" value="${qty.toFixed(3)}">
+                                <button class="btn btn-outline-secondary btn-sm btn-qty-plus" type="button">+</button>
+                            </div>
+                        </td>
+                        <td>${data.unit}</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-danger btn-sm btn-delete">Delete</button>
+                        </td>
+                    </tr>`;
+                $tableBody.append(newRow);
+
+                var hiddenInputs = `
+                <div id="requestItemRow_${queuedItemIndex}">
+                    <input type="hidden" name="StockItems[${queuedItemIndex}].ItemId" value="${data.itemid}" />
+                    <input type="hidden" name="StockItems[${queuedItemIndex}].Item" value="${data.item}" />
+                    <input type="hidden" name="StockItems[${queuedItemIndex}].Qty" class="request-qty-hidden" value="${qty.toFixed(3)}" />
+                </div>`;
+
+                $('#request-item-hidden-inputs').append(hiddenInputs);
+                queuedItemIndex++;
+            }
+
+             // --- 7. Queue Logic (Update/Delete) ---
+            $(document).on('click', '.btn-delete', function() {
+                var $row = $(this).closest('tr');
+                var index = $row.data('index');
+                $row.remove();
+                $('#request-item-hidden-inputs').find('#requestItemRow_' + index).remove();
+            });
+
+            function updateQueueQty($input, newValue) {
+                 if (isNaN(newValue) || newValue < 0) newValue = 0;
+                 var unit = $input.closest('tr').find('td:eq(3)').text();
+                 var formattedValue = newValue.toFixed(3);
+                 $input.val(formattedValue);
+
+                 var $row = $input.closest('tr');
+                 var index = $row.data('index');
+                 $('#request-item-hidden-inputs').find(`#requestItemRow_${index}`).find('.request-qty-hidden').val(formattedValue);
+            }
+
+            $(document).on('click', '.btn-qty-plus', function() {
+                var $input = $(this).siblings('.request-qty');
+                updateQueueQty($input, parseFloat($input.val()) + 1);
+            });
+
+            $(document).on('click', '.btn-qty-minus', function() {
+                var $input = $(this).siblings('.request-qty');
+                var val = parseFloat($input.val());
+                if(val > 0) updateQueueQty($input, val - 1);
+            });
+
+             $(document).on('change', 'input.request-qty', function() {
+                updateQueueQty($(this), parseFloat($(this).val()));
+            });
+
+            // --- 8. Submit ---
+            $('#branch-stock-form').on('submit', function(e) {
+                e.preventDefault();
+                var $btn = $('#btnSaveStock');
+                $btn.prop('disabled', true).text('Saving...');
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=SubmitBranchStock',
+                    data: $(this).serialize(),
+                    headers: { "RequestVerificationToken": token },
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.success) {
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                            $btn.prop('disabled', false).text('Save Stock');
+                        }
+                    },
+                    error: function(xhr) {
+                        alert('An error occurred.');
+                        console.error(xhr.responseText);
+                        $btn.prop('disabled', false).text('Save Stock');
+                    }
+                });
+            });
+
+            // Initial load
+            fetchItems($('#filter-category').val(), null);
+        });
+    </script>
+</body>
+</html>

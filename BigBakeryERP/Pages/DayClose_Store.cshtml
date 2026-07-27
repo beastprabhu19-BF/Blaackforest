@@ -1,0 +1,142 @@
+@page
+@model BigBakeryERP.Pages.DayCloseStoreModel
+@{
+    ViewData["Title"] = "Store Day Close";
+}
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption bold text-uppercase">
+                    <i class="fa fa-calendar-check"></i> Store Day Close - @Model.SelectedDate.ToString("dd-MMM-yyyy")
+                </div>
+            </div>
+            <div class="portlet-body form">
+                <div class="form-body">
+                    
+                    @if (!string.IsNullOrEmpty(Model.Message))
+                    {
+                        <div class="alert alert-info">@Model.Message</div>
+                    }
+
+                    <!-- Date Selection Removed as requested -->
+
+                    @if (Model.IsClosed)
+                    {
+                         <div class="alert alert-success">
+                             <i class="fa fa-check-circle"></i> Day Close Completed for this date.
+                         </div>
+                    }
+
+                    @if (!Model.IsClosed && Model.DayCloseItems.Any())
+                    {
+                        <form method="post" class="mb-3">
+                            <input type="hidden" name="SelectedDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+                            
+                            <div class="row align-items-end">
+                                <div class="col-md-4">
+                                    <label class="font-weight-bold">Day Closing Person Name <span class="text-danger">*</span></label>
+                                    <input type="text" name="ClosingPersonName" class="form-control" required placeholder="Name of person" />
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-red btn-block" onclick="return confirm('Are you sure you want to finalize Day Close? This cannot be undone.');">
+                                        <i class="fa fa-save"></i> Process Day Close
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    }
+
+                    <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                        <style>
+                            .sticky-th-row1 {
+                                position: sticky;
+                                top: 0;
+                                height: 45px; /* Enforce height */
+                                background-color: #e9ecef !important;
+                                z-index: 10;
+                                box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.4);
+                                vertical-align: middle !important;
+                            }
+                            .sticky-th-row2 {
+                                position: sticky;
+                                top: 45px; /* Match Row 1 height */
+                                height: 40px; 
+                                background-color: #e9ecef !important;
+                                z-index: 10;
+                                box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.4);
+                                vertical-align: middle !important;
+                            }
+                        </style>
+                        <table class="table table-bordered table-striped table-hover table-sm text-center">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" class="align-middle sticky-th-row1">Item Name</th>
+                                    <th rowspan="2" class="align-middle sticky-th-row1">Unit</th>
+                                    <th rowspan="2" class="align-middle sticky-th-row1">Rate</th>
+                                    <th colspan="2" class="sticky-th-row1">Opening</th>
+                                    <th colspan="2" class="sticky-th-row1">Received</th>
+                                    <th colspan="2" class="sticky-th-row1">Transferred</th>
+                                    <th colspan="2" class="sticky-th-row1">Closing</th>
+                                </tr>
+                                <tr>
+                                    <th class="sticky-th-row2">Qty</th>
+                                    <th class="sticky-th-row2">Value</th>
+                                    <th class="sticky-th-row2">Qty</th>
+                                    <th class="sticky-th-row2">Value</th>
+                                    <th class="sticky-th-row2">Qty</th>
+                                    <th class="sticky-th-row2">Value</th>
+                                    <th class="sticky-th-row2">Qty</th>
+                                    <th class="sticky-th-row2">Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.DayCloseItems != null && Model.DayCloseItems.Any())
+                                {
+                                    @foreach (var item in Model.DayCloseItems)
+                                    {
+                                        <tr>
+                                            <td class="text-left">@item.ItemName</td>
+                                            <td>@item.Unit</td>
+                                            <td>@item.LastPurRate.ToString("0.00")</td>
+                                            
+                                            <td class="bg-light">@item.OpeningQty.ToString("0.###")</td>
+                                            <td class="bg-light">@item.OpeningValue.ToString("0.00")</td>
+                                            
+                                            <td>@item.ReceivedQty.ToString("0.###")</td>
+                                            <td>@item.ReceivedValue.ToString("0.00")</td>
+                                            
+                                            <td>@item.TransferredQty.ToString("0.###")</td>
+                                            <td>@item.TransferredValue.ToString("0.00")</td>
+                                            
+                                            <td class="font-weight-bold">@item.ClosingQty.ToString("0.###")</td>
+                                            <td class="font-weight-bold">@item.ClosingValue.ToString("0.00")</td>
+                                        </tr>
+                                    }
+                                    <tr class="font-weight-bold bg-secondary text-white">
+                                        <td colspan="3" class="text-right">Totals:</td>
+                                        <td>@Model.DayCloseItems.Sum(x => x.OpeningQty).ToString("0.###")</td>
+                                        <td>@Model.DayCloseItems.Sum(x => x.OpeningValue).ToString("0.00")</td>
+                                        <td>@Model.DayCloseItems.Sum(x => x.ReceivedQty).ToString("0.###")</td>
+                                        <td>@Model.DayCloseItems.Sum(x => x.ReceivedValue).ToString("0.00")</td>
+                                        <td>@Model.DayCloseItems.Sum(x => x.TransferredQty).ToString("0.###")</td>
+                                        <td>@Model.DayCloseItems.Sum(x => x.TransferredValue).ToString("0.00")</td>
+                                        <td>@Model.DayCloseItems.Sum(x => x.ClosingQty).ToString("0.###")</td>
+                                        <td>@Model.DayCloseItems.Sum(x => x.ClosingValue).ToString("0.00")</td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="11" class="text-center">No Data Found</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,202 @@
+@page
+@model BigBakeryERP.Pages.SupplierPaymentListAccModel
+@{
+    ViewData["Title"] = "Supplier Payment History";
+}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Supplier Payment History</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        /* --- Standard Portlet Styles --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+            box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        }
+
+            .portlet.box.red {
+                border: 0px solid #e7505a;
+                border-top: 0;
+            }
+
+                .portlet.box.red > .portlet-title {
+                    background-color: #e7505a;
+                    color: #fff;
+                    padding: 0px 15px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+
+                    .portlet.box.red > .portlet-title .caption {
+                        flex: 0 0 auto;
+                    }
+
+                    .portlet.box.red > .portlet-title .actions {
+                        flex: 0 0 auto;
+                        margin-left: auto;
+                    }
+
+        .caption {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .portlet-body {
+            padding: 15px;
+        }
+
+        /* --- Form & Table --- */
+        .form-label {
+            font-weight: bold;
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 0.3rem;
+        }
+
+        .form-control-sm, .form-select-sm {
+            font-size: 1.3rem;
+            border-radius: 2px;
+        }
+
+        .table thead th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #dee2e6;
+            vertical-align: middle;
+        }
+
+        .table tbody td {
+            font-size: 1.3rem;
+            vertical-align: middle;
+            border: 1px solid #e7ecf1;
+            padding: 8px;
+        }
+
+        .text-end, .text-right {
+            text-align: right !important;
+        }
+
+        .text-center {
+            text-align: center !important;
+        }
+
+        .btn {
+            font-size: 1.2rem;
+            padding: 6px 12px;
+        }
+
+        .btn-sm {
+            font-size: 1.1rem;
+            padding: 4px 8px;
+        }
+
+        .btn-xs {
+            font-size: 1rem;
+            padding: 2px 6px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="width: 1300px; max-width: 95vw;">
+        @Html.AntiForgeryToken()
+
+        <div class="portlet box red mb-3">
+            <div class="portlet-title">
+                <div class="caption"><i class="fa fa-list"></i> Supplier Payment History</div>
+                <div class="actions">
+                    <a href="/SupplierPayment_Acc" class="btn btn-success btn-sm">
+                        <i class="fa fa-plus"></i> Add New Payment
+                    </a>
+                </div>
+            </div>
+            <div class="portlet-body">
+                
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover" id="tblPayments">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Supplier</th>
+                                <th>Pay Mode</th>
+                                <th>Ref No</th>
+                                <th class="text-right">Amount</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach(var item in Model.Payments)
+                            {
+                                <tr id="row_@item.Id">
+                                    <td>@item.Date.ToString("dd-MM-yyyy")</td>
+                                    <td>@item.SupplierName</td>
+                                    <td>@item.PayMode</td>
+                                    <td>
+                                        @item.RefNo
+                                        @if(!string.IsNullOrEmpty(item.Remarks)) { <br/><small class="text-muted">@item.Remarks</small> }
+                                    </td>
+                                    <td class="text-right bold">@item.Amount.ToString("N2")</td>
+                                    <td class="text-center">
+                                        @if(Model.CanDelete)
+                                        {
+                                            <button class="btn btn-xs red" onclick="deletePayment('@item.Id')">
+                                                <i class="fa fa-trash"></i> Delete
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        function deletePayment(id) {
+            if(!confirm("Are you sure you want to delete this payment?\nThis will revert the 'Paid Amount' on all linked bills.")) return;
+
+            $.ajax({
+                type: "POST",
+                url: "/SupplierPaymentList_Acc?handler=Delete",
+                data: { id: id },
+                headers: {
+                    "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (response) {
+                    if (response.success) {
+                        alert("Deleted Successfully");
+                        $("#row_" + id).remove();
+                    } else {
+                        alert("Error: " + response.message);
+                    }
+                },
+                error: function () {
+                    alert("Server Error occurred while deleting.");
+                }
+            });
+        }
+    </script>
+</body>
+</html>

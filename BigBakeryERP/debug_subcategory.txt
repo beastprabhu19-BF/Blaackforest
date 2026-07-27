@@ -1,0 +1,18 @@
+DateTime: 20-07-2026 17:10:15
+subCategoryId parameter: 22
+companyId resolved: 10bd71c0-ae69-40d1-947c-b807e9ef59e0
+tenantId resolved: cbd5d4d6-a68a-44fc-af7e-36ecc8a84a29
+Total items with subcategoryid = 22 in public.tblitems: 0
+Total items with subcategoryid = 22 and CompanyId = 10bd71c0-ae69-40d1-947c-b807e9ef59e0 in public.tblitems: 0
+Sample items under subcategory (without other filters):
+Items under this subcategory that have a tblstock entry for TenantId cbd5d4d6-a68a-44fc-af7e-36ecc8a84a29: 0
+Total items in public.tblitems with ANY subcategoryid > 0: 8
+Sample items in tblitems with any subcategory ID:
+  - Name: Addon : Cheese (Pasta), SubCategoryId: 1, CategoryId: 49
+  - Name: Addon : Cheese (Pizza), SubCategoryId: 1, CategoryId: 49
+  - Name: Addon : Cheese(Family Pizza), SubCategoryId: 1, CategoryId: 49
+  - Name: Addon : Mayonaise, SubCategoryId: 1, CategoryId: 49
+  - Name: Addon : Nuts & Syrup, SubCategoryId: 1, CategoryId: 49
+  - Name: Addon : Olives, SubCategoryId: 1, CategoryId: 49
+  - Name: Addon : Corn, SubCategoryId: 1, CategoryId: 49
+  - Name: Addon : Cheese (Burger), SubCategoryId: 1, CategoryId: 49

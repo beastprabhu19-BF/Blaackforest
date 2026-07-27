@@ -1,0 +1,527 @@
+@page
+@model BigBakeryERP.Pages.AttenderReportModel
+@{
+    ViewData["Title"] = "Attender Performance Report";
+}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Attender Performance Report</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        /* --- Modern CSS styling based on existing dashboard and reports --- */
+        .portlet {
+            margin-bottom: 20px;
+            border: 1px solid #e7ecf1;
+            border-radius: 8px;
+            background-color: #fff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .portlet.box.red {
+            border: 1px solid #e7505a;
+        }
+
+        .portlet.box.red > .portlet-title {
+            background-color: #e7505a;
+            color: #fff;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+        }
+
+        .caption {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .portlet-body {
+            padding: 20px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            font-size: 1.15rem;
+            color: #444;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control-sm, .form-select-sm {
+            font-size: 1.2rem;
+            border-radius: 4px;
+            padding: 6px 12px;
+            border: 1px solid #ccc;
+            width: 100%;
+        }
+
+        .form-control-sm:focus, .form-select-sm:focus {
+            border-color: #e7505a;
+            box-shadow: 0 0 0 0.2rem rgba(231, 80, 90, 0.25);
+            outline: none;
+        }
+
+        /* --- KPI Summary Cards --- */
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: #fff;
+            border: 1px solid #e7ecf1;
+            border-radius: 8px;
+            padding: 15px 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            display: flex;
+            flex-direction: column;
+            border-left: 4px solid #ccc;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.05);
+        }
+
+        .kpi-card.kpi-counter { border-left-color: #32c5d2; }
+        .kpi-card.kpi-orders { border-left-color: #8E44AD; }
+        .kpi-card.kpi-total { border-left-color: #e7505a; }
+
+        .kpi-title {
+            font-size: 1.1rem;
+            color: #777;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .kpi-subtext {
+            font-size: 0.95rem;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        /* --- Table Styling --- */
+        .table thead th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.25rem;
+            border-bottom: 2px solid #dee2e6;
+            vertical-align: middle;
+            padding: 10px;
+        }
+
+        .table tbody td {
+            font-size: 1.2rem;
+            vertical-align: middle;
+            border: 1px solid #e7ecf1;
+            padding: 10px;
+        }
+
+        .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(231, 80, 90, 0.05) !important;
+            cursor: pointer;
+        }
+
+        .text-end {
+            text-align: right !important;
+        }
+
+        .fw-bold {
+            font-weight: bold !important;
+        }
+
+        .print-only {
+            display: none;
+        }
+
+        /* --- Print Mode --- */
+        @@media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            #report-data-section {
+                display: block !important;
+            }
+
+            .portlet {
+                border: none !important;
+                box-shadow: none !important;
+            }
+
+            .portlet-title {
+                display: none !important;
+            }
+
+            .table tbody td, .table thead th {
+                font-size: 10pt !important;
+                padding: 6px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid" style="padding: 10px;">
+        <!-- Print Header -->
+        <div class="print-only mb-4">
+            <div style="text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px;">
+                <h2 style="font-weight: bold; margin: 0; text-transform: uppercase;">Attender Performance Report</h2>
+                <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 1.1rem;">
+                    <div><strong>Branch:</strong> <span id="print-branch-name"></span></div>
+                    <div><strong>Attender:</strong> <span id="print-attender-name"></span></div>
+                    <div><strong>Duration:</strong> <span id="print-duration"></span></div>
+                    <div><strong>Printed:</strong> <span id="print-date-time"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <form id="report-filters-form" class="no-print">
+            <div class="portlet box red mb-3">
+                <div class="portlet-title">
+                    <div class="caption"><i class="fa fa-users"></i> Attender Performance Report</div>
+                </div>
+                <div class="portlet-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Select Branch</label>
+                            <select id="filter-branch" name="branchTenantId" class="form-control form-control-sm form-select-sm" asp-items="Model.Branches" disabled="@(!Model.IsAdmin ? "disabled" : null)">
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Select Attender</label>
+                            <select id="filter-attender" name="attCode" class="form-control form-control-sm form-select-sm">
+                                <option value="">-- All Attenders --</option>
+                                @foreach (var att in Model.Attenders)
+                                {
+                                    <option value="@att.Value" data-tenant="@att.TenantId">@att.Text</option>
+                                }
+                            </select>
+                            @if (Model.IsAdmin)
+                            {
+                                <div class="form-check mt-2" id="div-branch-breakdown" style="margin-top: 8px; display: none;">
+                                    <input class="form-check-input" type="checkbox" id="chk-branch-breakdown" name="branchBreakdown" value="true">
+                                    <label class="form-check-label" for="chk-branch-breakdown" style="font-size: 1.1rem; font-weight: normal; margin-left: 5px;">
+                                        Show branch-wise breakdown
+                                    </label>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">From Date</label>
+                            <input type="date" id="filter-from-date" name="fromDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">To Date</label>
+                            <input type="date" id="filter-to-date" name="toDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+
+                    <div class="row style-buttons" style="margin-top: 15px;">
+                        <div class="col-md-12">
+                            <button type="button" class="btn btn-success btn-sm" id="btnGenerate">
+                                <i class="fa fa-refresh"></i> Generate Report
+                            </button>
+                            <button type="button" class="btn btn-warning btn-sm" id="btnPrint">
+                                <i class="fa fa-print"></i> Print
+                            </button>
+                            <button type="button" class="btn btn-primary btn-sm" id="btnExportExcel">
+                                <i class="fa fa-file-excel-o"></i> Export Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- KPI Summary Cards (Initially Hidden) -->
+        <div class="kpi-container" id="report-kpi-section" style="display: none;">
+            <div class="kpi-card kpi-counter">
+                <span class="kpi-title">Counter Sales</span>
+                <span class="kpi-value" id="kpi-val-counter-sales">₹0.00</span>
+                <span class="kpi-subtext" id="kpi-sub-counter-sales">0 Bills</span>
+            </div>
+            <div class="kpi-card kpi-orders">
+                <span class="kpi-title">Cake Orders</span>
+                <span class="kpi-value" id="kpi-val-cake-orders">₹0.00</span>
+                <span class="kpi-subtext" id="kpi-sub-cake-orders">0 Orders</span>
+            </div>
+            <div class="kpi-card kpi-total">
+                <span class="kpi-title">Total Revenue</span>
+                <span class="kpi-value" id="kpi-val-total">₹0.00</span>
+                <span class="kpi-subtext" id="kpi-sub-total">0 Transactions</span>
+            </div>
+        </div>
+
+        <!-- Data Section (Initially Hidden) -->
+        <div class="portlet box red" id="report-data-section" style="display: none;">
+            <div class="portlet-title no-print">
+                <div class="caption"><i class="fa fa-list"></i> Attender Sales Performance</div>
+                <div style="margin-left: auto; max-width: 300px;">
+                    <input type="text" id="filter-search" class="form-control form-control-sm" placeholder="Search attender name/code..." style="height: 30px; padding: 2px 10px; font-size: 1.1rem;" />
+                </div>
+            </div>
+            <div class="portlet-body">
+                <h5 class="text-danger fw-bold mb-3" id="report-header-info"></h5>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover" id="report-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 5%">S.No</th>
+                                <th style="width: 10%">Code</th>
+                                <th style="width: 25%">Attender Name</th>
+                                <th style="width: 15%">Branch</th>
+                                <th class="text-end" style="width: 10%">Counter Bills</th>
+                                <th class="text-end" style="width: 12%">Counter Sales (₹)</th>
+                                <th class="text-end" style="width: 10%">Cake Orders</th>
+                                <th class="text-end" style="width: 12%">Cake Orders (₹)</th>
+                                <th class="text-end" style="width: 15%">Total Value (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body">
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold" style="background-color: #f1f1f1;">
+                                <td colspan="4" class="text-end">Grand Total:</td>
+                                <td class="text-end" id="foot-counter-bills">0</td>
+                                <td class="text-end" id="foot-counter-sales">₹0.00</td>
+                                <td class="text-end" id="foot-cake-orders">0</td>
+                                <td class="text-end" id="foot-cake-sales">₹0.00</td>
+                                <td class="text-end" id="foot-total-sales">₹0.00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Function to update controls and dropdown states
+            function updateControlsState() {
+                var selectedBranch = $('#filter-branch').val();
+                
+                // Show/hide branch breakdown checkbox (if Admin)
+                if (!selectedBranch) {
+                    $('#div-branch-breakdown').show();
+                } else {
+                    $('#div-branch-breakdown').hide();
+                    $('#chk-branch-breakdown').prop('checked', false); // uncheck if hidden
+                }
+
+                // Filter attenders dropdown
+                $('#filter-attender option').each(function() {
+                    var tenants = $(this).attr('data-tenant');
+                    
+                    if (!tenants || !selectedBranch) {
+                        $(this).show();
+                    } else {
+                        var tenantList = tenants.split(',');
+                        if (tenantList.indexOf(selectedBranch) > -1) {
+                            $(this).show();
+                        } else {
+                            $(this).hide();
+                        }
+                    }
+                });
+
+                // Reset selected attender if it got hidden
+                var currentSel = $('#filter-attender').val();
+                if (currentSel) {
+                    var selectedOpt = $('#filter-attender option:selected');
+                    if (selectedOpt.css('display') === 'none') {
+                        $('#filter-attender').val('');
+                    }
+                }
+            }
+
+            $('#filter-branch').on('change', updateControlsState);
+
+            // Initial trigger
+            updateControlsState();
+
+            // Generate Report Click Handler
+            $('#btnGenerate').on('click', function() {
+                var $btn = $(this);
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Generating...');
+
+                // Clear search filter when generating new data
+                $('#filter-search').val('');
+
+                var branchId = $('#filter-branch').val();
+                var attCode = $('#filter-attender').val();
+                var fromDate = $('#filter-from-date').val();
+                var toDate = $('#filter-to-date').val();
+                var branchBreakdown = $('#chk-branch-breakdown').is(':checked');
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=ReportData',
+                    data: { 
+                        branchTenantId: branchId, 
+                        attCode: attCode,
+                        fromDate: fromDate,
+                        toDate: toDate,
+                        branchBreakdown: branchBreakdown
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            buildTableAndKPI(response.rows);
+                            $('#report-header-info').text(response.storeInfo);
+                            $('#report-kpi-section').show();
+                            $('#report-data-section').show();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function() {
+                        alert('Error connecting to server. Please try again.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).html('<i class="fa fa-refresh"></i> Generate Report');
+                    }
+                });
+            });
+
+            // Local Search Functionality
+            $('#filter-search').on('keyup', function() {
+                var value = $(this).val().toLowerCase();
+                $("#report-table-body tr").filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+                });
+            });
+
+            function buildTableAndKPI(rows) {
+                var $tbody = $('#report-table-body');
+                $tbody.empty();
+
+                var grandTotalCounterBills = 0;
+                var grandTotalCounterSales = 0.0;
+                var grandTotalCakeOrders = 0;
+                var grandTotalCakeSales = 0.0;
+                var grandTotalSales = 0.0;
+
+                if (!rows || rows.length === 0) {
+                    $tbody.html('<tr><td colspan="9" class="text-center">No performance data found for the selected filters.</td></tr>');
+                    updateKPIs(0, 0, 0, 0, 0, 0);
+                    updateFooters(0, 0, 0, 0, 0);
+                    return;
+                }
+
+                $.each(rows, function(i, row) {
+                    var sNo = i + 1;
+                    
+                    grandTotalCounterBills += row.billsCount;
+                    grandTotalCounterSales += row.billsAmount;
+                    grandTotalCakeOrders += row.ordersCount;
+                    grandTotalCakeSales += row.ordersAmount;
+                    grandTotalSales += row.totalAmount;
+
+                    var html = `
+                        <tr>
+                            <td>${sNo}</td>
+                            <td>${row.code || 'N/A'}</td>
+                            <td class="fw-bold">${row.name}</td>
+                            <td>${row.branchName || 'N/A'}</td>
+                            <td class="text-end">${row.billsCount}</td>
+                            <td class="text-end">₹${row.billsAmount.toFixed(2)}</td>
+                            <td class="text-end">${row.ordersCount}</td>
+                            <td class="text-end">₹${row.ordersAmount.toFixed(2)}</td>
+                            <td class="text-end fw-bold">₹${row.totalAmount.toFixed(2)}</td>
+                        </tr>
+                    `;
+                    $tbody.append(html);
+                });
+
+                // Update KPIs and Footers
+                updateKPIs(grandTotalCounterSales, grandTotalCounterBills, grandTotalCakeSales, grandTotalCakeOrders, grandTotalSales, grandTotalCounterBills + grandTotalCakeOrders);
+                updateFooters(grandTotalCounterBills, grandTotalCounterSales, grandTotalCakeOrders, grandTotalCakeSales, grandTotalSales);
+            }
+
+            // Helper to format values
+            function formatCurrency(val) {
+                return '₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function updateKPIs(cntSales, cntBills, cakeSales, cakeOrders, totalSales, totalTrx) {
+                $('#kpi-val-counter-sales').text(formatCurrency(cntSales));
+                $('#kpi-sub-counter-sales').text(cntBills + ' Bills');
+
+                $('#kpi-val-cake-orders').text(formatCurrency(cakeSales));
+                $('#kpi-sub-cake-orders').text(cakeOrders + ' Orders');
+
+                $('#kpi-val-total').text(formatCurrency(totalSales));
+                $('#kpi-sub-total').text(totalTrx + ' Transactions Total');
+            }
+
+            function updateFooters(cntBills, cntSales, cakeOrders, cakeSales, totalSales) {
+                $('#foot-counter-bills').text(cntBills);
+                $('#foot-counter-sales').text(formatCurrency(cntSales));
+                $('#foot-cake-orders').text(cakeOrders);
+                $('#foot-cake-sales').text(formatCurrency(cakeSales));
+                $('#foot-total-sales').text(formatCurrency(totalSales));
+            }
+
+            // Print Button Action
+            $('#btnPrint').on('click', function() {
+                var branchName = $("#filter-branch option:selected").text();
+                if(branchName === "" || branchName === "-- Select Branch --") branchName = "All Branches";
+                $('#print-branch-name').text(branchName);
+
+                var attName = $("#filter-attender option:selected").text();
+                if(attName === "" || attName === "-- All Attenders --") attName = "All Attenders";
+                $('#print-attender-name').text(attName);
+
+                var fromDate = $('#filter-from-date').val();
+                var toDate = $('#filter-to-date').val();
+                $('#print-duration').text(fromDate + ' to ' + toDate);
+
+                var now = new Date();
+                var dateTimeStr = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                $('#print-date-time').text(dateTimeStr);
+
+                window.print();
+            });
+
+            // Export to Excel
+            $('#btnExportExcel').on('click', function() {
+                var table2excel = new Table2Excel();
+                table2excel.export(document.querySelectorAll("#report-table"), "AttenderPerformanceReport");
+            });
+        });
+    </script>
+</body>
+</html>

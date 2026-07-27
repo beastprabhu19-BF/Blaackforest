@@ -1,0 +1,205 @@
+@page
+@model BigBakeryERP.Pages.StoreAcceptTransfer1Model
+@{
+    ViewData["Title"] = "Icing Store Transfer";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        .portlet { margin-bottom: 15px; border: 1px solid #e7ecf1; border-radius: 4px; background-color: #fff; }
+        .portlet.box.red { border: 0; }
+        .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; padding: 0 15px; min-height: 48px; display: flex; align-items: center; }
+        .portlet > .portlet-title > .caption { font-size: 18px; font-weight: 700; text-transform: uppercase; }
+        .portlet > .portlet-body { padding: 15px; }
+        .form-label { font-weight: bold; font-size: 1.1rem; }
+        .table thead th { background-color: #f8f9fa; font-weight: 600; }
+
+        /* Highlight accessed row */
+        .table tbody tr { cursor: pointer; }
+        .table tbody tr.accessed-row,
+        .table tbody tr.accessed-row > td { background-color: #fff3cd !important; }
+    </style>
+}
+
+<div class="container-fluid">
+    <form method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="RequestNo" />
+
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-exchange-alt"></i> Icing Store Transfer
+                </div>
+            </div>
+            <div class="portlet-body">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger" style="margin-bottom: 20px; font-size: 1.3rem;">
+                        <strong>Validation Error:</strong>
+                        <div asp-validation-summary="All"></div>
+                    </div>
+                }
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label class="form-label">Transfer No.</label>
+                        <input type="text" class="form-control" value="@Model.TransferNo" readonly style="background-color: #e9ecef;" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Transfer Date</label>
+                        <input type="text" class="form-control" value="@Model.TransferDate.ToString("dd/MM/yyyy HH:mm")" readonly style="background-color: #e9ecef;" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Accepted By</label>
+                        <input type="text" class="form-control" asp-for="AcceptedBy" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Request No.</label>
+                        <input type="text" class="form-control" value="@Model.RequestNo" readonly style="background-color: #e9ecef;" />
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Item Name</th>
+                                <th>Store Qty</th>
+                                <th>Requested Qty</th>
+                                <th style="width: 150px;">Transfer Qty</th>
+                                <th>Units</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.TransferItems.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        @Model.TransferItems[i].Category
+                                        <input type="hidden" name="TransferItems[@i].CategoryId" value="@Model.TransferItems[i].CategoryId" />
+                                        <input type="hidden" name="TransferItems[@i].ItemId" value="@Model.TransferItems[i].ItemId" />
+                                        <input type="hidden" name="TransferItems[@i].ItemName" value="@Model.TransferItems[i].ItemName" />
+                                    </td>
+                                    <td>@Model.TransferItems[i].ItemName</td>
+                                    <td>
+                                        @Model.TransferItems[i].ProductionQty.ToString("0.00")
+                                        @if (Model.TransferItems[i].ProductionQty < Model.TransferItems[i].RequestedQty)
+                                        {
+                                            <span class="badge bg-warning text-dark ms-1" style="font-size: 0.8rem; background-color: #ffc107; color: #000; padding: 3px 6px; border-radius: 3px;" title="Store stock is less than requested quantity">Low Stock</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @Model.TransferItems[i].RequestedQty.ToString("0.00")
+                                        <input type="hidden" name="TransferItems[@i].RequestedQty" value="@Model.TransferItems[i].RequestedQty" />
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm transfer-qty-input"
+                                               name="TransferItems[@i].TransferQty"
+                                               value=""
+                                               min="0" step="any"
+                                               data-max="@Model.TransferItems[i].RequestedQty"
+                                               data-stock="@Model.TransferItems[i].ProductionQty"
+                                               data-name="@Model.TransferItems[i].ItemName" />
+                                    </td>
+                                    <td>
+                                        @Model.TransferItems[i].Unit
+                                        <input type="hidden" name="TransferItems[@i].Unit" value="@Model.TransferItems[i].Unit" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" id="btnSubmitTransfer" class="btn btn-primary" style="background-color: #e7505a; border-color: #e7505a;">Submit Transfer</button>
+                    <a asp-page="/StockRequestFromIcing_Store" class="btn btn-secondary">Back to List</a>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        // Highlight row being accessed (clicked or input focused)
+        const tableBody = document.querySelector('table tbody');
+        if (tableBody) {
+            function setActiveRow(target) {
+                const tr = target.closest('tr');
+                if (tr && tableBody.contains(tr)) {
+                    tableBody.querySelectorAll('tr.accessed-row').forEach(r => r.classList.remove('accessed-row'));
+                    tr.classList.add('accessed-row');
+                }
+            }
+            tableBody.addEventListener('click', function(e) { setActiveRow(e.target); });
+            tableBody.addEventListener('focusin', function(e) { setActiveRow(e.target); });
+        }
+
+        // Validation: Prevent entering more than requested or available stock
+        const inputs = document.querySelectorAll('.transfer-qty-input');
+
+        inputs.forEach(function(input) {
+            input.addEventListener('input', function() {
+                var currentVal = parseFloat(this.value) || 0;
+                var maxVal = parseFloat(this.getAttribute('data-max')) || 0;
+                var stockVal = parseFloat(this.getAttribute('data-stock')) || 0;
+                var itemName = this.getAttribute('data-name') || 'Item';
+
+                if (currentVal > stockVal) {
+                    alert('Transfer Quantity for "' + itemName + '" cannot exceed available Store Stock (' + stockVal + ').');
+                    this.value = Math.max(0, Math.min(maxVal, stockVal)).toFixed(2);
+                } else if (currentVal > maxVal) {
+                    alert('Transfer Quantity for "' + itemName + '" cannot exceed Requested Quantity (' + maxVal + ').');
+                    this.value = maxVal.toFixed(2);
+                }
+            });
+        });
+
+        // Form Submit Validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const transferInputs = document.querySelectorAll('.transfer-qty-input');
+            let hasError = false;
+
+            transferInputs.forEach(function(input) {
+                if (input.value.trim() === '') {
+                    input.value = '0';
+                }
+                var currentVal = parseFloat(input.value) || 0;
+                var maxVal = parseFloat(input.getAttribute('data-max')) || 0;
+                var stockVal = parseFloat(input.getAttribute('data-stock')) || 0;
+                var itemName = input.getAttribute('data-name') || 'Item';
+
+                if (currentVal > stockVal) {
+                    alert('Error: Transfer Quantity for "' + itemName + '" (' + currentVal + ') exceeds available Store Stock (' + stockVal + ').');
+                    hasError = true;
+                    e.preventDefault();
+                    return false;
+                }
+                if (currentVal > maxVal) {
+                    alert('Error: Transfer Quantity for "' + itemName + '" (' + currentVal + ') exceeds Requested Quantity (' + maxVal + ').');
+                    hasError = true;
+                    e.preventDefault();
+                    return false;
+                }
+            });
+
+            if (hasError) {
+                e.preventDefault();
+                return false;
+            }
+
+            // Disable button to prevent duplicate entries
+            setTimeout(function() {
+                const btn = document.getElementById('btnSubmitTransfer');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Saving...';
+                }
+            }, 1);
+        });
+    </script>
+}

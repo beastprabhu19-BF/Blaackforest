@@ -1,0 +1,252 @@
+@page
+@model BigBakeryERP.Pages.VendorPaymentEntryProductionModel
+@{
+    ViewData["Title"] = "Vendor Payment Received Entry";
+}
+
+<style>
+    .portlet {
+        margin-bottom: 25px;
+        padding: 0;
+        border-radius: 4px;
+        box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        background-color: #fff;
+    }
+    .portlet.box.green {
+        border: 1px solid #32c5d2;
+    }
+    .portlet.box.green > .portlet-title {
+        background-color: #32c5d2;
+        color: #fff;
+        padding: 5px 15px;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .portlet-title .caption {
+        font-size: 18px;
+        font-weight: 400;
+        text-transform: uppercase;
+    }
+    .portlet-body {
+        padding: 15px;
+    }
+    .bold { font-weight: bold; }
+    .uppercase { text-transform: uppercase; }
+    
+    .table thead th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+        text-align: center;
+        vertical-align: middle;
+        border: 1px solid #dee2e6;
+    }
+    .table tbody td {
+        vertical-align: middle;
+        border: 1px solid #dee2e6;
+    }
+    .text-end { text-align: right; }
+    .text-center { text-align: center; }
+</style>
+
+<div class="row" style="margin: 10px;">
+    <div class="col-md-12">
+        <div class="portlet box green">
+            <div class="portlet-title">
+                <div class="caption bold uppercase"><i class="fa fa-money-bill"></i> Payment Details</div>
+            </div>
+            <div class="portlet-body">
+                <form id="paymentForm">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label bold">Vendor</label>
+                            <select id="VendorId" class="form-control" asp-for="VendorId" asp-items="Model.Vendors">
+                                <option value="">-- Select Vendor --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label bold">Payment Date</label>
+                            <input type="date" id="PaymentDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label bold">Payment Mode</label>
+                            <select id="PayModeId" class="form-control" asp-items="Model.PaymentModes">
+                                <option value="">-- Select Mode --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label bold">Reference No (Cheque/UTR/etc)</label>
+                            <input type="text" id="RefNo" class="form-control" />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label bold">Remarks</label>
+                            <input type="text" id="Remarks" class="form-control" />
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="portlet box green">
+            <div class="portlet-title">
+                <div class="caption bold uppercase"><i class="fa fa-list"></i> Pending Invoices</div>
+                <div class="actions">
+                     <span class="bold uppercase" style="font-size: 16px;">Total Payment: <span id="lblTotalPayment">0.00</span></span>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped" id="billsTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th>Bill No</th>
+                                <th>Date</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end">Paid</th>
+                                <th class="text-end">Pending</th>
+                                <th style="width: 150px;" class="text-center">Paying Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="7" class="text-center">Please select a vendor to see pending invoices.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-12 text-end">
+                        <button type="button" id="btnSave" class="btn btn-success" style="background:#32c5d2; border-color:#32c5d2;">
+                            <i class="fa fa-save"></i> Save Payment
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script>
+    $(document).ready(function () {
+        // Use a slight delay to ensure the dropdown is fully initialized and bound
+        setTimeout(function() {
+            var currentVId = $('#VendorId').val();
+            var modelVId = '@Model.VendorId';
+            
+            // Trigger load if we have a vendor ID from either the bound element or the model
+            if ((currentVId && currentVId !== '0') || (modelVId && modelVId !== '0')) {
+                if (!currentVId || currentVId === '0') {
+                    $('#VendorId').val(modelVId);
+                }
+                $('#VendorId').trigger('change');
+            }
+        }, 100);
+
+        $('#VendorId').change(function () {
+            var vendorId = $(this).val();
+            if (!vendorId || vendorId === '0') {
+                $('#billsTable tbody').html('<tr><td colspan="7" class="text-center">Please select a vendor to see pending invoices.</td></tr>');
+                updateTotal();
+                return;
+            }
+
+            $.getJSON('/VendorPaymentEntry_Production?handler=PendingBills&vendorId=' + vendorId, function (data) {
+                var html = '';
+                if (data.length === 0) {
+                    html = '<tr><td colspan="7" class="text-center">No pending credit invoices found for this vendor.</td></tr>';
+                } else {
+                    var preSalesId = parseInt('@Model.SalesId');
+                    $.each(data, function (i, item) {
+                        var payVal = (item.salesId === preSalesId) ? item.pending.toFixed(2) : "0";
+                        html += '<tr>';
+                        html += '<td class="text-center">' + (i + 1) + '</td>';
+                        html += '<td class="text-center">' + item.billNo + '</td>';
+                        html += '<td class="text-center">' + item.billDate + '</td>';
+                        html += '<td class="text-end">' + item.total.toFixed(2) + '</td>';
+                        html += '<td class="text-end">' + item.paid.toFixed(2) + '</td>';
+                        html += '<td class="text-end bold">' + item.pending.toFixed(2) + '</td>';
+                        html += '<td><input type="number" step="0.01" class="form-control pay-input text-end" data-id="' + item.salesId + '" data-pending="' + item.pending + '" value="' + payVal + '" onchange="updateTotal()" onkeyup="updateTotal()" /></td>';
+                        html += '</tr>';
+                    });
+                }
+                $('#billsTable tbody').html(html);
+                updateTotal();
+            });
+        });
+
+        $('#btnSave').click(function () {
+            var vendorId = $('#VendorId').val();
+            var payDate = $('#PaymentDate').val();
+            var modeId = $('#PayModeId').val();
+
+            if (!vendorId || !payDate || !modeId) {
+                alert("Please fill Vendor, Date and Payment Mode.");
+                return;
+            }
+
+            var bills = [];
+            $('.pay-input').each(function () {
+                var amt = parseFloat($(this).val()) || 0;
+                if (amt > 0) {
+                    bills.push({
+                        SalesId: parseInt($(this).data('id')),
+                        PayAmount: amt
+                    });
+                }
+            });
+
+            if (bills.length === 0) {
+                alert("Please enter a payment amount for at least one invoice.");
+                return;
+            }
+
+            var data = {
+                VendorId: parseInt(vendorId),
+                PaymentDate: payDate,
+                PayModeId: parseInt(modeId),
+                RefNo: $('#RefNo').val(),
+                Remarks: $('#Remarks').val(),
+                Bills: bills
+            };
+
+            $.ajax({
+                type: "POST",
+                url: "/VendorPaymentEntry_Production?handler=SavePayment",
+                contentType: "application/json",
+                data: JSON.stringify(data),
+                headers: {
+                    "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (response) {
+                    if (response.success) {
+                        alert(response.message);
+                        window.location.href = '/VendorReceivables_Production';
+                    } else {
+                        alert("Error: " + response.message);
+                    }
+                },
+                error: function (xhr) {
+                    alert("An error occurred: " + xhr.responseText);
+                }
+            });
+        });
+    });
+
+    function updateTotal() {
+        var total = 0;
+        $('.pay-input').each(function () {
+            var val = parseFloat($(this).val()) || 0;
+            var pending = parseFloat($(this).data('pending')) || 0;
+            if (val > pending) {
+                $(this).val(pending.toFixed(2));
+                val = pending;
+            }
+            total += val;
+        });
+        $('#lblTotalPayment').text(total.toFixed(2));
+    }
+</script>

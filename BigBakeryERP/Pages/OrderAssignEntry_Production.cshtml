@@ -1,0 +1,379 @@
+@page
+@model BigBakeryERP.Pages.OrderAssignEntryProductionModel
+@Html.AntiForgeryToken()
+@{
+    ViewData["Title"] = "Order Collection Point - Production";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Order Collection Point - Production</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        .row { --bs-gutter-x: 1.5rem; --bs-gutter-y: 1.5rem; display: flex; flex-wrap: wrap; margin-top: calc(-1 * var(--bs-gutter-y)); margin-right: calc(-.5 * var(--bs-gutter-x)); margin-left: calc(-.5 * var(--bs-gutter-x)); }
+        .row > * { flex-shrink: 0; width: 100%; max-width: 100%; padding-right: calc(var(--bs-gutter-x) * .5); padding-left: calc(var(--bs-gutter-x) * .5); margin-top: var(--bs-gutter-y); }
+        .col-md-2 { flex: 0 0 auto; width: 16.666667%; }
+        .col-md-3 { flex: 0 0 auto; width: 25%; }
+        .col-md-4 { flex: 0 0 auto; width: 33.33333%; }
+        .col-md-6 { flex: 0 0 auto; width: 50%; }
+        .col-md-8 { flex: 0 0 auto; width: 66.666667%; }
+        .col-md-12 { flex: 0 0 auto; width: 100%; }
+        .mt-3 { margin-top: 1rem !important; }
+        .mb-3 { margin-bottom: 1rem !important; }
+        .form-label { margin-bottom: .5rem; font-weight: bold; }
+        .d-flex { display: flex !important; }
+        .gap-2 { gap: .5rem !important; }
+        .justify-content-end { justify-content: flex-end !important; }
+        .portlet { margin-bottom: 15px; border: 1px solid #e7ecf1; border-radius: 4px; background-color: #fff; }
+        @@media print { .no-print, .portlet-title, .btn, form, .detail-header-info, .sidebar, .page-header, .page-footer, .scroll-to-top { display: none !important; } body * { visibility: hidden; } #printable-kot-container, #printable-kot-container * { visibility: visible; } #printable-kot-container { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; background-color: white; } .table-bordered th, .table-bordered td { border: 1px solid #000 !important; } }
+        .portlet.box { border: 0; }
+        .portlet.box.red { border: 1px solid #e7505a; border-top: 0; }
+        .portlet > .portlet-title { display: flex; align-items: center; padding: 0 15px; background-color: #f6f7f9; border-bottom: 1px solid #e7ecf1; min-height: 48px; justify-content: flex-start !important; }
+        .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; }
+        .portlet > .portlet-title > .caption { font-size: 18px; line-height: 18px; padding: 10px 0; }
+        .portlet > .portlet-title > .caption i { margin-right: 5px; }
+        .portlet > .portlet-body { padding: 15px; background-color: #fff; }
+        .bold { font-weight: 700 !important; }
+        .uppercase { text-transform: uppercase !important; }
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; margin-bottom: 1rem; border-collapse: collapse; }
+        th, td { padding: 0.75rem; vertical-align: top; border: 1px solid #dee2e6; text-align: left; }
+        thead th { vertical-align: bottom; border-bottom: 2px solid #dee2e6; }
+        .nav-tabs { border-bottom: 1px solid #dee2e6; display: flex; list-style: none; padding-left: 0; margin-bottom: 1rem; }
+        .nav-item { margin-bottom: -1px; }
+        .nav-link { display: block; padding: 0.5rem 1rem; text-decoration: none; border: 1px solid transparent; border-top-left-radius: 0.25rem; border-top-right-radius: 0.25rem; color: #0d6efd; background-color: transparent; cursor: pointer; font-weight: bold; }
+        .nav-link:hover { border-color: #e9ecef #e9ecef #dee2e6; }
+        .nav-link.active { color: #495057; background-color: #fff; border-color: #dee2e6 #dee2e6 #fff; }
+        .tab-content > .tab-pane { display: none; }
+        .tab-content > .active { display: block; }
+        .text-end { text-align: right !important; }
+        .text-center { text-align: center !important; }
+        .align-middle { vertical-align: middle !important; }
+        .form-control { display: block; width: 100%; padding: 0.375rem 0.75rem; font-size: 1.3rem; line-height: 1.5; color: #495057; background-color: #fff; border: 1px solid #ced4da; border-radius: 0.25rem; }
+        .form-select { display: block; width: 100%; padding: 0.375rem 2.25rem 0.375rem 0.75rem; font-size: 1.3rem; font-weight: 400; line-height: 1.5; color: #495057; background-color: #fff; border: 1px solid #ced4da; border-radius: 0.25rem; appearance: none; }
+        .btn { display: inline-block; font-weight: 400; line-height: 1.5; text-align: center; text-decoration: none; vertical-align: middle; cursor: pointer; border: 1px solid transparent; padding: 0.375rem 0.75rem; font-size: 1.3rem; border-radius: 0.25rem; }
+        .btn-sm { padding: 5px 10px; font-size: 1.3rem; border-radius: 0.2rem; }
+        .btn-primary { color: #fff; background-color: #0d6efd; border-color: #0d6efd; }
+        .btn-info { color: #fff; background-color: #17a2b8; border-color: #17a2b8; }
+        .btn-success { color: #fff; background-color: #28a745; border-color: #28a745; }
+        .filter-section { background-color: #f8f9fa; padding: 15px; border-radius: 4px; margin-bottom: 20px; }
+        .status-summary-table { max-width: 300px; }
+        .status-summary-table th, .status-summary-table td { padding: 8px 12px; }
+        .expandable-row td { background-color: #fafafa; padding: 20px !important; }
+        .item-details-table th { background-color: #e9ecef; font-size: 1.3rem; }
+        .item-details-table td { font-size: 1.3rem; }
+    </style>
+</head>
+<body>
+    <div class="container" style="min-width:1300px; width:100%; max-width:none; margin:0 auto;">
+        <div class="row g-3">
+            <div class="col-md-12">
+                <div class="portlet box red">
+                    <div class="portlet-title">
+                        <div class="caption bold uppercase">
+                            <i class="fa fa-tasks"></i> PRODUCTION COLLECTION POINT
+                        </div>
+                    </div>
+                    <div class="portlet-body">
+                        <div class="filter-section">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">Date Type</label>
+                                    <div>
+                                        <div class="form-check" style="display:inline-block; margin-right:15px;">
+                                            <input class="form-check-input" type="radio" name="dateType" id="orderDate" value="OrderDate" @(Model.DateType == "OrderDate" ? "checked" : "")>
+                                            <label class="form-check-label" for="orderDate">Order Date</label>
+                                        </div>
+                                        <div class="form-check" style="display:inline-block; margin-right:15px;">
+                                            <input class="form-check-input" type="radio" name="dateType" id="deliveryDate" value="DeliveryDate" @(Model.DateType == "DeliveryDate" ? "checked" : "")>
+                                            <label class="form-check-label" for="deliveryDate">Delivery Date</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Select Date</label>
+                                    <input type="date" id="selectDate" class="form-control form-control-sm" value="@Model.SelectedDate.ToString("yyyy-MM-dd")">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Select Status</label>
+                                    <select id="selectStatus" class="form-select form-select-sm">
+                                        <option value="All" selected>All</option>
+                                        <option value="Transit">Transit</option>
+                                        <option value="Completed">Completed</option>
+                                        <option value="Pending">Pending</option>
+                                        <option value="Accept & Assign">Accept & Assign</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Branch</label>
+                                    <select id="selectBranch" class="form-select form-select-sm">
+                                        <option value="All">All</option>
+                                        @foreach (var branch in Model.BranchList) { <option value="@branch.BranchCode">@branch.BranchName</option> }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <h5 class="mb-3">Status Details</h5>
+                                <table class="table table-bordered status-summary-table">
+                                    <thead><tr><th>Status Name</th><th class="text-center">Count</th></tr></thead>
+                                    <tbody>
+                                        <tr><td>Transit</td><td class="text-center">@Model.Summary.Transit</td></tr>
+                                        <tr><td>Completed</td><td class="text-center">@Model.Summary.Completed</td></tr>
+                                        <tr><td>Pending</td><td class="text-center">@Model.Summary.Pending</td></tr>
+                                        <tr><td>Accept & Assign</td><td class="text-center">@Model.Summary.AcceptAssign</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <hr />
+                        <ul class="nav nav-tabs mb-3" id="ordersTab" role="tablist">
+                            <li class="nav-item"><button class="nav-link active" id="orders-tab" data-tab-target="#orders" type="button">Orders (@Model.OrderList.Count)</button></li>
+                        </ul>
+
+                        <div class="tab-content" id="ordersTabContent">
+                            <div class="tab-pane active" id="orders" role="tabpanel">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-striped align-middle" id="ordersTable">
+                                        <thead>
+                                            <tr>
+                                                <th style="width:60px;">Preview</th>
+                                                <th>Branch</th>
+                                                <th>BookNo</th>
+                                                <th>OrderNo</th>
+                                                <th>OrderDate</th>
+                                                <th>DeliveryDate</th>
+                                                <th>Time</th>
+                                                <th>Status</th>
+                                                <th style="min-width:420px;">Item Details</th>
+                                                <th class="text-center">Action</th>
+                                                <th class="text-center">Print</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="ordersTableBody">
+                                            @if (!Model.OrderList.Any()) { <tr><td colspan="11" class="text-center">No orders found.</td></tr> }
+                                            else {
+                                                @foreach (var order in Model.OrderList) {
+                                                    <tr data-order-id="@order.OrderId" data-status="@order.DeliveryStatus" data-branch-code="@order.BranchCode" data-order-date="@order.OrderDate.ToString("yyyy-MM-dd")" data-delivery-date="@order.DeliveryDate.ToString("yyyy-MM-dd")">
+                                                        <td class="text-center"><button type="button" class="btn btn-sm btn-primary btn-preview" data-order-id="@order.OrderId"><i class="fa fa-eye"></i></button></td>
+                                                        <td>@order.BranchName</td>
+                                                        <td>@order.BookNo</td>
+                                                        <td>@order.OrderNo</td>
+                                                        <td>@order.OrderDate.ToString("dd/MM/yyyy")</td>
+                                                        <td>@order.DeliveryDate.ToString("dd/MM/yyyy")</td>
+                                                        <td>@order.DeliveryTime</td>
+                                                        <td class="delivery-status">@order.DeliveryStatus</td>
+                                                        <td style="padding:8px; vertical-align: top;">
+                                                            @if (order.Items != null && order.Items.Any())
+                                                            {
+                                                                <div style="display: flex; flex-direction: column; gap: 8px;">
+                                                                    @foreach(var item in order.Items) { 
+                                                                        <div style="border-bottom: 1px solid #f0f0f0; padding-bottom: 5px;">
+                                                                            @if(item.OrderType != "Food Item") {
+                                                                                <span class="badge" style="background-color: #eee; color: #333; font-size: 0.9rem; margin-right: 5px;">@item.OrderType</span>
+                                                                            }
+                                                                            <strong style="font-size: 1.1rem;">@item.ItemName</strong>
+                                                                            <span style="float: right; font-weight: bold; color: #e7505a;">@item.Qty @item.UOM</span>
+                                                                            @if(!string.IsNullOrEmpty(item.Novelty)){ <div style="font-size: 0.95rem; color: #666; margin-top: 2px;"><i class="fa fa-birthday-cake" style="width:15px;"></i> @item.Novelty</div> }
+                                                                            @if(!string.IsNullOrEmpty(item.MSG)){ <div style="font-size: 0.95rem; color: #17a2b8; margin-top: 2px;"><i class="fa fa-comment" style="width:15px;"></i> @item.MSG</div> }
+                                                                        </div> 
+                                                                    }
+                                                                </div>
+                                                            }
+                                                            else
+                                                            {
+                                                                <div class="text-center p-2 text-muted">No items found</div>
+                                                            }
+                                                        </td>
+                                                        <td class="text-center">
+                                                            @if (Model.CanEdit) {
+                                                                if (!string.IsNullOrEmpty(order.AssignedEmployeeName)) { <div class="mb-1 fw-bold text-info"><i class="fa fa-user"></i> @order.AssignedEmployeeName</div> }
+                                                                <button type="button" class="btn btn-sm btn-process-change" data-order-id="@order.OrderId" data-current-status="@order.DeliveryStatus"></button>
+                                                            }
+                                                        </td>
+                                                        <td class="text-center"><button type="button" class="btn btn-sm btn-info btn-kot-print" data-order-id="@order.OrderId"><i class="fa fa-print"></i></button></td>
+                                                    </tr>
+                                                }
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="printable-kot-container" style="display:none;">
+        <div class="text-center mb-3"><h3>KOT Print (Production)</h3><div id="kot-header-info"></div></div>
+        <table class="table table-bordered table-sm" style="width:100%; font-size:14px;">
+            <thead><tr><th>Item</th><th class="text-center">Qty</th><th>Shape/Model</th><th>Msg</th></tr></thead>
+            <tbody id="kot-table-body"></tbody>
+        </table>
+        <div class="mt-3"><strong>Notes:</strong> <span id="kot-notes"></span></div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            var token = $('input[name="__RequestVerificationToken"]').val();
+
+            function refreshPage() { location.reload(); }
+
+            function filterOrders() {
+                var dateType = $('input[name="dateType"]:checked').val();
+                var selectedDate = $('#selectDate').val();
+                var selectedStatus = $('#selectStatus').val();
+                var selectedBranch = $('#selectBranch').val();
+
+                $('#ordersTableBody tr').each(function () {
+                    var $row = $(this);
+                    if ($row.find('td').length === 1) return; // Skip "No orders found" row
+
+                    var rowOrderDate = $row.data('order-date');
+                    var rowDeliveryDate = $row.data('delivery-date');
+                    var rowStatus = $row.data('status');
+                    var rowBranch = $row.data('branch-code');
+
+                    var show = true;
+
+                    // Date Filter
+                    var compareDate = (dateType === 'OrderDate') ? rowOrderDate : rowDeliveryDate;
+                    if (selectedDate && compareDate !== selectedDate) {
+                        show = false;
+                    }
+
+                    // Status Filter
+                    if (show && selectedStatus !== 'All' && rowStatus !== selectedStatus) {
+                        show = false;
+                    }
+
+                    // Branch Filter
+                    if (show && selectedBranch !== 'All' && rowBranch !== selectedBranch) {
+                        show = false;
+                    }
+
+                    if (show) $row.show();
+                    else $row.hide();
+                });
+
+                // Update tab count for visible orders
+                var visibleCount = $('#ordersTableBody tr:visible').length;
+                $('#orders-tab').text('Orders (' + visibleCount + ')');
+            }
+
+            // Attach listener to date filters to reload page
+            $('input[name="dateType"], #selectDate').on('change', function () {
+                var selectedDate = $('#selectDate').val();
+                var dateType = $('input[name="dateType"]:checked').val();
+                var currentUrl = new URL(window.location.href);
+                currentUrl.searchParams.set('SelectedDate', selectedDate);
+                currentUrl.searchParams.set('DateType', dateType);
+                window.location.href = currentUrl.toString();
+            });
+
+            // Attach listeners to other filter inputs
+            $('#selectStatus, #selectBranch').on('change', filterOrders);
+
+            // Initial filter call to apply default selections (e.g., Pending status)
+            filterOrders();
+
+            $('.nav-tabs .nav-link').on('click', function (e) {
+                e.preventDefault();
+                $('.nav-tabs .nav-link').removeClass('active');
+                $(this).addClass('active');
+                var target = $(this).attr('data-tab-target');
+                $('.tab-content .tab-pane').removeClass('active').hide();
+                $(target).show().addClass('active');
+            });
+
+            $(document).on('click', '.btn-preview', function () {
+                var $button = $(this);
+                var orderId = $button.data('order-id');
+                var $currentRow = $button.closest('tr');
+                var $detailsRow = $currentRow.next('tr.expandable-row');
+                if ($detailsRow.length > 0) { $detailsRow.remove(); return; }
+                $('tr.expandable-row').remove();
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=OrderDetails&orderId=' + orderId,
+                    success: function (res) {
+                        if (res.success) {
+                            var html = '<tr class="expandable-row"><td colspan="11"><div class="p-3"><table class="table table-bordered"><thead><tr><th>Type</th><th>Item</th><th>Qty</th><th>UOM</th></tr></thead><tbody>';
+                            res.data.forEach(function(d){ html += '<tr><td>'+d.orderType+'</td><td>'+d.itemName+'</td><td>'+d.qty+'</td><td>'+d.uom+'</td></tr>'; });
+                            html += '</tbody></table></div></td></tr>';
+                            $currentRow.after(html);
+                        }
+                    }
+                });
+            });
+
+            function updateButtonLabels() {
+                $('.btn-process-change').each(function () {
+                    var status = $(this).data('current-status');
+                    var label = '', nextStatus = '', btnClass = 'btn-success';
+                    if (status === 'Pending') { label = 'Accept & Assign'; nextStatus = 'Accept & Assign'; }
+                    else if (status === 'Accept & Assign') { label = 'Mark as Completed'; nextStatus = 'Completed'; }
+                    else if (status === 'Completed') { label = 'Mark In Transit'; nextStatus = 'Transit'; }
+                    else { $(this).hide(); return; }
+                    $(this).text(label).addClass(btnClass).data('next-status', nextStatus);
+                });
+            }
+            updateButtonLabels();
+
+            $(document).on('click', '.btn-process-change', function () {
+                var $btn = $(this);
+                var orderId = $btn.data('order-id');
+                var currentStatus = $btn.data('current-status');
+                var nextStatus = $btn.data('next-status');
+
+                // Confirmation Alert
+                var confirmationMessage;
+                if (nextStatus === 'Completed') {
+                    confirmationMessage = 'CONFIRM: Mark order as Completed (Ready for Dispatch)?';
+                } else if (nextStatus === 'Transit') {
+                    confirmationMessage = 'CONFIRM: Mark order as In Transit?';
+                } else if (nextStatus === 'Accept & Assign') {
+                    confirmationMessage = 'CONFIRM: Accept this order for Production?';
+                } else {
+                    confirmationMessage = 'Are you sure you want to move this order to "' + nextStatus + '"?';
+                }
+
+                if (!confirm(confirmationMessage)) {
+                    return;
+                }
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=ChangeStatus',
+                    data: { orderId: orderId, newStatus: nextStatus, employeeId: null },
+                    headers: { "RequestVerificationToken": token },
+                    success: function (res) { if (res.success) refreshPage(); else alert(res.message); }
+                });
+            });
+
+            $(document).on('click', '.btn-kot-print', function () {
+                var orderId = $(this).data('order-id');
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=OrderDetails&orderId=' + orderId,
+                    success: function (res) {
+                        if (res.success) {
+                            var body = $('#kot-table-body').empty();
+                            res.data.forEach(function(d){ body.append('<tr><td>'+d.itemName+'</td><td class="text-center">'+d.qty+'</td><td>'+d.novelty+'</td><td>'+d.msg+'</td></tr>'); });
+                            window.print();
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

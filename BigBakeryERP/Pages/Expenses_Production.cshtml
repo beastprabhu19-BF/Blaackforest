@@ -1,0 +1,128 @@
+@page
+@model BigBakeryERP.Pages.Expenses_ProductionModel
+@{
+    ViewData["Title"] = "Production Expenses";
+}
+
+<div class="row">
+    <!-- Left: Expense Details (List) -->
+    <div class="col-lg-8 col-md-12 mb-3">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">PRODUCTION EXPENSE DETAILS</div>
+            </div>
+            <div class="portlet-body p-3">
+                <form method="post">
+                    <div class="row mb-3 align-items-end">
+                        <div class="col-md-3">
+                            <label>From Date:</label>
+                            <input type="date" asp-for="FromDate" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label>To Date:</label>
+                            <input type="date" asp-for="ToDate" class="form-control" />
+                        </div>
+                        <div class="col-md-6 d-flex gap-2">
+                            <button type="submit" name="action" value="search" class="btn btn-primary" style="background-color: #337ab7; border-color: #2e6da4;">Search</button>
+                            <button type="button" id="btnExportExcel" class="btn btn-success" style="background-color: #5cb85c; border-color: #4cae4c;">Export-Excel</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="table-responsive" style="height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 10px;">
+                    <table id="expenseTable" class="table table-bordered table-hover">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Expense Name</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Expenses.Count > 0)
+                            {
+                                foreach (var item in Model.Expenses)
+                                {
+                                    <tr>
+                                        <td>@item.date.ToString("dd-MM-yyyy")</td>
+                                        <td>@item.expense</td>
+                                        <td>@item.description</td>
+                                        <td class="text-end">@item.amount.ToString("0.00")</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center">No records found</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-2 fw-bold">
+                    Total: @Model.TotalAmount.ToString("0.00")
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Expense Entry (Form) -->
+    <div class="col-lg-4 col-md-12 mb-3">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">PRODUCTION EXPENSE ENTRY</div>
+            </div>
+            <div class="portlet-body p-3">
+                <form method="post">
+                    <div asp-validation-summary="All" class="text-danger"></div>
+
+                    <div class="form-group mb-3">
+                        <label>Date</label>
+                        <input type="date" asp-for="Form.date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label>Expense Name</label>
+                        <select asp-for="Form.eid" asp-items="Model.ExpenseList" class="form-control form-select" required>
+                            <option value="">Select</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label>Amount<span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" asp-for="Form.amount" class="form-control" required />
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label>Description(Any)</label>
+                        <textarea asp-for="Form.description" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-center">
+                        @if (Model.CanAdd)
+                        {
+                            <button type="submit" name="action" value="save" class="btn btn-primary" style="background-color: #337ab7; border-color: #2e6da4; width: 45%;">Save</button>
+                        }
+                        <a href="/Expenses_Production" class="btn btn-info" style="background-color: #5bc0de; border-color: #46b8da; width: 45%;">Clear</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="/assets/global/plugins/jquery.min.js"></script>
+<script src="/assets/global/plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $('#btnExportExcel').on('click', function() {
+            var table2excel = new Table2Excel();
+            table2excel.export(document.querySelectorAll("#expenseTable"), "Production_Expense_Report");
+        });
+    });
+</script>

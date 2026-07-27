@@ -1,0 +1,282 @@
+@page
+@model BigBakeryERP.Pages.ItemListModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Item List";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canAdd = await PermissionService.CanAddAsync(User, "/ItemList_Master");
+    bool canEdit = await PermissionService.CanEditAsync(User, "/ItemList_Master");
+}
+
+<style>
+    .table-scrollable-container {
+        max-height: 550px;
+        overflow-y: auto;
+        border: 1px solid #e7ecf1;
+        position: relative;
+    }
+    .table-scrollable-container table {
+        margin-bottom: 0 !important;
+    }
+    .table-scrollable-container thead th {
+        position: sticky;
+        top: 0;
+        background-color: #f9f9f9 !important;
+        z-index: 2;
+        box-shadow: inset 0 -1px 0 #e7ecf1;
+    }
+</style>
+
+
+<div class="row">
+    <div class="col-md-12">
+
+        @* --- 1. ADD THIS section for upload messages --- *@
+        @if (TempData["ExcelUploadMessage"] != null)
+        {
+            <div class="alert alert-success">
+                @Html.Raw(TempData["ExcelUploadMessage"])
+            </div>
+        }
+        @if (TempData["ExcelUploadError"] != null)
+        {
+            <div class="alert alert-danger">
+                @Html.Raw(TempData["ExcelUploadError"])
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger">
+                @Html.Raw(TempData["ErrorMessage"])
+            </div>
+        }
+
+
+
+        @* --- 3. THIS IS THE UPDATED "Bulk Upload" Button --- *@
+        @* --- It is now a form that submits to the same page --- *@
+      @if (canAdd)
+        {
+             <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="fa fa-upload"></i> Bulk Upload from Excel
+                    </div>
+                </div>
+                <div class="portlet-body form">
+                    <form method="post" enctype="multipart/form-data" asp-page-handler="UploadExcel">
+                        <div class="form-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="control-label">Select File (.xls, .xlsx)</label>
+                                        <input asp-for="ExcelUploadFile" type="file" class="form-control" accept=".xls,.xlsx" required />
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="control-label">Template / Existing Items</label>
+                                        <br />
+                                         <a href="/ItemList_Master?handler=DownloadTemplate" class="btn btn-default">
+                                             <i class="fa fa-download"></i> Download Template
+                                         </a>
+                                        <a href="/ItemList_Master?handler=DownloadAvailableItems" class="btn btn-success" style="margin-left: 5px;">
+                                            <i class="fa fa-download"></i> Download Available Items
+                                        </a>
+                                        <span class="help-block">Make sure your file matches the template headers: Category, ItemName, Rate, Tax%, MRP, Uom, FoodType, IsAddon. You can fill the MRP2 column in the available items sheet to update secondary pricing.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa fa-upload"></i> Upload File
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div> 
+            }
+
+        @* --- 4. Your Item List Table (Unchanged) --- *@
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-list"></i> Item List
+                </div>
+            </div>
+
+            <div class="portlet-body">
+                <div class="row" style="margin-bottom: 20px;">
+                    <div class="col-md-12">
+                        <div class="form-inline" style="display:flex; justify-content:flex-start; gap:10px;">
+
+                            <!-- Search box -->
+                            <div class="form-group">
+                                <input type="text"
+                                       id="itemSearchBox"
+                                       class="form-control"
+                                       placeholder="Search items..."
+                                       style="width:250px;">
+                            </div>
+
+                            <!-- Category dropdown -->
+                            <div class="form-group">
+                                <select id="categoryFilter" class="form-control" style="width:200px;">
+                                    <option value="">All Categories</option>
+                                    @foreach (var cat in Model.Categories)
+                                    {
+                                        <option value="@cat.Value">@cat.Text</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <!-- Add New Item button -->
+                            @if (canAdd)
+                            {
+                                <div class="form-group">
+                                    <a href="/Item_Master" class="btn btn-success">
+                                        <i class="fa fa-plus"></i> Add New Item
+                                    </a>
+                                </div>
+                            }
+
+                        </div>
+                    </div>
+                </div>
+
+              
+
+                <div class="table-scrollable-container">
+                    <table class="table table-striped table-bordered table-hover" id="itemTable">
+                        <thead>
+                            <tr>
+                                <th> Item Name </th>
+                                <th> Print Name </th>
+                                <th> MRP 1 </th>
+                                <th> MRP 2 </th>
+                                <th> Barcode </th>
+                                <th> HSN Code </th>
+                                <th> Status </th>
+                                <th> Actions </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ItemList)
+                            {
+                                <tr data-category-id="@item.CategoryId">
+                                    <td>@item.ItemName</td>
+                                    <td>@item.PrintItemName</td>
+                                    <td>@item.MRPPrice</td>
+                                    <td>@item.MRPPrice2</td>
+                                    <td>@item.BarCode</td>
+                                    <td>@item.HSNCode</td>
+                                    <td>
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="label label-sm label-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="label label-sm label-danger">Inactive</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (canEdit)
+                                        {
+                                            <a href="/Item_Master?id=@item.ItemId" class="btn btn-xs btn-default">
+                                                <i class="fa fa-edit"></i> Edit
+                                            </a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+<script>
+    (function ($) {
+        if (typeof $ === "undefined") {
+            console.error("jQuery is not loaded. Please make sure jQuery is included before this script.");
+            return;
+        }
+
+        // simple debounce helper
+        function debounce(fn, wait) {
+            var t;
+            return function () {
+                var ctx = this, args = arguments;
+                clearTimeout(t);
+                t = setTimeout(function () { fn.apply(ctx, args); }, wait);
+            };
+        }
+
+        $(function () {
+            var $input = $('#itemSearchBox');
+            var $categoryFilter = $('#categoryFilter');
+            var $rows = $('#itemTable tbody tr');
+
+            // If elements missing, bail gracefully
+            if ($input.length === 0) {
+                console.warn("#itemSearchBox not found on the page.");
+                return;
+            }
+            if ($rows.length === 0) {
+                // It's OK if table is empty initially; we still wire the handler.
+                $rows = $('#itemTable tbody tr');
+            }
+
+            var performFilter = function () {
+                var q = $input.val();
+                var categoryId = $categoryFilter.val();
+
+                q = q ? q.toString().toLowerCase().trim() : '';
+                categoryId = categoryId ? categoryId.toString().trim() : '';
+
+                $('#itemTable tbody tr').each(function () {
+                    var $tr = $(this);
+                    
+                    // Filter by category
+                    var rowCategoryId = $tr.attr('data-category-id') || '';
+                    var categoryMatch = !categoryId || (rowCategoryId === categoryId);
+
+                    // Filter by search query
+                    var searchMatch = true;
+                    if (q) {
+                        var rowText = $tr.find('td').map(function () {
+                            return ($(this).text() || '').toString();
+                        }).get().join(' ').toLowerCase();
+                        searchMatch = rowText.indexOf(q) !== -1;
+                    }
+
+                    if (categoryMatch && searchMatch) {
+                        $tr.show();
+                    } else {
+                        $tr.hide();
+                    }
+                });
+            };
+
+            // Debounce input for 150ms
+            $input.on('input', debounce(performFilter, 150));
+            $categoryFilter.on('change', performFilter);
+
+            // Optional: allow Esc to clear filter
+            $input.on('keydown', function (e) {
+                if (e.key === "Escape") {
+                    $input.val('');
+                    performFilter();
+                }
+            });
+        });
+    })(window.jQuery);
+</script>

@@ -1,0 +1,275 @@
+@page
+@model BigBakeryERP.Pages.VendorMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Vendor Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    bool canEdit = await PermissionService.CanEditAsync(User, "/Vendor_Master");
+    bool canDelete = await PermissionService.CanDeleteAsync(User, "/Vendor_Master");
+    bool canAdd = await PermissionService.CanAddAsync(User, "/Vendor_Master");
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+        }
+
+        .table th, .table td {
+            vertical-align: middle !important;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+
+        <!-- Vendor List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-list"></i> Vendor Master
+                    </div>
+                </div>
+                <div class="portlet-body">
+
+                    <!-- Search Row -->
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="vendorSearch" class="form-control form-control-sm" placeholder="Search Vendor..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+                    <!-- Vendor Table -->
+                    <div class="table-responsive">
+                        <table id="vendorTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Company / Owner</th>
+                                    <th>Contact Name</th>
+                                    <th>Mobile No</th>
+                                    <th>Payment Days</th>
+                                    <th>City</th>
+                                    <th>GST No</th>
+                                    <th>Edit</th>
+                                    <th>Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.SupplierList != null && Model.SupplierList.Any())
+                                {
+                                    foreach (var s in Model.SupplierList)
+                                    {
+                                        <tr>
+                                            <td>@s.CompanyName</td>
+                                            <td>@s.SecondaryContactName</td>
+                                            <td>@s.PrimaryMobile</td>
+                                            <td>@s.PaymentDays</td>
+                                            <td>@s.City</td>
+                                            <td>@s.GstNo</td>
+                                            <td>
+                                                @if (canEdit)
+                                                {
+                                                    <a asp-page-handler="Edit" asp-route-id="@s.ContactId" class="text-success">
+                                                        <i class="fa fa-pencil-square-o"></i>
+                                                    </a>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (canDelete)
+                                                {
+                                                    <form method="post" asp-page-handler="Delete" asp-route-id="@s.ContactId"
+                                                          onsubmit="return confirm('Are you sure you want to delete this vendor?');">
+                                                        <button type="submit" class="btn btn-link p-0 text-danger">
+                                                            <i class="fa fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="8" class="text-center">No vendors found.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> @(Model.Form.ContactId > 0 ? "Edit Vendor" : "Add Vendor")
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <form method="post">
+                        <input type="hidden" asp-for="Form.ContactId" />
+                        <div class="form-group mb-3">
+                            <label>Contact Type</label>
+                            <select asp-for="Form.ContactTypeId" class="form-control" required style="pointer-events: none; background-color: #eee;">
+                                @foreach (var type in Model.ContactTypeList)
+                                {
+                                    if (Model.Form.ContactTypeId == type.ContactTypeId)
+                                    {
+                                        <option value="@type.ContactTypeId" selected>@type.ContactTypeName</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@type.ContactTypeId">@type.ContactTypeName</option>
+                                    }
+                                }
+                            </select>
+                            <span asp-validation-for="Form.ContactTypeId" class="text-danger"></span>
+                        </div>
+
+                
+                        <div class="form-group mb-3">
+                            <label>Company/Owner Name</label>
+                            <input asp-for="Form.CompanyName" class="form-control" placeholder="Enter Company Name" required />
+                        </div>
+
+                      
+
+                        <div class="form-group mb-3">
+                            <label>Primary Mobile No</label>
+                            <input asp-for="Form.PrimaryMobile" class="form-control" placeholder="Enter Mobile Number" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Secondary Contact Name</label>
+                            <input asp-for="Form.SecondaryContactName" class="form-control" placeholder="Enter Contact Name" required />
+                        </div>
+
+                  
+                        <div class="form-group mb-3">
+                            <label>Secondary Mobile No</label>
+                            <input asp-for="Form.SecondaryMobile" class="form-control" placeholder="Enter Secondary Mobile Number" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Bank Name</label>
+                            <input asp-for="Form.BankName" class="form-control" placeholder="Enter Bank Name" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>IFSC Code</label>
+                            <input asp-for="Form.IfscCode" class="form-control" placeholder="Enter IFSC Code" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Account No</label>
+                            <input asp-for="Form.AccountNo" class="form-control" placeholder="Enter Account Number" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Address</label>
+                            <textarea asp-for="Form.Address" class="form-control" rows="3" placeholder="Enter Address"></textarea>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Area</label>
+                            <input asp-for="Form.Area" class="form-control" placeholder="Enter Area" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>City</label>
+                            <input asp-for="Form.City" class="form-control" placeholder="Enter City" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Pincode</label>
+                            <input asp-for="Form.Pincode" class="form-control" placeholder="Enter Pincode" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Payment Days</label>
+                            <input asp-for="Form.PaymentDays" type="number" class="form-control" placeholder="Enter Payment Days" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>GST No</label>
+                            <input asp-for="Form.GstNo" class="form-control" placeholder="Enter GST No" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>E-mail</label>
+                            <input asp-for="Form.Email" type="email" class="form-control" placeholder="Enter Email" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Username <span class="text-muted">(for vendor app login)</span></label>
+                            <input asp-for="Form.Username" class="form-control" placeholder="Enter Username" />
+                            <small class="form-text text-muted">Leave blank to use mobile number as username</small>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Password <span class="text-muted">(for vendor app login)</span></label>
+                            <input asp-for="Form.Password" type="password" class="form-control" placeholder="Enter Password" />
+                            <small class="form-text text-muted">Required for vendor app access</small>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label>Province</label>
+                            <select asp-for="Form.Province" class="form-control">
+                                <option value="Intra State(CGST/SGST)">Intra State (CGST/SGST)</option>
+                                <option value="Inter State(IGST)">Inter State (IGST)</option>
+                            </select>
+                        </div>
+
+                        <br />
+                        <div class="form-actions d-flex">
+                            @{
+                                bool isEditMode = Model.Form.ContactId > 0;
+                                bool showSaveButton = (isEditMode && canEdit) || (!isEditMode && canAdd);
+                            }
+
+                            @if (showSaveButton)
+                            {
+                                <button type="submit" class="btn btn-success w-50 mr-2">
+                                    <i class="fa fa-check"></i> Save
+                                </button>
+                            }
+                            <a asp-page="./VendorMaster" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Clear
+                            </a>
+                        </div>
+                    </form>
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success mt-3">@TempData["Success"]</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Search box filter
+        document.getElementById("vendorSearch").addEventListener("keyup", function () {
+            const filter = this.value.toLowerCase();
+            const rows = document.querySelectorAll("#vendorTable tbody tr");
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(filter) ? "" : "none";
+            });
+        });
+
+        document.getElementById("resetSearch").addEventListener("click", function () {
+            document.getElementById("vendorSearch").value = "";
+            const rows = document.querySelectorAll("#vendorTable tbody tr");
+            rows.forEach(row => row.style.display = "");
+        });
+    </script>
+}

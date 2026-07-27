@@ -1,0 +1,313 @@
+@page
+@model BigBakeryERP.Pages.DispatchEntrySalesModel
+@{
+    ViewData["Title"] = "Dispatch Entry Sales";
+}
+
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        /* Portlet Red Theme */
+        .portlet.box.red { border: 1px solid #e7505a; border-top: 0; margin-bottom: 25px; background-color: #fff; }
+        .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; padding: 0 15px; min-height: 48px; display: flex; align-items: center; }
+        .portlet.box.red > .portlet-title > .caption { color: #fff; font-size: 16px; font-weight: 600; text-transform: uppercase; }
+        .portlet-body { padding: 15px; }
+
+        /* Table Header Blue */
+        .table thead tr.bg-blue { background-color: #3598dc; color: white; }
+        .table thead tr.bg-blue th { color: white; font-weight: 600; font-size: 12px; border: 1px solid #e7ecf1; }
+        .table tbody td { font-size: 12px; vertical-align: middle; border: 1px solid #e7ecf1; }
+
+        /* Form Controls */
+        .form-control { height: 34px; border-radius: 2px; font-size: 13px; }
+        .control-label { font-weight: bold; margin-bottom: 5px; font-size: 13px; color: #333; }
+
+        /* Section Headers */
+        .section-header-red { color: #e7505a; font-weight: bold; margin-top: 15px; margin-bottom: 10px; font-size: 14px; text-transform: uppercase; border-bottom: 1px solid #f9f9f9; padding-bottom: 5px; }
+
+        /* Buttons */
+        .btn-reset { background-color: #f4b350; border-color: #f4b350; color: white; font-weight: 600; }
+        .btn-save { background-color: #5cb85c; border-color: #5cb85c; color: white; min-width: 100px; font-weight: bold; }
+        .btn-exit { background-color: #f4b350; border-color: #f4b350; min-width: 100px; color: white; font-weight: bold; }
+
+        /* Action Icons */
+        .action-btn { border-radius: 50%; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; margin: 0 2px; color: white; text-decoration: none; font-size: 12px; }
+        .btn-edit-round { background-color: #337ab7; }
+        .btn-print-round { background-color: #337ab7; }
+
+        /* Checkboxes */
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 12px 25px; margin-bottom: 15px; }
+        .checkbox-item { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #333; white-space: nowrap; cursor: pointer; }
+        .checkbox-item input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; margin: 0; }
+        /* Print Styles */
+        @@media print {
+            .no-print, .portlet-title, .btn, form, .btn-reset, .btn-save, .btn-exit, .row > div:not(#print-section) {
+                display: none !important;
+            }
+            #print-section { display: block !important; width: 100% !important; }
+            .print-header { text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+            .dc-group { margin-bottom: 30px; page-break-inside: avoid; }
+            .dc-header { font-size: 16px; font-weight: bold; margin-bottom: 10px; padding: 5px; background-color: #f0f0f0; }
+        }
+    </style>
+</head>
+
+<div class="row" style="margin-top: 10px;">
+    <!-- LEFT COLUMN: Dispatch Entry Details -->
+    <div class="col-md-7">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption"><i class="fa fa-tasks"></i> Dispatch Entry Details (Sales)</div>
+            </div>
+            <div class="portlet-body">
+                <div class="row mb-3" style="margin-bottom: 15px;">
+                    <div class="col-md-6">
+                        <input type="text" class="form-control" placeholder="Search Details...">
+                    </div>
+                    <div class="col-md-6 text-right">
+                        <button class="btn btn-reset btn-sm">Reset</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover">
+                        <thead>
+                            <tr class="bg-blue">
+                                <th>Dis.Date</th>
+                                <th>Vihcl.No</th>
+                                <th>Emp.Name</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center">Edit</th>
+                                <th class="text-center">Branch Print</th>
+                                <th class="text-center">Cumulative Print</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach(var item in Model.DispatchList)
+                            {
+                                <tr>
+                                    <td>@item.DispatchDate</td>
+                                    <td class="bold">@item.VehicleNo</td>
+                                    <td>@item.EmpName</td>
+                                    <td class="text-center">
+                                        <span class="label @(item.Status == "Completed" ? "label-success" : "label-warning")">
+                                            @item.Status
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <a href="#" class="action-btn btn-edit-round"><i class="fas fa-edit"></i></a>
+                                    </td>
+                                    <td class="text-center">
+                                        <a href="javascript:void(0);" class="action-btn btn-print-round btn-print-branchwise"
+                                           data-dispatch-id="@item.Id" 
+                                           data-dispatch-date="@item.DispatchDate"
+                                           data-vehicle="@item.VehicleNo"
+                                           data-employee="@item.EmpName"
+                                           title="Branch-wise Print">
+                                            <i class="fa fa-print"></i>
+                                        </a>
+                                    </td>
+                                    <td class="text-center">
+                                        <a href="javascript:void(0);" class="action-btn btn-print-round btn-print-cumulative"
+                                           data-dispatch-id="@item.Id" 
+                                           data-dispatch-date="@item.DispatchDate"
+                                           data-vehicle="@item.VehicleNo"
+                                           data-employee="@item.EmpName"
+                                           title="Cumulative Print">
+                                            <i class="fa fa-print"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                            @if(!Model.DispatchList.Any()){
+                                <tr><td colspan="7" class="text-center py-4">No recent dispatches found.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Dispatch Create -->
+    <div class="col-md-5">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">Dispatch Create</div>
+            </div>
+            <div class="portlet-body">
+                <form method="post">
+                    <div class="form-group">
+                        <label class="control-label">Dispatch No</label>
+                        <input type="text" class="form-control" asp-for="Input.DispatchNo" readonly style="background-color: #eee;">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="control-label">Vehicle No</label>
+                        <select class="form-control" asp-for="Input.VehicleId" asp-items="Model.VehicleList" required></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="control-label">Employee Name</label>
+                        <select class="form-control" asp-for="Input.EmployeeId" asp-items="Model.EmployeeList" required></select>
+                    </div>
+
+                    <div class="section-header-red">Inter-Branch Transfers (Sales)</div>
+                    <div class="checkbox-group">
+                        @foreach(var item in Model.PendingTransfers)
+                        {
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="trans_@item.Id" name="trans_@item.Id">
+                                <label for="trans_@item.Id">@item.Name</label>
+                            </div>
+                        }
+                        @if(!Model.PendingTransfers.Any()){
+                            <div class="text-muted small">No pending transfers found.</div>
+                        }
+                    </div>
+
+                    <div style="margin-top: 30px; display: flex; gap: 10px;">
+                        <button type="submit" class="btn btn-save" @(Model.PendingTransfers.Any() ? "" : "disabled")>Save</button>
+                        <a asp-page="/Index" class="btn btn-exit">Exit</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Section -->
+<div id="print-section" style="display: none;">
+    <div class="print-header" id="print-header-info"></div>
+    <div id="print-content"></div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(function() {
+    // Unified Print Layout Helper
+    function performPrint(reportTitle, dispatchDate, vehicle, employee, routeInfo, contentHtml) {
+        var printTime = new Date().toLocaleString('en-US', { hour12: true });
+        
+        var headerHtml = `
+            <div style="border: 2px solid #333; padding: 15px; margin-bottom: 20px; font-family: 'Open Sans', Arial, sans-serif; box-sizing: border-box; text-align: left; background-color: #fff;">
+                <h2 style="text-align: center; margin-top: 0; margin-bottom: 15px; text-transform: uppercase; font-weight: bold; border-bottom: 2px solid #333; padding-bottom: 10px; font-size: 18px; color: #000;">${reportTitle}</h2>
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #000;">
+                    <tr>
+                        <td style="width: 50%; padding: 4px 0; vertical-align: top;"><strong>Dispatch Date:</strong> ${dispatchDate || 'N/A'}</td>
+                        <td style="width: 50%; padding: 4px 0; vertical-align: top;"><strong>Print Date/Time:</strong> ${printTime}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 4px 0; vertical-align: top;"><strong>Vehicle No:</strong> ${vehicle || 'N/A'}</td>
+                        <td style="padding: 4px 0; vertical-align: top;"><strong>Driver/Employee:</strong> ${employee || 'N/A'}</td>
+                    </tr>
+                    ${routeInfo ? `
+                    <tr>
+                        <td colspan="2" style="padding: 6px 0; vertical-align: top; border-top: 1px dashed #ccc; margin-top: 5px; padding-top: 8px;"><strong>Route (From &rarr; To):</strong> ${routeInfo}</td>
+                    </tr>` : ''}
+                </table>
+            </div>
+        `;
+
+        var printContainer = document.getElementById('print-section') || document.getElementById('printSection');
+        if (printContainer) {
+            var printHeaderInfo = document.getElementById('print-header-info');
+            var printContent = document.getElementById('print-content');
+            
+            if (printHeaderInfo && printContent) {
+                printHeaderInfo.innerHTML = headerHtml;
+                printContent.innerHTML = contentHtml;
+            } else {
+                printContainer.innerHTML = headerHtml + contentHtml;
+            }
+
+            $('body').addClass('printing-dispatch');
+            window.print();
+            setTimeout(function() {
+                $('body').removeClass('printing-dispatch');
+            }, 1000);
+        } else {
+            console.error('Print container not found!');
+        }
+    }
+
+    // Branch-wise Print
+    $(document).on('click', '.btn-print-branchwise', function() {
+        var btn = $(this);
+        var dId = btn.data('dispatch-id');
+        var dDate = btn.data('dispatch-date');
+        var vehicle = btn.data('vehicle');
+        var employee = btn.data('employee');
+        
+        $.ajax({
+            type: 'GET',
+            url: '?handler=DispatchDetailsDCWise&dispatchId=' + dId,
+            success: function(res) {
+                if (!res.success || !res.data.length) { alert('No items found'); return; }
+                
+                var fromBranches = [];
+                var toBranches = [];
+                var html = '';
+                
+                res.data.forEach(function(branch) {
+                    if (branch.fromBranch && !fromBranches.includes(branch.fromBranch)) fromBranches.push(branch.fromBranch);
+                    if (branch.toBranch && !toBranches.includes(branch.toBranch)) toBranches.push(branch.toBranch);
+                    
+                    html += '<div class="dc-group" style="margin-bottom: 20px; page-break-inside: avoid;">';
+                    html += '<div class="dc-header" style="background:#eee; padding:5px; font-weight:bold; font-size: 13px;">From: ' + branch.fromBranch + ' <i class="fa fa-arrow-right" style="margin:0 10px; font-size:12px;"></i> To: ' + branch.toBranch + '</div>';
+                    html += '<table class="table table-bordered" style="width:100%; border-collapse:collapse; margin-top:5px; font-size:12px;"><thead><tr><th>DC No</th><th>Category</th><th>Item</th><th style="text-align:right;">Qty</th><th>UOM</th></tr></thead><tbody>';
+                    branch.items.forEach(function(i) {
+                        html += '<tr><td>'+i.dcNo+'</td><td>'+i.categoryName+'</td><td>'+i.itemName+'</td><td style="text-align:right;">'+i.quantity+'</td><td>'+i.uom+'</td></tr>';
+                    });
+                    html += '</tbody></table></div>';
+                });
+                
+                var routeInfo = fromBranches.join(', ') + ' &rarr; ' + toBranches.join(', ');
+                performPrint("Branch-wise Dispatch Details (Sales)", dDate, vehicle, employee, routeInfo, html);
+            }
+        });
+    });
+
+    // Cumulative Print
+    $(document).on('click', '.btn-print-cumulative', function() {
+        var btn = $(this);
+        var dId = btn.data('dispatch-id');
+        var dDate = btn.data('dispatch-date');
+        var vehicle = btn.data('vehicle');
+        var employee = btn.data('employee');
+        
+        // Fetch branch-wise details first to determine the route
+        $.ajax({
+            type: 'GET',
+            url: '?handler=DispatchDetailsDCWise&dispatchId=' + dId,
+            success: function(dcRes) {
+                var fromBranches = [];
+                var toBranches = [];
+                if (dcRes.success && dcRes.data) {
+                    dcRes.data.forEach(function(branch) {
+                        if (branch.fromBranch && !fromBranches.includes(branch.fromBranch)) fromBranches.push(branch.fromBranch);
+                        if (branch.toBranch && !toBranches.includes(branch.toBranch)) toBranches.push(branch.toBranch);
+                    });
+                }
+                var routeInfo = fromBranches.join(', ') + ' &rarr; ' + toBranches.join(', ');
+                
+                // Now fetch cumulative details
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=DispatchDetailsCumulative&dispatchId=' + dId,
+                    success: function(res) {
+                        if (!res.success || !res.data.length) { alert('No items found'); return; }
+                        var html = '<table class="table table-bordered" style="width:100%; border-collapse:collapse; font-size:12px;"><thead><tr><th>Category</th><th>Item</th><th style="text-align:right;">Total Qty</th><th>UOM</th></tr></thead><tbody>';
+                        res.data.forEach(function(i) {
+                            html += '<tr><td>'+i.categoryName+'</td><td>'+i.itemName+'</td><td style="text-align:right;">'+i.quantity+'</td><td>'+i.uom+'</td></tr>';
+                        });
+                        html += '</tbody></table>';
+                        
+                        performPrint("Cumulative Item Summary (Sales)", dDate, vehicle, employee, routeInfo, html);
+                    }
+                });
+            }
+        });
+    });
+});
+</script>

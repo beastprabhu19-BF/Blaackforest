@@ -1,0 +1,378 @@
+@page
+@model BigBakeryERP.Pages.StoreStockDetailed_ReportModel
+@{
+    ViewData["Title"] = "Store Stock Detailed Report";
+}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Store Stock Detailed Report</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        /* --- Standard Portlet Styles --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+            box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        }
+
+        .portlet.box.blue {
+            border: 0px solid #3598dc;
+            border-top: 0;
+        }
+
+        .portlet.box.blue > .portlet-title {
+            background-color: #3598dc;
+            color: #fff;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .caption {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .portlet-body {
+            padding: 15px;
+        }
+
+        /* --- Form & Table --- */
+        .form-label {
+            font-weight: bold;
+            font-size: 1.3rem; /* Adjusted for density */
+            color: #333;
+            margin-bottom: 0.2rem;
+        }
+
+        .form-control-sm, .form-select-sm {
+            font-size: 1.3rem;
+            border-radius: 2px;
+        }
+
+        .category-checkbox-list {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #ced4da;
+            padding: 5px;
+            background: #fff;
+        }
+        
+        .category-checkbox-item {
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .table thead th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #dee2e6;
+            vertical-align: middle;
+            text-align: center;
+        }
+
+        .table tbody td {
+            font-size: 1.3rem;
+            vertical-align: middle;
+            border: 1px solid #e7ecf1;
+            padding: 5px;
+        }
+
+        .text-end {
+            text-align: right !important;
+        }
+        
+        .fw-bold { font-weight: 700 !important; }
+
+        /* --- Print --- */
+        @@media print {
+            @@page {
+                size: landscape;
+                margin: 1cm;
+            }
+            body * {
+                visibility: hidden;
+            }
+            .portlet.box.red, .portlet.box.red * {
+                visibility: visible;
+            }
+            .portlet.box.red {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                border: none !important;
+            }
+            form, .no-print, hr, .btn {
+                display: none !important;
+            }
+            .table-responsive {
+                overflow: visible !important;
+            }
+            .table {
+                width: 100% !important;
+                font-size: 10pt;
+                border-collapse: collapse;
+            }
+            th, td {
+                border: 1px solid #333 !important;
+                padding: 4px !important;
+                color: #000 !important;
+            }
+            .portlet-title {
+                background-color: #e7505a !important;
+                color: #fff !important;
+                -webkit-print-color-adjust: exact;
+            }
+            .scrollable-table-container {
+                max-height: none !important;
+                overflow: visible !important;
+            }
+        }
+        /* --- Scrollable Table --- */
+        .scrollable-table-container {
+            max-height: 70vh; /* Adjust height as needed */
+            overflow-y: auto;
+            position: relative;
+            border: 1px solid #ddd;
+        }
+
+        .scrollable-table-container thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #f8f9fa; /* Ensure opacity */
+            box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid" style="padding: 20px;">
+
+        <form id="report-filters-form">
+            @Html.AntiForgeryToken()
+            <div class="portlet box red mb-3 no-print">
+                <div class="portlet-title">
+                    <div class="caption"><i class="fa fa-chart-bar"></i> STOCK DETAILED REPORT</div>
+                </div>
+                <div class="portlet-body">
+                    
+                    <!-- Row 1: Filters -->
+                    <div class="row">
+                        <!-- Category Dropdown -->
+                        <!-- Store Dropdown -->
+                        <div class="col-md-3">
+                            <label class="form-label">Store</label>
+                            <select id="storeId" class="form-control form-select-sm" disabled="@(!Model.IsAdmin ? "disabled" : null)">
+                                <option value="">-- All Stores --</option>
+                                @foreach (var item in Model.StoreList)
+                                {
+                                    <option value="@item.Value" selected="@(item.Selected ? "selected" : null)">@item.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Category Checkboxes -->
+                        <div class="col-md-3">
+                            <label class="form-label">Category</label>
+                            <div class="category-checkbox-list">
+                                <div class="category-checkbox-item">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="cat_all" value="0" checked>
+                                        <label class="form-check-label" for="cat_all">All</label>
+                                    </div>
+                                </div>
+                                @foreach (var cat in Model.Categories)
+                                {
+                                    <div class="category-checkbox-item">
+                                        <div class="form-check">
+                                            <input class="form-check-input cat-item-checkbox" type="checkbox" id="cat_@cat.Value" value="@cat.Value">
+                                            <label class="form-check-label" for="cat_@cat.Value">@cat.Text</label>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        
+                        <!-- Buttons -->
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div style="margin-bottom: 5px;">
+                                <button type="button" class="btn btn-primary btn-sm me-1" id="btnSearch">Search</button>
+                                <button type="button" class="btn btn-secondary btn-sm me-1" id="btnPrint">Print</button>
+                                <button type="button" class="btn btn-success btn-sm me-1" id="btnExportExcel">Export Excel</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+
+        <div class="portlet box red" id="report-data-section">
+             <div class="portlet-title">
+                 <!-- Dynamic Title based on selection -->
+                <div class="caption" id="report-header-title">Stock Detailed Report for @DateTime.Now.ToString("dd/MM/yyyy")</div>
+            </div>
+            <div class="portlet-body">
+                <div class="table-responsive scrollable-table-container">
+                    <table class="table table-striped table-bordered table-hover" id="report-table">
+                        <thead>
+                            <tr>
+                                <th>Group</th>
+                                <th>Item</th>
+                                <th class="text-end">STOCK</th>
+                                <th class="text-end">TAXABLE</th>
+                                <th class="text-end">TAX</th>
+                                <th class="text-end">MRP</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body">
+                            <!-- Rows populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            
+            // --- Handlers ---
+
+            $('#btnSearch, #btnDateSearch').on('click', function() {
+                loadReportData();
+            });
+
+            $('#btnPrint').on('click', function() {
+                window.print();
+            });
+
+            $('#btnExportExcel').on('click', function() {
+                var table2excel = new Table2Excel();
+                table2excel.export(document.querySelectorAll("#report-table"), "StoreStockDetailed_Report");
+            });
+
+
+            // Checkbox Logic
+            $('#cat_all').change(function() {
+                if($(this).is(':checked')) {
+                    $('.cat-item-checkbox').prop('checked', false);
+                }
+            });
+
+            $('.cat-item-checkbox').change(function() {
+                if($(this).is(':checked')) {
+                     $('#cat_all').prop('checked', false);
+                }
+            });
+
+            function loadReportData() {
+                var $btn = $('#btnSearch');
+                $btn.prop('disabled', true).text('Searching...');
+                
+                var selectedCats = [];
+                if ($('#cat_all').is(':checked')) {
+                    selectedCats.push(0);
+                } else {
+                    $('.cat-item-checkbox:checked').each(function() {
+                        selectedCats.push($(this).val());
+                    });
+                }
+                
+                if (selectedCats.length === 0) selectedCats.push(0); // Default to All if none selected
+
+                var filterData = {
+                    categoryIds: selectedCats.join(','),
+                    storeId: $('#storeId').val()
+                };
+
+                // Update Report Title
+                $('#report-header-title').text('Store Stock Detailed Report');
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=GenerateReport',
+                    data: filterData,
+                    success: function(response) {
+                        if (response.success) {
+                            $('#report-header-title').text(response.storeInfo);
+                            buildTable(response.rows);
+                        } else {
+                             alert('Error generating report.');
+                        }
+                    },
+                    error: function() {
+                        alert('Error generating report.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).text('Search');
+                    }
+                });
+            }
+
+            function buildTable(rows) {
+                var $tbody = $('#report-table-body');
+                $tbody.empty();
+
+                if (!rows || rows.length === 0) {
+                    $tbody.html('<tr><td colspan="6" class="text-center">No records found.</td></tr>');
+                    return;
+                }
+
+                // Calculate Totals if needed, but for now just rows
+                $.each(rows, function(i, row) {
+                    // Start Row (Main Row)
+                    // The design in image shows:
+                    // Bag    Brown Bag 1 Kg    3080.00   0.00 ...
+                    //                          29260     0 ... (Second line in row? Value?)
+                    // For now, I'll do single line or simple multiline if value is available
+                    
+                    var html = `
+                        <tr>
+                            <td>${row.group || ''}</td>
+                            <td>${row.item || ''}</td>
+                            <td class="text-end fw-bold">${formatNum(row.closingStock)}</td>
+                            <td class="text-end fw-bold">${formatNum(row.taxable)}</td>
+                            <td class="text-end fw-bold">${formatNum(row.tax)}</td>
+                            <td class="text-end fw-bold">${formatNum(row.mrp)}</td>
+                        </tr>
+                    `;
+                    $tbody.append(html);
+                });
+            }
+
+            function formatNum(val) {
+                if (val === null || val === undefined) return '0.00';
+                return parseFloat(val).toFixed(2);
+            }
+
+            function formatDate(dateStr) {
+                if (!dateStr) return '';
+                var parts = dateStr.split('-'); // yyyy-mm-dd
+                if (parts.length === 3) return parts[2] + '/' + parts[1] + '/' + parts[0];
+                return dateStr;
+            }
+            
+            // Auto load on start?
+            // loadReportData();
+        });
+
+    </script>
+</body>
+</html>

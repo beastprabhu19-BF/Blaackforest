@@ -1,0 +1,400 @@
+@page
+@model BigBakeryERP.Pages.SalesTypeReportModel
+@{
+    ViewData["Title"] = "Sales Type Report";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sales Type Report</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        /* --- Bootstrap Grid Essentials --- */
+        .row {
+            --bs-gutter-x: 1.5rem; /* g-3 gutter */
+            --bs-gutter-y: 1.5rem; /* g-3 gutter */
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: calc(-1 * var(--bs-gutter-y));
+            margin-right: calc(-.5 * var(--bs-gutter-x));
+            margin-left: calc(-.5 * var(--bs-gutter-x));
+        }
+
+            .row > * {
+                flex-shrink: 0;
+                width: 100%;
+                max-width: 100%;
+                padding-right: calc(var(--bs-gutter-x) * .5);
+                padding-left: calc(var(--bs-gutter-x) * .5);
+                margin-top: var(--bs-gutter-y);
+            }
+
+        .align-items-end {
+            align-items: flex-end !important;
+        }
+
+        .col-md-3 {
+            flex: 0 0 auto;
+            width: 25%;
+        }
+
+        /* --- Bootstrap Form/Util Essentials --- */
+        .mt-3 {
+            margin-top: 1rem !important;
+        }
+
+        .mb-3 {
+            margin-bottom: 1rem !important;
+        }
+
+        .form-label {
+            margin-bottom: .5rem;
+        }
+
+        .d-block {
+            display: block !important;
+        }
+
+        .d-flex {
+            display: flex !important;
+        }
+
+        .gap-2 {
+            gap: .5rem !important;
+        }
+
+        .form-check {
+            display: block;
+            min-height: 1.5rem;
+            padding-left: 1.5em;
+            margin-bottom: .125rem;
+        }
+
+        .form-check-inline {
+            display: inline-block;
+            margin-right: 1rem;
+        }
+        /* --- End of Bootstrap Essentials --- */
+
+
+        /* --- Portlet Theme Styles (from old code) --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+        }
+
+            .portlet.box {
+                border: 0;
+            }
+
+                .portlet.box.red {
+                    border: 1px solid #e7505a;
+                    border-top: 0;
+                }
+
+            .portlet > .portlet-title {
+                padding: 0 15px;
+                background-color: #f6f7f9;
+                border-bottom: 1px solid #e7ecf1;
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+            }
+
+            .portlet.box.red > .portlet-title {
+                background-color: #e7505a;
+                color: #fff;
+            }
+
+            .portlet > .portlet-title > .caption {
+                font-size: 18px;
+                line-height: 18px;
+                padding: 10px 0;
+            }
+
+                .portlet > .portlet-title > .caption i {
+                    margin-right: 5px;
+                }
+
+            .portlet > .portlet-body {
+                padding: 15px;
+                background-color: #fff;
+            }
+
+        .bold {
+            font-weight: 700 !important;
+        }
+
+        .uppercase {
+            text-transform: uppercase !important;
+        }
+        /* --- End of Portlet Styles --- */
+
+        /* --- Your Print Styles --- */
+        @@media print {
+            @@page {
+                size: landscape;
+                margin: 5mm;
+            }
+            body * {
+                visibility: hidden;
+            }
+
+            #report-data-section, #report-data-section * {
+                visibility: visible;
+            }
+
+            #report-data-section {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                border: none;
+                box-shadow: none;
+            }
+
+            .no-print, .no-print * {
+                display: none !important;
+            }
+
+            .container {
+                width: 100% !important;
+                max-width: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .table-responsive {
+                overflow: visible !important;
+            }
+            .table {
+                width: 100% !important;
+                font-size: 8px !important;
+                table-layout: auto;
+            }
+            th, td {
+                padding: 2px !important;
+                border: 1px solid #333 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="width: 1300px; max-width: 95vw;">
+
+
+        <form id="report-filters-form">
+            @Html.AntiForgeryToken()
+            <div class="portlet box red mb-3 no-print">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold uppercase">Sales Type Report</div>
+                </div>
+                <div class="portlet-body p-3">
+                    <div class="row g-3 align-items-end">
+
+                        <div class="col-md-3">
+                            <div>  <label class="form-label">Filter By Branch</label> </div>
+                            <div>
+                                <select id="filter-branch" name="branchTenantId" class="form-control form-control-sm" asp-items="Model.Branches">
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">From Date</label>
+                            <input id="filter-from-date" name="fromDate" class="form-control form-control-sm" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">To Date</label>
+                            <input id="filter-to-date" name="toDate" class="form-control form-control-sm" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <div>  <label class="form-label">Payment Mode</label> </div>
+                            <div>
+                                <select id="filter-payment" name="paymentModeId" class="form-control form-control-sm" asp-items="Model.PaymentModes">
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div>  <label class="form-label">Sales Type</label> </div>
+                            <div>
+                                <select id="filter-sales-type" name="salesTypeId" class="form-control form-control-sm" asp-items="Model.SalesTypes">
+                                </select>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="button" class="btn btn-success" id="btnGenerate">Generate Report</button>
+                        <button type="button" class="btn btn-warning" id="btnPrint">Print</button>
+                        <button type="button" class="btn btn-primary" id="btnExportExcel">Export to Excel</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="portlet box red mb-3" id="report-data-section" style="display: none;">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-list-alt"></i> Report Data
+                </div>
+            </div>
+            <div class="portlet-body p-3">
+                <h5 class="text-danger" style="font-weight: 600;" id="report-store-info"></h5>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover text-center align-middle" id="report-table">
+                        <thead class="bg-light">
+                        </thead>
+                        <tbody id="report-table-body">
+                        </tbody>
+                    </table>
+                </div>
+                <hr>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            Table2Excel.extend((cell, cellText) => {
+                if (cell.classList.contains('excel-text')) {
+                    return {
+                        t: 's',
+                        v: cellText
+                    };
+                }
+                return null;
+            });
+
+            var token = $('input[name="__RequestVerificationToken"]').val();
+
+            // Set the default (and only) header on page load
+            setTableHeaders();
+
+            // This function dynamically builds the table headers
+            function setTableHeaders() {
+                var $thead = $('#report-table thead');
+                $thead.empty();
+
+                // +++ UPDATED: 14 Columns +++
+                $thead.html(`
+                    <tr>
+                        <th>Pay Mode</th>
+                        <th>Sales Type</th>
+                        <th>Order No</th>
+                        <th>Bill No</th>
+                        <th>Bill Date</th>
+                        <th>Category</th>
+                        <th>Item</th>
+                        <th class="text-end">Unit Price</th>
+                        <th class="text-end">Qty</th>
+                        <th class="text-end">SubTotal</th>
+                        <th class="text-end">GST%</th>
+                        <th class="text-end">GST Amnt</th>
+                        <th class="text-end">Disc. Amnt</th>
+                        <th class="text-end">Total Value</th>
+                    </tr>
+                `);
+            }
+
+            // This function builds the table body rows
+            function buildTableBody(rows) {
+                var $tableBody = $('#report-table-body');
+                $tableBody.empty();
+
+                var colSpan = 14; // +++ UPDATED +++
+
+                if (rows.length === 0) {
+                    $tableBody.html(`<tr><td colspan="${colSpan}" class="text-center">No data found.</td></tr>`);
+                    return;
+                }
+
+                $.each(rows, function(index, row) {
+                    // +++ UPDATED: 14 columns +++
+                    var htmlRow = `
+                        <tr>
+                            <td>${row.payMode}</td>
+                            <td>${row.salesType}</td>
+                            <td class="excel-text">${row.orderNo}</td>
+                            <td class="excel-text">${row.billNo}</td>
+                            <td>${row.billDate}</td>
+                            <td>${row.category}</td>
+                            <td class="excel-text">${row.item}</td>
+                            <td class="text-end">${row.unitPrice.toFixed(2)}</td>
+                            <td class="text-end">${row.qty.toFixed(3)}</td>
+                            <td class="text-end">${row.subTotal.toFixed(2)}</td>
+                            <td class="text-end">${row.gstPercent.toFixed(2)}</td>
+                            <td class="text-end">${row.gstAmnt.toFixed(2)}</td>
+                            <td class="text-end">${row.discAmnt.toFixed(2)}</td>
+                            <td class="text-end">${row.totalValue.toFixed(2)}</td>
+                        </tr>
+                    `;
+                    $tableBody.append(htmlRow);
+                });
+            }
+
+
+            // 1. "Generate Report" Button Click
+            $('#btnGenerate').on('click', function() {
+                var $btn = $(this);
+                $btn.prop('disabled', true).text('Generating...');
+                var formData = $('#report-filters-form').serialize();
+
+                setTableHeaders();
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=GenerateReport',
+                    data: formData,
+                    headers: { "RequestVerificationToken": token },
+                    success: function(response) {
+                        if (response.success) {
+                            buildTableBody(response.rows);
+                            $('#report-store-info').text(response.storeInfo);
+                            $('#report-data-section').show();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function() {
+                        alert('An unexpected error occurred. Please try again.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).text('Generate Report');
+                    }
+                });
+            });
+
+            // 2. "Print" Button Click
+            $('#btnPrint').on('click', function() {
+                window.print();
+            });
+
+            // 3. "Export to Excel" Button Click
+            $('#btnExportExcel').on('click', function() {
+                var fromDate = $('#filter-from-date').val();
+                var toDate = $('#filter-to-date').val();
+                var table2excel = new Table2Excel();
+                table2excel.export(document.querySelectorAll("#report-table"), `SalesTypeReport_${fromDate}_to_${toDate}`);
+            });
+        });
+    </script>
+</body>
+</html>

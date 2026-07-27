@@ -1,0 +1,371 @@
+@page
+@model BigBakeryERP.Pages.OrderItemMasterModel
+@using BigBakeryERP.Services
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Order Item Master";
+    bool canAdd = await PermissionService.CanAddAsync(User, "/OrderItem_Master");
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"]</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+
+    <style>
+        .page-content-wrapper {
+            overflow-y: auto !important;
+        }
+
+        .page-content {
+            overflow-x: hidden;
+        }
+
+        .form-section {
+            margin-top: 20px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #d9534f;
+            padding-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .d-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            font-weight: 500;
+        }
+
+        .table th, .table td {
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body class="page-header-fixed page-sidebar-closed-hide-logo page-container-bg-solid page-md">
+    <div class="row">
+        <div class="col-md-12">
+            <!-- GRID SECTION -->
+            <div id="grid-section" class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="fa fa-list"></i> Order Item Master
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    @if (TempData["Message"] != null)
+                    {
+                        var msg = TempData["Message"].ToString();
+                        var alertClass = msg.Contains("Error") ? "alert-danger" : "alert-success";
+                        <div class="alert @alertClass">@msg</div>
+                    }
+
+                        <div class="col-md-12 text-end">
+                            <button class="btn btn-primary" onclick="showBulk()">
+                                <i class="fa fa-upload"></i> Bulk Upload
+                            </button>
+                            <button class="btn btn-success" onclick="showForm()">
+                                <i class="fa fa-plus"></i> Add New Item
+                            </button>
+                        </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped" id="itemTable">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Flavour</th>
+                                    <th>MRP</th>
+                                    <th>Rate</th>
+                                    <th>Tax Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if(Model.OrderItemList != null && Model.OrderItemList.Any())
+                                {
+                                    foreach(var item in Model.OrderItemList)
+                                    {
+                                        <tr>
+                                            <td>@item.Category</td>
+                                            <td>@item.FlavourName</td>
+                                            <td>@item.Mrp.ToString("N2")</td>
+                                            <td>@item.Rate.ToString("N2")</td>
+                                            <td>@item.TaxValue.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center">No records found.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORM SECTION (Hidden by default) -->
+            <div id="form-section" class="portlet box red" style="display:none;">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="fa fa-gift"></i> Add Order Item
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-default btn-sm" onclick="showGrid()">
+                            <i class="fa fa-arrow-left"></i> Back to List
+                        </button>
+                    </div>
+                </div>
+
+                <div class="portlet-body form">
+                    <form method="post" class="horizontal-form" enctype="multipart/form-data">
+                        <div class="form-body">
+                            <h3 class="form-section">Item Details</h3>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label>Category</label>
+                                        <select asp-for="Item.CategoryId" class="form-control" asp-items="Model.Categories">
+                                            <option value="">--Select Category--</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <h3 class="form-section">Currency & Tax</h3>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label>Rate Type</label>
+                                        <select asp-for="Item.RateType" id="rateType" class="form-control">
+                                            <option value="Inclusive">Inclusive</option>
+                                            <option value="Exclusive">Exclusive</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label>Select Tax</label>
+                                        <select asp-for="Item.TaxRate" id="taxRate" class="form-control" asp-items="Model.Taxes">
+                                            <option value="">--Select Tax--</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ===================== FLAVOUR DETAILS ===================== -->
+                            <input type="hidden" id="FlavourData" name="FlavourData" />
+
+                            <h3 class="form-section">Flavour Details</h3>
+                            <div class="table-responsive">
+                                <table id="orderFormGrid" class="table table-bordered table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Select</th>
+                                            <th>Flavour Name</th>
+                                            <th>MRP</th>
+                                            <th>Rate</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @if (Model.Flavours != null && Model.Flavours.Any())
+                                        {
+                                            foreach (var f in Model.Flavours)
+                                            {
+                                                <tr data-flavourid="@f.flavourid">
+                                                    <td><input type="checkbox" class="form-check-input flavour-select" /></td>
+                                                    <td>@f.flavourname</td>
+                                                    <td><input type="number" step="0.01" class="form-control flavour-mrp" placeholder="Enter MRP" /></td>
+                                                    <td><input type="number" step="0.01" class="form-control flavour-rate" placeholder="Rate" readonly /></td>
+                                                </tr>
+                                            }
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <!-- ===================== ACTION BUTTONS ===================== -->
+                            <div class="form-actions d-flex mt-4">
+                                @if (canAdd)
+                                {
+                                    <button type="submit" class="btn btn-success w-50 mr-2">
+                                        <i class="fa fa-check"></i> Save
+                                    </button>
+                                }
+                                <button type="reset" class="btn btn-secondary w-50">
+                                    <i class="fa fa-times"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- BULK UPLOAD SECTION (Hidden by default) -->
+            <div id="bulk-section" class="portlet box red" style="display:none;">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="fa fa-upload"></i> Bulk Order Items Upload
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-default btn-sm" onclick="showGrid()">
+                            <i class="fa fa-arrow-left"></i> Back to List
+                        </button>
+                    </div>
+                </div>
+                <div class="portlet-body form">
+                    <form method="post" asp-page-handler="BulkUpload" enctype="multipart/form-data">
+                        <div class="form-body">
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="note note-info">
+                                        <h4 class="block">Instructions for Bulk Upload</h4>
+                                        <p>1. Excel file must have headers: <strong>Category, Item Name, MRP, Rate, Tax Value</strong>.</p>
+                                        <p>2. <strong>Item Name</strong> will be used as the <strong>Flavor Name</strong>. If it doesn't exist, it will be created.</p>
+                                        <p>3. <strong>MRP</strong> and <strong>Rate</strong> should be numbers. "nil" will be treated as 0.</p>
+                                        <p>4. <strong>Tax Value</strong> is the percentage (e.g., 5).</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-md-3 control-label text-right">Select Excel File</label>
+                                <div class="col-md-6">
+                                    <input type="file" name="Upload" class="form-control" accept=".xls,.xlsx" required />
+                                    <span class="help-block">Upload .xls or .xlsx files only.</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-actions text-center">
+                            <button type="submit" class="btn btn-lg blue">
+                                <i class="fa fa-upload"></i> Start Bulk Upload
+                            </button>
+                        </div>
+                    </form>
+
+                    @if (Model.MappingLog != null && Model.MappingLog.Any())
+                    {
+                        <div class="mt-4" style="border-top: 1px solid #eee; padding-top: 20px;">
+                            <h4 class="bold">Upload Status Log:</h4>
+                            <div style="max-height: 300px; overflow-y: auto; background: #f9f9f9; padding: 15px; border: 1px solid #ddd;">
+                                <ul class="list-unstyled">
+                                    @foreach (var log in Model.MappingLog)
+                                    {
+                                        var color = log.Contains("ERROR") ? "#d9534f" : (log.Contains("SKIP") ? "#f0ad4e" : "#5cb85c");
+                                        <li style="color: @color; margin-bottom: 5px; font-family: monospace;">
+                                            <i class="fa fa-angle-right"></i> @log
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @section Scripts {
+        <script>
+            function showForm() {
+                $('#grid-section').hide();
+                $('#bulk-section').hide();
+                $('#form-section').show();
+            }
+
+            function showBulk() {
+                $('#grid-section').hide();
+                $('#form-section').hide();
+                $('#bulk-section').show();
+            }
+
+            function showGrid() {
+                $('#form-section').hide();
+                $('#bulk-section').hide();
+                $('#grid-section').show();
+            }
+
+            document.querySelector("form").addEventListener("submit", function (e) {
+                const flavourRows = document.querySelectorAll("#orderFormGrid tbody tr");
+                let flavourData = [];
+
+                flavourRows.forEach(row => {
+                    const selected = row.querySelector(".flavour-select").checked;
+                    if (selected) {
+                        flavourData.push({
+                            flavourid: row.getAttribute("data-flavourid"),
+                            mrp: row.querySelector(".flavour-mrp").value || 0,
+                            rate: row.querySelector(".flavour-rate").value || 0
+                        });
+                    }
+                });
+
+                document.getElementById("FlavourData").value = JSON.stringify(flavourData);
+            });
+            $(document).ready(function () {
+                function calculateRateForRow(row) {
+                    var rateType = $('#rateType').val();
+                    var taxRate = parseFloat($('#taxRate').val());
+                    var mrp = parseFloat($(row).find('.flavour-mrp').val());
+
+                    if (isNaN(taxRate) || isNaN(mrp)) {
+                        $(row).find('.flavour-rate').val('');
+                        return;
+                    }
+
+                    var rate = 0;
+                    if (rateType === 'Inclusive') {
+                        rate = mrp / (1 + taxRate / 100);
+                    } else { // 'Exclusive'
+                        rate = mrp;
+                    }
+                    $(row).find('.flavour-rate').val(rate.toFixed(2));
+                }
+
+                function calculateAllRates() {
+                    $('#orderFormGrid tbody tr').each(function() {
+                        calculateRateForRow(this);
+                    });
+                }
+
+                $('#taxRate, #rateType').on('change', calculateAllRates);
+
+                $('#orderFormGrid').on('keyup change', '.flavour-mrp', function() {
+                    var row = $(this).closest('tr');
+                    calculateRateForRow(row);
+                });
+
+                // Disable all MRP inputs on page load
+                $('.flavour-mrp').prop('disabled', true);
+
+                // Handle checkbox changes
+                $('#orderFormGrid').on('change', '.flavour-select', function() {
+                    var row = $(this).closest('tr');
+                    var mrpInput = row.find('.flavour-mrp');
+
+                    if ($(this).is(':checked')) {
+                        mrpInput.prop('disabled', false);
+                    } else {
+                        mrpInput.prop('disabled', true);
+                        mrpInput.val('');
+                        // Trigger change to recalculate/clear rate
+                        mrpInput.trigger('change'); 
+                    }
+                });
+            });
+        </script>
+    }
+</body>
+</html>

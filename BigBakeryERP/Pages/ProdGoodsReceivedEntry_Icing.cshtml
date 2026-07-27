@@ -1,0 +1,170 @@
+@page
+@model BigBakeryERP.Pages.ProdGoodsReceivedEntry_IcingModel
+@{
+    ViewData["Title"] = "Icing Goods Received Entry";
+}
+
+<style>
+    .portlet {
+        margin-bottom: 15px;
+        border: 1px solid #e7ecf1;
+        border-radius: 4px;
+        background-color: #fff;
+        box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+    }
+    .portlet.box.red {
+        border: 0px solid #e7505a;
+        border-top: 0;
+    }
+    .portlet > .portlet-title {
+        padding: 0 15px;
+        background-color: #e7505a;
+        color: #fff;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+    }
+    .portlet > .portlet-title > .caption {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    .table thead th {
+        background-color: #f8f9fa;
+        color: #333;
+        font-weight: 600;
+        font-size: 1.3rem;
+        border-bottom: 2px solid #dee2e6;
+    }
+    .table tbody td {
+        font-size: 1.3rem;
+        border: 1px solid #e7ecf1;
+        padding: 8px;
+    }
+    .table-input {
+        width: 100%;
+        border: 1px solid #ced4da;
+        padding: 4px 8px;
+        border-radius: 3px;
+    }
+    .btn-success {
+        background-color: #5cb85c;
+        border-color: #4cae4c;
+        color: #fff;
+    }
+</style>
+
+<div class="container-fluid" style="width: 98%; margin-top: 20px;">
+    <form method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="DcNo" />
+
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-edit"></i> Icing Goods Received Entry - DC: @Model.DcNo
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="p-3" style="padding: 15px;">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label" style="font-weight:bold;">Received By</label>
+                            <input type="text" class="form-control form-control-sm" asp-for="ReceivedBy" placeholder="Enter Name" required />
+                        </div>
+                    </div>
+                </div>
+                <hr />
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Item Name</th>
+                                <th>Ordered Qty</th>
+                                <th>Sent Qty</th>
+                                <th style="width: 150px;" class="text-center">Received Qty</th>
+                                <th style="width: 150px;" class="text-center">Damage Qty</th>
+                                <th style="width: 150px;" class="text-center">Missing Qty</th>
+                                <th>Units</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Items.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        @Model.Items[i].Category
+                                        <input type="hidden" asp-for="Items[i].ItemId" />
+                                        <input type="hidden" asp-for="Items[i].CategoryId" />
+                                        <input type="hidden" asp-for="Items[i].Category" />
+                                        <input type="hidden" asp-for="Items[i].ItemName" />
+                                        <input type="hidden" asp-for="Items[i].Unit" />
+                                    </td>
+                                    <td style="font-weight: 600;">@Model.Items[i].ItemName</td>
+                                    <td>
+                                        @Model.Items[i].OrderedQty.ToString("0.###")
+                                        <input type="hidden" asp-for="Items[i].OrderedQty" />
+                                    </td>
+                                    <td>
+                                        @Model.Items[i].SentQty.ToString("0.###")
+                                        <input type="hidden" asp-for="Items[i].SentQty" class="sent-qty-val" />
+                                    </td>
+                                    <td>
+                                        <input type="number" class="table-input received-qty-input"
+                                               asp-for="Items[i].ReceivedQty"
+                                               min="0" step="0.001" required />
+                                    </td>
+                                    <td>
+                                        <input type="number" class="table-input damage-qty-input"
+                                               asp-for="Items[i].DamageQty"
+                                               min="0" step="0.001" required />
+                                    </td>
+                                    <td>
+                                        <input type="number" class="table-input missing-qty-input"
+                                               asp-for="Items[i].MissingQty"
+                                               min="0" step="0.001" required />
+                                    </td>
+                                    <td>@Model.Items[i].Unit</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-3">
+            <div class="col-md-12 text-end">
+                <button type="submit" class="btn btn-success px-4 py-2" style="font-weight: bold;">
+                    <i class="fa fa-save"></i> Submit Received Entry
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(function () {
+        $('form').on('submit', function (e) {
+            var isValid = true;
+            $('tbody tr').each(function () {
+                var row = $(this);
+                if (row.find('td').length < 2) return;
+
+                var itemName = row.find('td:eq(1)').text().trim();
+                var sent = parseFloat(row.find('.sent-qty-val').val() || 0);
+                var recv = parseFloat(row.find('.received-qty-input').val() || 0);
+                var dmg = parseFloat(row.find('.damage-qty-input').val() || 0);
+                var miss = parseFloat(row.find('.missing-qty-input').val() || 0);
+
+                if (Math.abs(sent - (recv + dmg + miss)) > 0.0001) {
+                    alert('Mismatch for ' + itemName + ': Sum of Received (' + recv + ') + Damage (' + dmg + ') + Missing (' + miss + ') must equal Sent Qty (' + sent + ')');
+                    isValid = false;
+                    return false;
+                }
+            });
+            if (!isValid) e.preventDefault();
+        });
+    });
+</script>

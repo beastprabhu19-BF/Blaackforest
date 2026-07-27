@@ -1,0 +1,496 @@
+@page
+@model BigBakeryERP.Pages.GoodsRecievedModel
+@{
+    ViewData["Title"] = "Goods Received";
+}
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Goods Received</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+
+        /* --- Portlet Styles (Standard Red Theme) --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+            box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        }
+
+            .portlet.box {
+                border: 0;
+            }
+
+                /* Standard Red Border */
+                .portlet.box.red {
+                    border: 0px solid #e7505a;
+                    border-top: 0;
+                }
+
+            .portlet > .portlet-title {
+                padding: 0 15px;
+                background-color: #f6f7f9;
+                border-bottom: 1px solid #e7ecf1;
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+            }
+
+            /* Standard Red Background */
+            .portlet.box.red > .portlet-title {
+                background-color: #e7505a;
+                color: #fff;
+            }
+
+            .portlet > .portlet-title > .caption {
+                font-size: 16px;
+                line-height: 18px;
+                padding: 10px 0;
+                font-weight: 600;
+                text-transform: uppercase;
+            }
+
+        .portlet-body {
+            padding: 0;
+            background: #fff;
+        }
+
+        .filter-body {
+            padding: 15px;
+        }
+
+        /* --- Form & Inputs --- */
+        .form-label {
+            font-weight: bold;
+            font-size: 1.3rem;
+            margin-bottom: 0.3rem;
+            color: #333;
+        }
+
+        .form-control-sm, .form-select-sm {
+            font-size: 1.3rem;
+            border-radius: 2px;
+        }
+
+        /* --- Buttons --- */
+        .btn {
+            font-weight: 500;
+            font-size: 0.9rem;
+            border-radius: 2px;
+        }
+
+        .btn-primary {
+            background-color: #337ab7;
+            border-color: #2e6da4;
+            color: #fff;
+        }
+
+        .btn-success {
+            background-color: #5cb85c;
+            border-color: #4cae4c;
+            color: #fff;
+        }
+
+        .btn-default {
+            background-color: #fff;
+            border-color: #ccc;
+            color: #333;
+        }
+
+        .btn-info {
+            background-color: #5bc0de;
+            border-color: #46b8da;
+            color: #fff;
+        }
+
+        /* --- Table Styles --- */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .table {
+            width: 100%;
+            margin-bottom: 0;
+        }
+
+            /* Standard Light Gray Table Header */
+            .table thead th {
+                background-color: #f8f9fa;
+                color: #333;
+                font-weight: 600;
+                font-size: 1.3rem;
+                border-bottom: 2px solid #dee2e6;
+                vertical-align: middle;
+            }
+
+            .table tbody td {
+                font-size: 1.3rem;
+                vertical-align: middle;
+                border: 1px solid #e7ecf1;
+                padding: 8px;
+            }
+
+        .table-hover tbody tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .scrollable-table {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        /* --- Custom Components --- */
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            height: 31px;
+        }
+
+        .detail-header-info {
+            padding: 10px 15px;
+            background-color: #f9f9f9;
+            border-bottom: 1px solid #eee;
+            font-size: 1.3rem;
+            color: #444;
+            line-height: 1.6;
+        }
+
+        /* Green row for received goods */
+        .master-row.received-row {
+            background-color: #d1e7dd !important;
+        }
+        /* --- Print Styles --- */
+        @@media print {
+            .no-print, .portlet-title, .btn, form {
+                display: none !important;
+            }
+
+            .detail-header-info {
+                display: block !important;
+                background-color: transparent !important;
+                border: none !important;
+                font-size: 14px !important;
+                padding: 0 !important;
+                margin-bottom: 20px !important;
+            }
+
+            .portlet {
+                border: none !important;
+                box-shadow: none !important;
+            }
+
+            .scrollable-table {
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            /* Hide Action Columns in Print */
+            .table th:nth-child(5), .table td:nth-child(5),
+            .table th:nth-child(6), .table td:nth-child(6),
+            .table th:nth-child(7), .table td:nth-child(7) {
+                display: none !important;
+            }
+            /* Default: Hide everything if no specific class (safety) */
+            .col-md-7, .col-md-5 {
+                display: none;
+            }
+            /* Master Print Mode: Show Left, Hide Right */
+            body.printing-master .col-md-7 {
+                display: block !important;
+                width: 100% !important;
+                flex: 0 0 100% !important;
+                max-width: 100% !important;
+            }
+
+            body.printing-master .col-md-5 {
+                display: none !important;
+            }
+            /* Details Print Mode: Hide Left, Show Right */
+            body.printing-details .col-md-7 {
+                display: none !important;
+            }
+
+            body.printing-details .col-md-5 {
+                display: block !important;
+                width: 100% !important;
+                flex: 0 0 100% !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="portlet box red" style="border: 1px solid #e7ecf1;">
+        <div class="portlet-title">
+            <div class="caption">
+                <i class="fa fa-list"></i> Goods Received
+            </div>
+        </div>
+
+
+
+        <div class="portlet-body filter-body">
+            <form method="post">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Select ProductionType</label>
+                        <select class="form-control form-control-sm" asp-for="SelectedProdType">
+                          
+                            <option value="Production">Production</option>
+                            <option value="Icing">Icing</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Select DC NO</label>
+                        <select class="form-control form-control-sm" asp-for="SelectedDC" asp-items="Model.DcList">
+                            <option value="">-- Select DC --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">From Date</label>
+                        <input type="date" class="form-control form-control-sm" asp-for="FromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                </div>
+                <hr />
+                <div class="row mt-3">
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-primary btn-sm me-2 px-4 no-print">Get Details</button>
+                        <button type="button" class="btn btn-default btn-sm me-2 px-3 no-print" onclick="printMaster()">Print</button>
+                        <button type="submit" class="btn btn-success btn-sm px-3 no-print" asp-page-handler="ExportExcel">Export-Excel</button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <div class="row">
+
+        <div class="col-md-7">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="fa fa-list"></i> Goods Received Details
+                    </div>
+                </div>
+                <div class="portlet-body">
+                    <div class="table-responsive scrollable-table">
+                        <table class="table table-bordered table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>DC NO</th>
+                                    <th>DC Date</th>
+                                    <th>Branch RequestNO</th>
+                                    <th>Prod RequestNO</th>
+                                    <th class="text-center">Receive</th>
+                                    <th class="text-center">Print</th>
+                                    <th class="text-center">View</th>
+                                </tr>
+                            </thead>
+                            <tbody id="masterTableBody">
+                                @foreach (var item in Model.ReceivedList)
+                                {
+                                    <tr class="master-row @(item.Status == "Received" ? "received-row" : "")">
+                                        <td>@item.DcNo</td>
+                                        <td>@item.DcDate.ToString("yyyy-MM-dd h:mm tt")</td>
+                                        <td>@item.BranchReqNo</td>
+                                        <td>@item.ProdReqNo</td>
+                                        <td class="text-center">
+                                            @if (Model.CanAdd)
+                                            {
+                                                <button class="btn btn-success btn-sm py-0 px-2 btn-receive"
+                                                        title="Receive Goods"
+                                                        data-dc-no="@item.DcNo"
+                                                        data-status="@item.Status">
+                                                    <i class="fa fa-plus-circle"></i>
+                                                </button>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-default btn-sm py-0 px-2 btn-print-row"
+                                                    title="Print Details"
+                                                    data-dc-no="@item.DcNo"
+                                                    data-dc-date="@item.DcDate"
+                                                    data-req-no="@item.BranchReqNo">
+                                                <i class="fa fa-print"></i>
+                                            </button>
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-info btn-sm py-0 px-2 btn-view-details"
+                                                    title="View Details"
+                                                    data-dc-no="@item.DcNo"
+                                                    data-dc-date="@item.DcDate"
+                                                    data-req-no="@item.BranchReqNo">
+                                                <i class="fa fa-info-circle"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (Model.ReceivedList.Count == 0)
+                                {
+                                    <tr><td colspan="7" class="text-center">No records found.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption">
+                        <i class="fa fa-info"></i> Goods Received Details
+                    </div>
+                </div>
+                <div class="portlet-body">
+
+                    <div id="detailHeader" class="detail-header-info">
+                        <strong>Select a row on the left to view details...</strong>
+                    </div>
+
+                    <div class="table-responsive scrollable-table" style="height: 400px;">
+                        <table class="table table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Group</th>
+                                    <th>Item</th>
+                                    <th class="text-end">Qty</th>
+                                    <th class="text-center">Goods Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailTableBody">
+                                <tr><td colspan="4" class="text-center text-muted" style="padding: 20px;">No items to display.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <form id="secure-entry-form" method="post" asp-page-handler="GoToEntry">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="secure-dc-no" name="dcNo" />
+    </form>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+
+            // --- Handle "View" (Blue Info Icon) Click ---
+            $(document).on('click', '.btn-view-details', function() {
+                var $btn = $(this);
+                loadDetails($btn.data('dc-no'), $btn.data('dc-date'), $btn.data('req-no'));
+            });
+
+            // --- Handle "Print Row" Click ---
+            $(document).on('click', '.btn-print-row', function() {
+                var $btn = $(this);
+                loadDetails($btn.data('dc-no'), $btn.data('dc-date'), $btn.data('req-no'), true);
+            });
+
+            // --- Handle "Receive" (Green Plus Icon) Click ---
+            $(document).on('click', '.btn-receive', function() {
+                var $btn = $(this);
+                var status = $btn.data('status');
+                var dcNo = $btn.data('dc-no');
+
+                if (status === 'Received') {
+                    alert('Goods already received for DC No: ' + dcNo);
+                    return;
+                }
+
+                $('#secure-dc-no').val(dcNo);
+                $('#secure-entry-form').submit();
+            });
+
+            function loadDetails(dcNo, dcDate, reqNo, autoPrint = false) {
+                // Show loading
+                $('#detailTableBody').html('<tr><td colspan="4" class="text-center"><i class="fa fa-spinner fa-spin"></i> Loading details...</td></tr>');
+
+                // AJAX Call
+                $.ajax({
+                    url: '?handler=DCDetails',
+                    type: 'GET',
+                    data: { dcNo: dcNo },
+                    success: function(data) {
+                        // Update Right Panel Header
+                        var h = data.header;
+                        var headerHtml = `
+                            <div class="row">
+                                <div class="col-6">
+                                    <strong>Shop Name:</strong> ${h.shopName}<br/>
+                                    <strong>DC No:</strong> ${h.dcNo}<br/>
+                                    <strong>Branch Request No:</strong> ${reqNo}
+                                </div>
+                                <div class="col-6">
+                                    <strong>Day:</strong> ${h.day}<br/>
+                                    <strong>Datetime:</strong> ${h.recDate}<br/>
+                                    <strong>Received By:</strong> ${h.receivedBy}
+                                </div>
+                            </div>
+                        `;
+                        $('#detailHeader').html(headerHtml);
+
+                        populateDetails(data.items);
+                        if(autoPrint) {
+                            setTimeout(function() {
+                                printDetails();
+                            }, 500); // Small delay to ensure rendering
+                        }
+                    },
+                    error: function(xhr) {
+                        console.error(xhr.responseText);
+                        $('#detailTableBody').html('<tr><td colspan="4" class="text-center text-danger">Error loading data.</td></tr>');
+                    }
+                });
+            }
+
+            function populateDetails(items) {
+                var html = '';
+                if(!items || items.length === 0) {
+                    html = '<tr><td colspan="4" class="text-center">No items found.</td></tr>';
+                } else {
+                    items.forEach(function(item) {
+                        html += `
+                            <tr>
+                                <td>${item.group}</td>
+                                <td>${item.item}</td>
+                                <td class="text-end">${parseFloat(item.qty).toFixed(4)}</td>
+                                <td class="text-center"><span class="badge bg-secondary">${item.status}</span></td>
+                            </tr>
+                        `;
+                    });
+                }
+                $('#detailTableBody').html(html);
+            }
+
+        });
+
+        function printMaster() {
+            $('body').addClass('printing-master');
+            window.print();
+            // Remove class after print dialog closes (or immediately, as print captures current state)
+            // setTimeout is safer for some browsers
+            setTimeout(function() { $('body').removeClass('printing-master'); }, 1000);
+        }
+
+        function printDetails() {
+            $('body').addClass('printing-details');
+            window.print();
+            setTimeout(function() { $('body').removeClass('printing-details'); }, 1000);
+        }
+    </script>
+</body>
+</html>

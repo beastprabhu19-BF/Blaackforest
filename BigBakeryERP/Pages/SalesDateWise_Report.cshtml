@@ -1,0 +1,376 @@
+@page
+@model BigBakeryERP.Pages.SalesDateWiseReportModel
+@{
+    ViewData["Title"] = "Sales Date Wise Report";
+}
+
+@section Styles {
+<style>
+    .report-filter-bar { background: #fff; padding: 15px; border-bottom: 1px solid #eee; margin-bottom: 20px; }
+    .report-filter-bar label { font-weight: 600; font-size: 13px; color: #555; }
+    
+    .summary-card { background: #fff; border-radius: 8px; padding: 15px; border-left: 4px solid #337ab7; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .summary-card .title { font-size: 12px; color: #888; text-transform: uppercase; font-weight: 700; }
+    .summary-card .value { font-size: 20px; font-weight: 700; color: #333; margin-top: 5px; }
+    .summary-card.total-sales { border-left-color: #36c6d3; }
+    .summary-card.total-bills { border-left-color: #ed6b75; }
+
+    .chart-container { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; height: 350px; }
+    
+    .table-container { background: #fff; border-radius: 8px; padding: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.05); overflow: hidden; }
+    .table th { background: #f9f9f9; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+    .table td { font-size: 13px; }
+
+    .hourly-section { margin-top: 40px; border-top: 2px dashed #ddd; padding-top: 30px; }
+    .hourly-chart-container { height: 300px; }
+
+    @@media print {
+        .report-filter-bar, .page-sidebar-wrapper, .page-header.navbar, .btn, .tools, .caption-helper,
+        .summary-card, .chart-container, .hourly-section, .portlet-title { display: none !important; }
+        .page-content-wrapper .page-content { margin: 0 !important; padding: 0 !important; }
+        .table-container { box-shadow: none !important; border: none !important; }
+        body { background: #fff !important; }
+        .portlet { border: none !important; margin: 0 !important; padding: 0 !important; }
+        .portlet-body { padding: 0 !important; }
+        .table { border: 1px solid #333 !important; width: 100% !important; }
+        .table th, .table td { border: 1px solid #333 !important; color: #000 !important; }
+    }
+
+</style>
+}
+
+<div class="report-filter-bar no-print">
+    <div class="row align-items-end">
+        <div class="col-md-3 col-sm-6">
+            <label>From Date</label>
+            <input type="date" id="fromDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <label>To Date</label>
+            <input type="date" id="toDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        </div>
+
+        <div class="col-md-6 col-sm-12 mt-3 mt-md-0 d-flex gap-2 justify-content-md-end">
+            <button class="btn btn-primary" onclick="loadReport()">
+                <i class="fa fa-search"></i> Search Report
+            </button>
+            <button class="btn btn-default" onclick="window.print()">
+                <i class="fa fa-print"></i> Print Report
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="summary-card total-sales">
+            <div class="title">Total Gross Sales</div>
+            <div class="value">₹<span id="sum_gross">0.00</span></div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="summary-card total-bills">
+            <div class="title">Total Bills</div>
+            <div class="value"><span id="sum_bills">0</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="portlet light bordered chart-container">
+            <div class="portlet-title no-print">
+                <div class="caption">
+                    <i class="fa fa-bar-chart font-blue"></i>
+                    <span class="caption-subject font-blue bold uppercase">Sales Trend</span>
+                </div>
+            </div>
+            <div class="portlet-body">
+                <canvas id="salesChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="portlet light bordered table-container">
+            <div class="portlet-title no-print">
+                <div class="caption">
+                    <i class="fa fa-list font-red"></i>
+                    <span class="caption-subject font-red bold uppercase">Daily Breakdown</span>
+                </div>
+            </div>
+            <div class="portlet-body" style="padding: 0;">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover table-bordered mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">#</th>
+                                <th>Date</th>
+                                <th class="text-center">Bills</th>
+                                <th class="text-right">Gross Amount</th>
+                                <th class="text-right">Discount</th>
+                                <th class="text-right">Tax</th>
+                                <th class="text-right">Net Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report_body">
+                            <tr><td colspan="7" class="text-center text-muted p-4">Select date range and click search</td></tr>
+                        </tbody>
+                        <tfoot id="report_footer" style="background: #f1f1f1; font-weight: 700;">
+                            <!-- Totals here -->
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION: Hourly Breakdown
+═══════════════════════════════════════════════════ -->
+<div class="hourly-section">
+    <div class="portlet light bordered">
+        <div class="portlet-title no-print">
+            <div class="caption">
+                <i class="fa fa-clock-o font-green-sharp"></i>
+                <span class="caption-subject font-green-sharp bold uppercase">Hourly Breakdown</span>
+                <span class="caption-helper">Select a date to view hourly sales</span>
+            </div>
+            <div class="actions">
+                <div class="input-group input-group-sm" style="width: 250px;">
+                    <span class="input-group-addon">Date:</span>
+                    <input type="date" id="hourlyDate" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" onchange="loadHourlyReport()" />
+                </div>
+            </div>
+        </div>
+        <div class="portlet-body">
+            <div class="row">
+                <div class="col-md-7">
+                    <div class="hourly-chart-container">
+                        <canvas id="hourlyChart"></canvas>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="table-scrollable" style="max-height: 300px; overflow-y: auto;">
+                        <table class="table table-hover table-condensed table-bordered">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Time Slot</th>
+                                    <th class="text-center">Bills</th>
+                                    <th class="text-right">Sales Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hourly_body">
+                                <tr><td colspan="3" class="text-center text-muted">Select date to load hourly data</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let myChart = null;
+    let hourlyChart = null;
+
+    $(document).ready(function() {
+        loadReport();
+        loadHourlyReport();
+    });
+
+
+    function loadReport() {
+        const fromDate = $('#fromDate').val();
+        const toDate = $('#toDate').val();
+
+        $.get('?handler=ReportData', { fromDate, toDate }, function(res) {
+            if (!res.success) {
+                alert(res.message || "Failed to load report data");
+                return;
+            }
+
+            renderTable(res.data);
+            renderChart(res.data);
+            renderSummary(res.data);
+        });
+    }
+
+    function renderTable(data) {
+        let html = '';
+        let tBills = 0, tGross = 0, tDisc = 0, tTax = 0, tNet = 0;
+
+        if (data.length === 0) {
+            html = '<tr><td colspan="7" class="text-center text-muted p-4">No data found for this range</td></tr>';
+        } else {
+            data.forEach((row, i) => {
+                tBills += row.bills;
+                tGross += row.gross;
+                tDisc += row.discount;
+                tTax += row.tax;
+                tNet += row.net;
+
+                html += `<tr>
+                    <td>${i+1}</td>
+                    <td><strong>${row.displayDate}</strong></td>
+                    <td class="text-center">${row.bills}</td>
+                    <td class="text-right">₹${fmt(row.gross)}</td>
+                    <td class="text-right text-danger">₹${fmt(row.discount)}</td>
+                    <td class="text-right text-info">₹${fmt(row.tax)}</td>
+                    <td class="text-right" style="font-weight:700;">₹${fmt(row.net)}</td>
+                </tr>`;
+            });
+        }
+
+        $('#report_body').html(html);
+
+        if (data.length > 0) {
+            $('#report_footer').html(`
+                <tr>
+                    <td colspan="2">TOTAL</td>
+                    <td class="text-center">${tBills}</td>
+                    <td class="text-right">₹${fmt(tGross)}</td>
+                    <td class="text-right">₹${fmt(tDisc)}</td>
+                    <td class="text-right">₹${fmt(tTax)}</td>
+                    <td class="text-right">₹${fmt(tNet)}</td>
+                </tr>
+            `);
+        } else {
+            $('#report_footer').html('');
+        }
+    }
+
+    function renderChart(data) {
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        const labels = data.map(d => d.displayDate);
+        const netSales = data.map(d => d.net);
+        const billCounts = data.map(d => d.bills);
+
+        if (myChart) myChart.destroy();
+
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Net Sales (₹)',
+                    data: netSales,
+                    borderColor: '#36c6d3',
+                    backgroundColor: 'rgba(54, 198, 211, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Bills Count',
+                    data: billCounts,
+                    borderColor: '#ed6b75',
+                    backgroundColor: 'transparent',
+                    borderDash: [5, 5],
+                    tension: 0,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        ticks: { callback: value => '₹' + value.toLocaleString() }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: { stepSize: 1 }
+                    }
+                }
+            }
+        });
+    }
+
+    function renderSummary(data) {
+        let tGross = data.reduce((s, r) => s + r.gross, 0);
+        let tBills = data.reduce((s, r) => s + r.bills, 0);
+        $('#sum_gross').text(fmt(tGross));
+        $('#sum_bills').text(tBills);
+    }
+
+
+    // ── Hourly Report Logic ──────────────────────────────────────────────────
+    function loadHourlyReport() {
+        const date = $('#hourlyDate').val();
+        if (!date) return;
+
+        $.get('?handler=HourlyData', { date }, function(res) {
+            if (!res.success) return;
+            renderHourlyChart(res.data);
+            renderHourlyTable(res.data);
+        });
+    }
+
+    function renderHourlyChart(data) {
+        const ctx = document.getElementById('hourlyChart').getContext('2d');
+        const labels = data.map(d => d.timeSlot);
+        const values = data.map(d => d.gross);
+
+        if (hourlyChart) hourlyChart.destroy();
+
+        hourlyChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Hourly Gross Sales (₹)',
+                    data: values,
+                    backgroundColor: '#32c5d2',
+                    borderColor: '#2bb1bc',
+                    borderWidth: 1
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, ticks: { callback: v => '₹' + v.toLocaleString() } }
+                }
+            }
+        });
+    }
+
+    function renderHourlyTable(data) {
+        let html = '';
+        if (data.length === 0) {
+            html = '<tr><td colspan="3" class="text-center text-muted">No sales for this date</td></tr>';
+        } else {
+            data.forEach(row => {
+                html += `<tr>
+                    <td><strong>${row.timeSlot}</strong></td>
+                    <td class="text-center">${row.bills}</td>
+                    <td class="text-right">₹${fmt(row.gross)}</td>
+                </tr>`;
+            });
+
+        }
+        $('#hourly_body').html(html);
+    }
+
+    function fmt(num) {
+
+        return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+</script>
+}

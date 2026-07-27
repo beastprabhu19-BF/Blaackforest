@@ -1,0 +1,461 @@
+@page
+@model BigBakeryERP.Pages.Dashboard_PurchaseModel
+@{
+    ViewData["Title"] = "Purchase Dashboard";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <!-- Portlet Start -->
+        <div class="portlet box blue">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-shopping-cart"></i> Purchase Dashboard
+                </div>
+                <div class="tools">
+                    <a href="javascript:;" class="collapse"> </a>
+                    <a href="javascript:;" class="reload" onclick="loadDashboardData()"> </a>
+                    <a href="javascript:;" class="fullscreen"> </a>
+                </div>
+            </div>
+            <div class="portlet-body">
+                
+                <!-- Filter Section -->
+                <div class="row mb-4" style="margin-bottom: 20px;">
+                    <div class="col-md-3">
+                         <label class="control-label">Supplier</label>
+                        <select id="supplierFilter" class="form-control">
+                            <option value="">All Suppliers</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="control-label">From Date</label>
+                        <input type="date" id="fromDate" class="form-control" value="@DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="control-label">To Date</label>
+                        <input type="date" id="toDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-3" style="margin-top: 25px;">
+                        <button type="button" class="btn btn-primary" onclick="loadDashboardData()">
+                            <i class="fa fa-search"></i> Search
+                        </button>
+                    </div>
+                </div>
+
+                <hr />
+
+                <!-- KPI Tiles - Custom Row for Tiles -->
+                <div class="row" style="margin-bottom: 20px;">
+                    <div class="col-lg-2 col-lg-offset-1 col-md-2 col-md-offset-1 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat blue">
+                            <div class="visual">
+                                <i class="fa fa-shopping-cart"></i>
+                            </div>
+                            <div class="details">
+                                <div class="number">
+                                    <span data-counter="counterup" id="kpi_TotalPurchase">0.00</span>
+                                </div>
+                                <div class="desc"> Total Purchase Value </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat green">
+                            <div class="visual">
+                                <i class="fa fa-file-text"></i>
+                            </div>
+                            <div class="details">
+                                <div class="number">
+                                    <span data-counter="counterup" id="kpi_InvoiceCount">0</span>
+                                </div>
+                                <div class="desc"> Invoices </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat yellow">
+                            <div class="visual">
+                                <i class="fa fa-clock-o"></i>
+                            </div>
+                            <div class="details">
+                                <div class="number">
+                                    <span data-counter="counterup" id="kpi_PendingPO">0</span>
+                                </div>
+                                <div class="desc"> Pending POs (₹ <span id="kpi_PendingPOVal">0</span>) </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <div class="dashboard-stat red">
+                            <div class="visual">
+                                <i class="fa fa-warning"></i>
+                            </div>
+                            <div class="details">
+                                <div class="number">
+                                    <span data-counter="counterup" id="kpi_Returns">0</span>
+                                </div>
+                                <div class="desc"> Returns (₹ <span id="kpi_ReturnsVal">0</span>) </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-2 col-md-2 col-sm-6 col-xs-12">
+                        <a href="/SupplierOutstanding_Purchase" style="text-decoration:none;">
+                            <div class="dashboard-stat red-haze">
+                                <div class="visual">
+                                    <i class="fa fa-money"></i>
+                                </div>
+                                <div class="details">
+                                    <div class="number">
+                                        <span data-counter="counterup" id="kpi_CreditOutstanding">0.00</span>
+                                    </div>
+                                    <div class="desc"> Outstanding Credit </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption">
+                                    <i class="icon-bar-chart font-dark hide"></i>
+                                    <span class="caption-subject font-dark bold uppercase">Purchase Trend</span>
+                                    <span class="caption-helper">Daily Purchase Value</span>
+                                </div>
+                            </div>
+                            <div class="portlet-body">
+                                <div style="height: 350px;">
+                                    <canvas id="chart_Trend"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption">
+                                    <i class="icon-pie-chart font-dark hide"></i>
+                                    <span class="caption-subject font-dark bold uppercase">Category Split</span>
+                                </div>
+                            </div>
+                            <div class="portlet-body">
+                                <div style="height: 350px;">
+                                    <canvas id="chart_Category"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tables Section -->
+                <div class="row">
+                    <!-- Pending POs -->
+                    <div class="col-md-6">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption">
+                                    <i class="icon-share font-dark hide"></i>
+                                    <span class="caption-subject font-dark bold uppercase">Pending Purchase Orders</span>
+                                </div>
+                            </div>
+                            <div class="portlet-body">
+                                <div class="table-scrollable">
+                                    <table class="table table-hover table-light">
+                                        <thead>
+                                            <tr>
+                                                <th> Order No </th>
+                                                <th> Date </th>
+                                                <th> Supplier </th>
+                                                <th style="text-align:right"> Amount </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table_PendingPO"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Low Stock -->
+                    <div class="col-md-6">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption">
+                                    <i class="icon-bulb font-red hide"></i>
+                                    <span class="caption-subject font-red bold uppercase">Low Stock Alerts</span>
+                                </div>
+                            </div>
+                            <div class="portlet-body">
+                                <div class="table-scrollable">
+                                    <table class="table table-hover table-light">
+                                        <thead>
+                                            <tr>
+                                                <th> Item </th>
+                                                <th> Min </th>
+                                                <th> Current </th>
+                                                <th> Status </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table_LowStock"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- Suppliers -->
+                    <div class="col-md-6">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption">
+                                    <i class="icon-users font-dark hide"></i>
+                                    <span class="caption-subject font-dark bold uppercase">Top Suppliers</span>
+                                </div>
+                            </div>
+                            <div class="portlet-body">
+                                <div class="table-scrollable">
+                                    <table class="table table-hover table-light">
+                                        <thead>
+                                            <tr>
+                                                <th> Supplier </th>
+                                                <th> Invoices </th>
+                                                <th style="text-align:right"> Value </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table_Suppliers"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                     <!-- Recent GRNs -->
+                    <div class="col-md-6">
+                        <div class="portlet light bordered">
+                            <div class="portlet-title">
+                                <div class="caption">
+                                    <i class="icon-docs font-dark hide"></i>
+                                    <span class="caption-subject font-dark bold uppercase">Recent GRNs</span>
+                                </div>
+                            </div>
+                            <div class="portlet-body">
+                                <div class="table-scrollable">
+                                    <table class="table table-hover table-light">
+                                        <thead>
+                                            <tr>
+                                                <th> Bill No </th>
+                                                <th> Date </th>
+                                                <th> Supplier </th>
+                                                <th style="text-align:right"> Amount </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table_RecentGRN"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <!-- Portlet End -->
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        var chartTrendInstance = null;
+        var chartCategoryInstance = null;
+
+        $(document).ready(function () {
+            // Load Suppliers first
+            $.get('?handler=Suppliers', function(res){
+                var opts = '<option value="">All Suppliers</option>';
+                if(Array.isArray(res)) {
+                    res.forEach(function(x){
+                        opts += `<option value="${x.id}">${x.name}</option>`;
+                    });
+                }
+                $('#supplierFilter').html(opts);
+                
+                // Load Dashboard Data after suppliers loaded
+                loadDashboardData();
+            });
+        });
+
+        function loadDashboardData() {
+            var fromDate = $('#fromDate').val();
+            var toDate = $('#toDate').val();
+            var supplierId = $('#supplierFilter').val();
+
+            // Show loading state (optional: add a spinner to the portlet)
+            console.log("Loading dashboard data...");
+            
+            var params = {
+                fromDate: fromDate,
+                toDate: toDate,
+                supplierId: supplierId
+            };
+
+            $.get('?handler=DashboardData', params, function (res) {
+                if (res.success) {
+                    $('#dashboard_error_alert').hide();
+                    
+                    // Robust detection of KPI object (handling various naming policies)
+                    var kpi = res.data.kpIs || res.data.kpis || res.data.KPIs;
+                    var trend = res.data.trend || res.data.Trend;
+                    var catSales = res.data.categorySales || res.data.CategorySales;
+
+                    renderKPIs(kpi);
+                    renderCharts(trend || {}, catSales || {});
+                    renderTables(res.data);
+                } else {
+                    showDashboardError(res.message);
+                }
+            }).fail(function(jqXHR) {
+                showDashboardError("Network Error or Server Exception: " + jqXHR.statusText);
+            });
+        }
+
+        function showDashboardError(msg) {
+            console.error("Dashboard Error: " + msg);
+            if($('#dashboard_error_alert').length == 0) {
+                $('.portlet-body').prepend(`<div id="dashboard_error_alert" class="alert alert-danger"><strong>Error!</strong> <span></span></div>`);
+            }
+            $('#dashboard_error_alert span').text(msg);
+            $('#dashboard_error_alert').show();
+        }
+
+        function renderKPIs(kpi) {
+            if(!kpi) return;
+            $('#kpi_TotalPurchase').text("₹ " + (kpi.totalPurchase || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }));
+            $('#kpi_InvoiceCount').text(kpi.invoiceCount || 0);
+            $('#kpi_PendingPO').text(kpi.pendingPO_Count || 0);
+            $('#kpi_PendingPOVal').text((kpi.pendingPO_Value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }));
+            $('#kpi_Returns').text(kpi.returns_Count || 0);
+            $('#kpi_ReturnsVal').text((kpi.returns_Value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }));
+            $('#kpi_CreditOutstanding').text((kpi.creditOutstanding || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }));
+        }
+
+        function renderCharts(trend, cats) {
+            // Trend Chart
+            var ctxT = document.getElementById('chart_Trend').getContext('2d');
+            if (chartTrendInstance) chartTrendInstance.destroy();
+            
+            chartTrendInstance = new Chart(ctxT, {
+                type: 'line',
+                data: {
+                    labels: trend.labels || [],
+                    datasets: [{
+                        label: 'Purchase Value',
+                        data: trend.values || [],
+                        borderColor: '#3598dc', // Portlet Blue
+                        backgroundColor: 'rgba(53, 152, 220, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Category Chart
+            var ctxC = document.getElementById('chart_Category').getContext('2d');
+            if (chartCategoryInstance) chartCategoryInstance.destroy();
+            
+            // Colors
+            var colors = ['#3598dc', '#32c5d2', '#e7505a', '#f4d03f', '#8e44ad', '#34495e', '#2ecc71', '#e67e22'];
+
+            chartCategoryInstance = new Chart(ctxC, {
+                type: 'doughnut',
+                data: {
+                    labels: cats.labels || [],
+                    datasets: [{
+                        data: cats.values || [],
+                        backgroundColor: colors.slice(0, (cats.labels || []).length)
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function renderTables(data) {
+            // Pending POs
+            let htmlPO = '';
+            let listPO = data.pendingOrderList || [];
+            if(listPO.length == 0) htmlPO = '<tr><td colspan="4" class="text-center">No Pending Orders</td></tr>';
+            else {
+                listPO.forEach(x => {
+                    htmlPO += `
+                        <tr>
+                            <td><span class="bold theme-font">#${x.orderNo}</span></td>
+                            <td>${x.date}</td>
+                            <td>${x.supplier}</td>
+                            <td style="text-align:right">₹${x.amount.toLocaleString()}</td>
+                        </tr>`;
+                });
+            }
+            $('#table_PendingPO').html(htmlPO);
+
+            // Low Stock
+            let htmlLS = '';
+            let listLS = data.lowStockList || [];
+            if(listLS.length == 0) htmlLS = '<tr><td colspan="4" class="text-center text-success">Stock Levels OK</td></tr>';
+            else {
+                listLS.forEach(x => {
+                    htmlLS += `
+                        <tr>
+                            <td><span class="bold text-danger">${x.item}</span></td>
+                            <td><span class="label label-sm label-info">${x.min} ${x.unit}</span></td>
+                            <td><span class="bold text-danger">${x.current} ${x.unit}</span></td>
+                            <td><span class="label label-sm label-danger">Low Refill</span></td>
+                        </tr>`;
+                });
+            }
+            $('#table_LowStock').html(htmlLS);
+            
+            // Suppliers
+            let htmlSup = '';
+            let listSup = data.supplierPerformance || [];
+            if(listSup.length == 0) htmlSup = '<tr><td colspan="3" class="text-center">No Data</td></tr>';
+            else {
+                listSup.forEach(x => {
+                     htmlSup += `
+                        <tr>
+                            <td><span class="bold">${x.supplier}</span></td>
+                            <td>${x.invoices}</td>
+                            <td style="text-align:right">₹${x.value.toLocaleString()}</td>
+                        </tr>`;
+                });
+            }
+             $('#table_Suppliers').html(htmlSup);
+
+              // Recent GRNs
+            let htmlGRN = '';
+            let listGRN = data.recentGRNs || [];
+             if(listGRN.length == 0) htmlGRN = '<tr><td colspan="4" class="text-center">No GRNs</td></tr>';
+             else {
+                listGRN.forEach(x => {
+                    htmlGRN += `
+                        <tr>
+                            <td><span class="bold text-primary">#${x.billNo}</span></td>
+                            <td>${x.date}</td>
+                            <td>${x.supplier}</td>
+                            <td style="text-align:right">₹${x.amount.toLocaleString()}</td>
+                        </tr>`;
+                });
+            }
+            $('#table_RecentGRN').html(htmlGRN);
+        }
+
+    </script>
+}

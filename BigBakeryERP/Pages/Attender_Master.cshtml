@@ -1,0 +1,165 @@
+@page
+@model BigBakeryERP.Pages.AttenderMasterModel
+@{
+    ViewData["Title"] = "Attender Master";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        .d-flex.mb-3 {
+            display: flex;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <!-- ✅ Attender List -->
+        <div class="col-lg-8 col-md-6 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-users"></i> Attender Master
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <div class="d-flex mb-3" style="gap: 0.5rem; width: 60%;">
+                        <input type="text" id="searchAttender" class="form-control form-control-sm" placeholder="Search Attender..." />
+                        <button type="button" id="resetSearch" class="btn btn-sm btn-secondary">Reset</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="attenderTable" class="table table-striped table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Name</th>
+                                    <th>Branch</th>
+                                    <th>Phone Number</th>
+                                    <th>Status</th>
+                                    <th style="width:70px;">Edit</th>
+                                    <th style="width:70px;">Delete</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.AttenderList != null && Model.AttenderList.Count > 0)
+                                {
+                                    foreach (var item in Model.AttenderList)
+                                    {
+                                        <tr>
+                                            <td>@item.Code</td>
+                                            <td>@item.Name</td>
+                                            <td>@item.BranchName</td>
+                                            <td>@item.PhoneNumber</td>
+                                            <td class="text-center">
+                                                @if (item.IsActive)
+                                                {
+                                                    <span class="label label-sm label-success">Active</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="label label-sm label-danger">Inactive</span>
+                                                }
+                                            </td>
+                                            <td class="text-center">
+                                                <a asp-page-handler="Edit" asp-route-id="@item.AttId" class="text-primary" title="Edit">
+                                                    <i class="fa fa-pencil-square-o fa-lg"></i>
+                                                </a>
+                                            </td>
+                                            <td class="text-center">
+                                                <form method="post" asp-page-handler="Delete" asp-route-id="@item.AttId"
+                                                      style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this Attender?');">
+                                                    <button type="submit" class="btn" style="border: none; background: none; padding: 0;" title="Delete">
+                                                        <i class="fa fa-trash fa-lg text-danger"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted">No records found</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ✅ Add/Edit Form -->
+        <div class="col-lg-4 col-md-12 mb-3">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption bold text-uppercase">
+                        <i class="fa fa-plus-circle"></i> @(Model.Form.AttId > 0 ? "Edit Attender" : "Add Attender")
+                    </div>
+                </div>
+
+                <div class="portlet-body">
+                    <form method="post">
+                        <input type="hidden" asp-for="Form.AttId" />
+
+                        <div class="form-group mb-3">
+                            <label class="control-label">Attender Code</label>
+                            <input asp-for="Form.Code" class="form-control" placeholder="Enter Attender Code" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="control-label">Attender Name</label>
+                            <input asp-for="Form.Name" class="form-control" placeholder="Enter Attender Name" required />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="control-label">Phone Number</label>
+                            <input asp-for="Form.PhoneNumber" class="form-control" placeholder="Enter Phone Number" />
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <div class="md-checkbox" style="margin-top: 5px;">
+                                <input type="checkbox" asp-for="Form.IsActive" id="isActiveCheck" class="md-check">
+                                <label for="isActiveCheck">
+                                    <span></span>
+                                    <span class="check"></span>
+                                    <span class="box"></span> Active
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-actions d-flex">
+                            <button type="submit" class="btn btn-success w-50">
+                                <i class="fa fa-check"></i> Save
+                            </button>
+                            <a asp-page="./Attender_Master" class="btn btn-secondary w-50">
+                                <i class="fa fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $("#searchAttender").on("keyup", function () {
+                var value = $(this).val().toLowerCase();
+                $("#attenderTable tbody tr").filter(function () {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+                });
+            });
+
+            $("#resetSearch").on("click", function () {
+                $("#searchAttender").val("");
+                $("#attenderTable tbody tr").show();
+            });
+        });
+    </script>
+}

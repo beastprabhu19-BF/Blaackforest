@@ -1,0 +1,374 @@
+@page
+@model BigBakeryERP.Pages.Dispatch_GenreportModel
+@{
+    ViewData["Title"] = "Dispatch General Report";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dispatch General Report</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        .portlet { margin-bottom: 20px; border: 1px solid #e7ecf1; border-radius: 4px; background-color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .portlet.box.red { border: 1px solid #e7505a; }
+        .portlet > .portlet-title { padding: 10px 15px; min-height: 48px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #eef1f5; }
+        .portlet.box.red > .portlet-title { background-color: #e7505a; color: #fff; border-bottom: none; }
+        .portlet > .portlet-title > .caption { font-size: 16px; line-height: 18px; font-weight: 700; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+        .portlet > .portlet-body { padding: 15px; background-color: #fff; }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            display: block;
+            color: #333;
+            font-size: 13px;
+        }
+        .form-control {
+            width: 100%;
+            height: 34px;
+            padding: 6px 12px;
+            background-color: #fff;
+            border: 1px solid #c2cad8;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #555;
+        }
+        .btn {
+            display: inline-block;
+            padding: 6px 12px;
+            margin-bottom: 0;
+            font-size: 13px;
+            font-weight: bold;
+            text-align: center;
+            vertical-align: middle;
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            height: 34px;
+            line-height: 20px;
+        }
+        .btn-red {
+            color: #fff;
+            background-color: #e7505a;
+            border-color: #e7505a;
+        }
+        .btn-red:hover {
+            background-color: #e12632;
+            border-color: #e12632;
+        }
+        .btn-success {
+            color: #fff;
+            background-color: #26C281;
+            border-color: #26C281;
+        }
+        .btn-success:hover {
+            background-color: #21a06a;
+            border-color: #21a06a;
+        }
+
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .report-table th, .report-table td {
+            border: 1px solid #e7ecf1;
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        .report-table th {
+            background-color: #fbfcfd;
+            font-weight: bold;
+            color: #333;
+            text-transform: uppercase;
+            font-size: 12px;
+            border-bottom: 2px solid #e7ecf1;
+        }
+        .report-table tr:hover {
+            background-color: #f9fafc;
+        }
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .badge-prod { background-color: #e3f2fd; color: #1565c0; }
+        .badge-icing { background-color: #fce4ec; color: #c2185b; }
+        .badge-store { background-color: #efebe9; color: #4e342e; }
+        .badge-sales { background-color: #efe8ff; color: #512da8; }
+        
+        .row-flex {
+            display: flex;
+            flex-wrap: wrap;
+            margin-right: -10px;
+            margin-left: -10px;
+        }
+        .col-flex-2 {
+            flex: 0 0 16.666%;
+            max-width: 16.666%;
+            padding: 0 10px;
+        }
+        .col-flex-3 {
+            flex: 0 0 25%;
+            max-width: 25%;
+            padding: 0 10px;
+        }
+        .col-flex-4 {
+            flex: 0 0 33.333%;
+            max-width: 33.333%;
+            padding: 0 10px;
+        }
+        .col-flex-12 {
+            flex: 0 0 100%;
+            max-width: 100%;
+            padding: 0 10px;
+        }
+        
+        @@media (max-width: 768px) {
+            .col-flex-2, .col-flex-3, .col-flex-4 {
+                flex: 0 0 100%;
+                max-width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid" style="padding: 15px;">
+        <!-- Filters Box -->
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fas fa-filter"></i> Report Filter Criteria
+                </div>
+            </div>
+            <div class="portlet-body">
+                <form method="post" id="filterForm">
+                    <div class="row-flex">
+                        <!-- From Date -->
+                        <div class="col-flex-2 form-group">
+                            <label>From Date</label>
+                            <input type="date" class="form-control" id="FromDateFilter" name="FromDateFilter" value="@Model.FromDateFilter" />
+                        </div>
+                        
+                        <!-- To Date -->
+                        <div class="col-flex-2 form-group">
+                            <label>To Date</label>
+                            <input type="date" class="form-control" id="ToDateFilter" name="ToDateFilter" value="@Model.ToDateFilter" />
+                        </div>
+
+
+
+                        <!-- Source Dropdown -->
+                        <div class="col-flex-2 form-group">
+                            <label>Source Department</label>
+                            <select class="form-control" id="SourceFilter" name="SourceFilter">
+                                <option value="">All Sources</option>
+                                @foreach(var src in Model.SourceDepartmentList)
+                                {
+                                    var optValue = $"{src.Type}:{src.Id}";
+                                    <option value="@optValue" selected="@(Model.SourceFilter == optValue)">@src.Name (@src.Type)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Branch Dropdown -->
+                        <div class="col-flex-2 form-group">
+                            <label>Branch</label>
+                            <select class="form-control" name="BranchFilter">
+                                <option value="">All Branches</option>
+                                @foreach(var b in Model.BranchList)
+                                {
+                                    <option value="@b.BranchCode" selected="@(Model.BranchFilter == b.BranchCode)">@b.BranchName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Dispatch No Dropdown -->
+                        <div class="col-flex-2 form-group">
+                            <label>Dispatch No</label>
+                            <select class="form-control" id="DispatchNoFilter" name="DispatchNoFilter">
+                                <option value="">All Dispatches</option>
+                                @foreach (var dNo in Model.DispatchNoList)
+                                {
+                                    <option value="@dNo" selected="@(Model.DispatchNoFilter == dNo)">@dNo</option>
+                                }
+                            </select>
+                        </div>
+
+
+
+                        <!-- Type Dropdown -->
+                        <div class="col-flex-2 form-group">
+                            <label>Type / Flow</label>
+                            <select class="form-control" name="TypeFilter">
+                                <option value="">All Types</option>
+                                <option value="ProdToProd" selected="@(Model.TypeFilter == "ProdToProd")">Prod to Prod</option>
+                                <option value="ProdToBranch" selected="@(Model.TypeFilter == "ProdToBranch")">Prod to Branch</option>
+                                <option value="IcingToBranch" selected="@(Model.TypeFilter == "IcingToBranch")">Icing to Branch</option>
+                                <option value="IcingToOrder" selected="@(Model.TypeFilter == "IcingToOrder")">Icing to Order</option>
+                                <option value="StoreToProd" selected="@(Model.TypeFilter == "StoreToProd")">Store to Prod</option>
+                                <option value="StoreToBranch" selected="@(Model.TypeFilter == "StoreToBranch")">Store to Branch</option>
+                                <option value="StoreToIcing" selected="@(Model.TypeFilter == "StoreToIcing")">Store to Icing</option>
+                                <option value="StoreToStore" selected="@(Model.TypeFilter == "StoreToStore")">Store to Store</option>
+                                <option value="ShopToShop" selected="@(Model.TypeFilter == "ShopToShop")">Shop to Shop</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row-flex" style="margin-top: 5px;">
+                        <div class="col-flex-12" style="text-align: right;">
+                            <button type="submit" class="btn btn-red">
+                                <i class="fas fa-search"></i> Search / Apply Filters
+                            </button>
+                            <a href="/DispatchGenreport_Acc" class="btn" style="background-color: #e1e5ec; color: #666; border: 1px solid #adbec6; margin-left: 5px;">
+                                <i class="fas fa-undo"></i> Reset
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Results Table Box -->
+        <div class="portlet box red" style="margin-top: 20px;">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fas fa-list-alt"></i> Dispatch Records Listing
+                </div>
+            </div>
+            <div class="portlet-body">
+                <div class="table-responsive">
+                    @if(Model.Dispatches != null && Model.Dispatches.Count > 0)
+                    {
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th>Dispatch No</th>
+                                    <th>Date</th>
+                                    <th>Source</th>
+                                    <th>Branch</th>
+                                    <th>Vehicle</th>
+                                    <th>Employee</th>
+                                    <th style="width: 25%;">Items / Transfers</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach(var item in Model.Dispatches)
+                                {
+                                    <tr>
+                                        <td style="font-weight: bold; color: #222;">#@item.DispatchNo</td>
+                                        <td>@item.DispatchDate</td>
+                                        <td>
+                                            @if(item.Source == "Production")
+                                            {
+                                                <span class="badge badge-prod"><i class="fas fa-industry"></i> Production</span>
+                                            }
+                                            else if(item.Source == "Icing")
+                                            {
+                                                <span class="badge badge-icing"><i class="fas fa-birthday-cake"></i> Icing</span>
+                                            }
+                                            else if(item.Source == "Store")
+                                            {
+                                                <span class="badge badge-store"><i class="fas fa-warehouse"></i> Store</span>
+                                            }
+                                            else if(item.Source == "Sales")
+                                            {
+                                                <span class="badge badge-sales"><i class="fas fa-shopping-cart"></i> Sales</span>
+                                            }
+                                            else 
+                                            {
+                                                <span class="badge" style="background-color:#eee; color:#666;">@item.Source</span>
+                                            }
+                                        </td>
+                                        <td style="font-weight: 600; color: #444;">@item.Branch</td>
+                                        <td>@item.VehicleNo</td>
+                                        <td>@item.EmpName</td>
+                                        <td>
+                                            <span style="font-family: monospace; font-size: 12px; color: #555;">@item.ItemDetail</span>
+                                        </td>
+                                        <td>
+                                            <form method="post" asp-page-handler="Download" asp-route-id="@item.DispatchId" asp-route-itemDetail="@item.ItemDetail" style="display:inline;">
+                                                <button type="submit" class="btn btn-success" style="height:28px; padding: 2px 8px; font-size:11px; line-height:22px;" title="Download Excel Details">
+                                                    <i class="fas fa-file-excel"></i> Excel
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <div style="padding: 20px; text-align: center; color: #888; font-size: 14px;">
+                            @if(string.IsNullOrEmpty(Model.DispatchNoFilter))
+                            {
+                                <i class="fas fa-info-circle fa-2x" style="color: #3598dc; margin-bottom: 10px; display: block;"></i>
+                                <span>Please select a Dispatch No from the filter criteria to fetch and view records.</span>
+                            }
+                            else
+                            {
+                                <i class="fas fa-info-circle fa-2x" style="color: #e7505a; margin-bottom: 10px; display: block;"></i>
+                                <span>No dispatch records found matching the selected dispatch number.</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            function loadDispatchNumbers() {
+                var fromDate = $('#FromDateFilter').val();
+                var toDate = $('#ToDateFilter').val();
+                var sourceFilter = $('#SourceFilter').val();
+
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=DispatchNos',
+                    data: {
+                        fromDate: fromDate,
+                        toDate: toDate,
+                        sourceFilter: sourceFilter
+                    },
+                    success: function(data) {
+                        var $select = $('#DispatchNoFilter');
+                        var currentVal = $select.val();
+                        $select.empty();
+                        $select.append('<option value="">All Dispatches</option>');
+                        if (data && data.length > 0) {
+                            $.each(data, function(i, dNo) {
+                                var selected = (dNo === currentVal) ? 'selected="selected"' : '';
+                                $select.append('<option value="' + dNo + '" ' + selected + '>' + dNo + '</option>');
+                            });
+                        }
+                    },
+                    error: function() {
+                        console.error('Error loading dispatch numbers');
+                    }
+                });
+            }
+
+            // Bind change events to load dispatch numbers
+            $('#FromDateFilter, #ToDateFilter, #SourceFilter').on('change', function() {
+                loadDispatchNumbers();
+            });
+        });
+    </script>
+}

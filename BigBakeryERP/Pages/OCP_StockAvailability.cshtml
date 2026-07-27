@@ -1,0 +1,730 @@
+@page
+@model BigBakeryERP.Pages.OcpStockAvailabilityModel
+@{
+    ViewData["Title"] = "OCP Stock Availability";
+}
+
+@section Styles {
+<style>
+    :root {
+        --primary:      #2563eb;
+        --primary-hover:#1d4ed8;
+        --secondary:    #64748b;
+        --success:      #10b981;
+        --danger:       #ef4444;
+        --warning:      #f59e0b;
+        --background:   #f8fafc;
+        --surface:      #ffffff;
+        --border:       #e2e8f0;
+        --text-main:    #0f172a;
+        --text-muted:   #64748b;
+    }
+    /* body removed to fix sidebar whitespace */
+    .saas-container { padding: 10px 20px 20px 20px; }
+
+    /* KPI Cards */
+    .ocp-kpi-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:20px;
+                    display:flex; align-items:center; box-shadow:0 1px 3px rgba(0,0,0,.05);
+                    transition:transform .2s; }
+    .ocp-kpi-card:hover { transform:translateY(-2px); box-shadow:0 4px 6px -1px rgba(0,0,0,.1); }
+    .kpi-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center;
+                justify-content:center; font-size:22px; margin-right:16px; flex-shrink:0; }
+    .kpi-icon.blue   { background:#eff6ff; color:var(--primary); }
+    .kpi-icon.green  { background:#ecfdf5; color:var(--success); }
+    .kpi-icon.red    { background:#fef2f2; color:var(--danger); }
+    .kpi-icon.amber  { background:#fffbeb; color:var(--warning); }
+    .kpi-content h3  { margin:0; font-size:26px; font-weight:700; }
+    .kpi-content p   { margin:0; font-size:12px; color:var(--text-muted); font-weight:600;
+                       text-transform:uppercase; letter-spacing:.5px; }
+
+    /* SaaS Panel (Now uses portlet structure) */
+    .saas-panel { background:var(--surface); border-radius:12px; border:1px solid var(--border);
+                  box-shadow:0 2px 4px rgba(0,0,0,.02); margin-bottom:24px; overflow:hidden; }
+    .saas-panel-header { padding:14px 20px; border-bottom:1px solid var(--border);
+                         display:flex; justify-content:space-between; align-items:center; background:#fdfdfe; }
+    .saas-panel-title  { font-size:15px; font-weight:600; color:var(--text-main); display:flex; align-items:center; gap:8px; }
+    .saas-panel-body   { padding:20px; }
+
+    /* Form */
+    .form-label { font-size:11px; font-weight:600; color:var(--secondary);
+                  text-transform:uppercase; letter-spacing:.5px; margin-bottom:5px; display:block; }
+    .form-control { border-radius:6px; border:1px solid #cbd5e1; padding:8px 12px;
+                    font-size:14px; transition:all .2s; box-shadow:none; }
+    .form-control:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,.1); outline:none; }
+
+    /* Buttons */
+    .btn-ocp { padding:9px 16px; border-radius:6px; font-size:13px; font-weight:500;
+               transition:all .2s; border:none; display:inline-flex; align-items:center;
+               justify-content:center; gap:7px; cursor:pointer; white-space:nowrap; }
+    .btn-ocp-primary { background:var(--primary); color:#fff; }
+    .btn-ocp-primary:hover { background:var(--primary-hover); box-shadow:0 4px 6px -1px rgba(37,99,235,.2); }
+    .btn-ocp-outline { background:#fff; border:1px solid #cbd5e1; color:var(--text-main); }
+    .btn-ocp-outline:hover { background:#f8fafc; border-color:#94a3b8; }
+    .btn-ocp-success { background:var(--success); color:#fff; }
+    .btn-ocp-success:hover { background:#059669; box-shadow:0 4px 6px -1px rgba(16,185,129,.3); }
+    .btn-ocp-danger  { background:var(--danger); color:#fff; }
+    .btn-ocp-danger:hover  { background:#dc2626; }
+    .btn-ocp:disabled, .btn-ocp[disabled] { opacity:.5; cursor:not-allowed; }
+
+    /* Table */
+    .ocp-grid-wrap { max-height:520px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; }
+    .saas-table { width:100%; margin:0; border-collapse:separate; border-spacing:0; }
+    .saas-table th { position:sticky; top:0; background:#f8fafc; color:var(--secondary);
+                     font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
+                     padding:11px 12px; border-bottom:2px solid var(--border); z-index:5; }
+    .saas-table td { padding:11px 12px; vertical-align:middle; border-bottom:1px solid var(--border); font-size:13px; }
+    .saas-table tbody tr:hover { background:#f8fafc; }
+    .saas-table tbody tr:last-child td { border-bottom:none; }
+
+    /* Status Badges */
+    .badge-ocp { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700;
+                 text-transform:uppercase; letter-spacing:.4px; white-space:nowrap; }
+    .badge-avail   { background:#ecfdf5; color:#059669; border:1px solid #6ee7b7; }
+    .badge-needed  { background:#fef2f2; color:#dc2626; border:1px solid #fca5a5; }
+    .badge-low     { background:#fffbeb; color:#d97706; border:1px solid #fcd34d; }
+    .badge-unknown { background:#f1f5f9; color:#64748b; }
+
+    /* Production Qty cell */
+    .cell-prod-needed  { background:#fef2f2; color:#dc2626; font-weight:700; text-align:right;
+                         padding-right:16px !important; border-radius:4px; }
+    .cell-prod-zero    { background:#ecfdf5; color:#059669; font-weight:700; text-align:right;
+                         padding-right:16px !important; border-radius:4px; }
+
+    /* Alert box */
+    .ocp-alert { border-radius:8px; padding:13px 18px; margin-bottom:20px;
+                 border:1px solid transparent; display:flex; align-items:center; gap:10px; font-size:14px; }
+    .ocp-alert.info    { background:#eff6ff; border-color:#bfdbfe; color:#1e40af; }
+    .ocp-alert.success { background:#ecfdf5; border-color:#a7f3d0; color:#065f46; }
+    .ocp-alert.warning { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+    .ocp-alert.danger  { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
+
+    /* Plan confirmation banner */
+    .plan-banner { background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);
+                   border:2px solid #6ee7b7; border-radius:12px; padding:24px;
+                   text-align:center; margin-bottom:24px; }
+    .plan-banner .plan-id { font-size:36px; font-weight:800; color:#059669; }
+    .plan-banner .plan-label { font-size:13px; color:#065f46; font-weight:600; text-transform:uppercase; }
+    .plan-banner .plan-meta  { font-size:13px; color:#047857; margin-top:6px; }
+
+    /* Empty state */
+    .ocp-empty { padding:50px 20px; text-align:center; color:var(--secondary); }
+    .ocp-empty i { font-size:48px; color:#cbd5e1; margin-bottom:12px; display:block; }
+    .ocp-empty h5 { font-size:15px; font-weight:600; margin-bottom:6px; }
+    .ocp-empty p  { font-size:13px; margin:0; }
+
+    /* Breadcrumb */
+    .ocp-breadcrumb { font-size:12px; color:var(--text-muted); margin-bottom:18px; }
+    .ocp-breadcrumb span { margin:0 6px; }
+
+    /* Editable Input */
+    .input-edit {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 4px 8px;
+        text-align: right;
+        font-weight: 700;
+        color: var(--danger);
+        background: #fff;
+        height: 32px;
+    }
+    .input-edit:focus {
+        border-color: var(--primary);
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(37,99,235,.1);
+    }
+    /* Pending sub-label inside Consolidated Demand cell */
+    .pending-sub {
+        display: none;
+        font-size: 10px;
+        font-weight: 700;
+        color: #92400e;
+        background: #fffbeb;
+        border: 1px solid #fcd34d;
+        border-radius: 4px;
+        padding: 1px 6px;
+        margin-top: 3px;
+        white-space: nowrap;
+    }
+</style>
+}
+
+<div class="saas-container">
+    @* ── Breadcrumb ─────────────────────────────────────────────────────────────── *@
+    <div class="ocp-breadcrumb">
+        <i class="fa fa-home"></i>
+        <span>›</span> Production
+        <span>›</span> OCP Planning
+        <span>›</span> <strong>Stock Availability Check</strong>
+    </div>
+
+    @* ── Alert Banner ───────────────────────────────────────────────────────────── *@
+    @if (!string.IsNullOrEmpty(Model.AlertMessage))
+    {
+        <div class="ocp-alert @Model.AlertType">
+            <i class="fa fa-@(Model.AlertType == "success" ? "check-circle" : Model.AlertType == "danger" ? "times-circle" : "info-circle")"></i>
+            @Model.AlertMessage
+        </div>
+    }
+
+@* ── Production Plan Confirmation Banner ────────────────────────────────────── *@
+@if (Model.PlanGenerated && Model.GeneratedPlanId.HasValue)
+{
+    <div class="plan-banner">
+        <div class="plan-label">Production Plan Generated</div>
+        <div class="plan-id"># @Model.GeneratedPlanId</div>
+        <div class="plan-meta">
+            <i class="fa fa-calendar"></i> Plan Date: @(Model.Filter.ProductionDate?.ToString("dd MMM yyyy") ?? DateTime.Today.ToString("dd MMM yyyy"))
+            &nbsp;&nbsp;|&nbsp;&nbsp;
+            <i class="fa fa-truck"></i> Delivery Date: @(Model.Filter.DeliveryDate?.ToString("dd MMM yyyy") ?? "—")
+        </div>
+        <div style="margin-top:18px;">
+            <a class="btn-ocp btn-ocp-success" href="/OCP_StockAvailability" style="font-weight: 700; padding: 12px 24px; font-size: 14px; text-decoration: none;">
+                <i class="fa fa-arrow-left"></i> Go to OCP
+            </a>
+        </div>
+    </div>
+}
+
+@if (!Model.PlanGenerated)
+{
+@* ── KPI Cards ──────────────────────────────────────────────────────────────── *@
+<div class="row" style="margin-bottom:24px;">
+    <div class="col-md-3">
+        <div class="ocp-kpi-card">
+            <div class="kpi-icon blue"><i class="fa fa-list-ol"></i></div>
+            <div class="kpi-content">
+                <h3 id="kpi-demand">@Model.TotalDemandLines</h3>
+                <p>Demand Lines</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="ocp-kpi-card">
+            <div class="kpi-icon green"><i class="fa fa-archive"></i></div>
+            <div class="kpi-content">
+                <h3 id="kpi-fg">@Model.TotalFgAvailable.ToString("N0")</h3>
+                <p>FG Stock Units</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="ocp-kpi-card">
+            <div class="kpi-icon red"><i class="fa fa-industry"></i></div>
+            <div class="kpi-content">
+                <h3 id="kpi-needed">@Model.LinesNeedingProduction</h3>
+                <p>Lines Need Production</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="ocp-kpi-card">
+            <div class="kpi-icon amber"><i class="fa fa-check-square-o"></i></div>
+            <div class="kpi-content">
+                <h3 id="kpi-covered">@Model.LinesCovered</h3>
+                <p>Lines Stock-Covered</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── SECTION 1: Filter Panel ─────────────────────────────────────────────────── *@
+<form id="form-load" method="post">
+    @Html.AntiForgeryToken()
+    <div class="saas-panel">
+        <div class="saas-panel-header">
+            <div class="saas-panel-title">
+                <i class="fa fa-filter text-primary"></i> Filter &amp; Load
+            </div>
+            @if (Model.ExistingPlanId.HasValue)
+            {
+                <span style="font-size:12px; background:#fef2f2; color:#dc2626; padding:4px 10px;
+                             border-radius:20px; font-weight:600; border:1px solid #fca5a5;">
+                    <i class="fa fa-exclamation-circle"></i>
+                    Plan(s) exist for this date
+                </span>
+            }
+        </div>
+        <div class="saas-panel-body">
+            <div class="row" style="align-items:flex-end;">
+                <div class="col-md-2">
+                    <label class="form-label">OCP Request Date <span style="color:var(--danger);">*</span></label>
+                    <input type="date" name="Filter.DeliveryDate"
+                           value="@(Model.Filter.DeliveryDate?.ToString("yyyy-MM-dd") ?? "")"
+                           class="form-control" required onchange="document.getElementById('btn-load-demand').click()" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Production Date</label>
+                    <input type="date" name="Filter.ProductionDate"
+                           value="@(Model.Filter.ProductionDate?.ToString("yyyy-MM-dd") ?? "")"
+                           class="form-control" />
+                </div>
+                @*
+                <div class="col-md-2">
+                    <label class="form-label">Production Unit</label>
+                    <select asp-for="Filter.ProductionId" class="form-control" asp-items="Model.ProductionUnits" onchange="document.getElementById('btn-load-demand').click()">
+                        <option value="">-- All Units --</option>
+                    </select>
+                </div>
+                *@
+                <div class="col-md-2">
+                    <label class="form-label">Branch</label>
+                    <select asp-for="Filter.BranchId" class="form-control" asp-items="Model.Branches" onchange="document.getElementById('btn-load-demand').click()">
+                        <option value="">-- All Branches --</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Category (optional)</label>
+                    <input type="text" name="Filter.Category"
+                           value="@Model.Filter.Category"
+                           class="form-control" placeholder="e.g. Cakes" />
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label">Buffer %</label>
+                    <input type="number" name="Filter.BufferPercent" min="0" max="100" step="1"
+                           value="@Model.Filter.BufferPercent"
+                           class="form-control" placeholder="0" />
+                </div>
+                <div class="col-md-1" style="padding-bottom:6px;">
+                    <label class="form-label" style="visibility:hidden;">.</label>
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">
+                        <input type="checkbox" name="Filter.ShowOnlyShortage" value="true"
+                               @(Model.Filter.ShowOnlyShortage ? "checked" : "")
+                               id="chk-shortage" style="width:16px;height:16px;cursor:pointer;" />
+                        <label for="chk-shortage" style="font-size:13px; margin:0; cursor:pointer;">
+                            Shortages Only
+                        </label>
+                    </div>
+                </div>
+            </div>
+        @* Form continues to include the grid *@
+
+        <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-load-demand" form="form-load" formaction="?handler=LoadDemand" type="submit"
+                    class="btn-ocp btn-ocp-outline">
+                <i class="fa fa-download"></i> Load OCP Branch Requests
+            </button>
+
+            <button form="form-load" formaction="?handler=Calculate" type="submit"
+                    class="btn-ocp btn-ocp-primary">
+                <i class="fa fa-calculator"></i> Calculate Availability
+            </button>
+
+            @if (Model.CanGenerate)
+            {
+                <button form="form-load" formaction="?handler=GeneratePlan" type="submit"
+                        class="btn-ocp btn-ocp-success"
+                        onclick="return confirmGenerate()">
+                    <i class="fa fa-rocket"></i> 
+                    Generate Production Plan
+                </button>
+            }
+            else
+            {
+                <button class="btn-ocp btn-ocp-outline" disabled title="Production Manager and Admin access required">
+                    <i class="fa fa-lock"></i> Generate Production Plan
+                </button>
+            }
+
+        </div>
+
+        @if (!Model.CanGenerate)
+        {
+            <div style="margin-top:10px; font-size:12px; color:var(--text-muted);">
+                <i class="fa fa-info-circle"></i>
+                Plan generation requires <strong>Production Manager</strong> and <strong>Admin</strong> access.
+                Store Managers have read-only access.
+            </div>
+        }
+    </div>
+</div>
+
+@* ── SECTION 2: Demand & Stock Comparison Grid ──────────────────────────────── *@
+<div class="saas-panel">
+    <div class="saas-panel-header">
+        <div class="saas-panel-title">
+            <i class="fa fa-table text-primary"></i> Demand vs. FG Stock Comparison
+        </div>
+        <div style="font-size:12px; color:var(--text-muted);">
+            @if (Model.CalculationDone)
+            {
+                <span style="background:#eff6ff; color:var(--primary); padding:3px 10px;
+                             border-radius:20px; font-weight:600; font-size:11px;">
+                    <i class="fa fa-check-circle"></i> Calculation Complete
+                </span>
+            }
+            else if (Model.DataLoaded)
+            {
+                <span style="background:#fffbeb; color:#92400e; padding:3px 10px;
+                             border-radius:20px; font-weight:600; font-size:11px;">
+                    <i class="fa fa-clock-o"></i> Demand Loaded — Click Calculate
+                </span>
+            }
+        </div>
+    </div>
+    <div class="saas-panel-body" style="padding:0;">
+
+        @if (Model.StockRows.Any())
+        {
+            <div class="ocp-grid-wrap">
+                <table class="saas-table" id="stock-grid">
+                    <thead>
+                        <tr>
+                            <th style="min-width:120px;">Category</th>
+                            <th style="width:100px; text-align:center;">Type</th>
+                            <th style="min-width:180px;">Product Name</th>
+                            <th style="width:70px; text-align:center;">UOM</th>
+                            <th style="width:130px; text-align:right;">Consolidated Demand</th>
+                            <th style="width:160px; text-align:right;">Dispatch Available Stock</th>
+                            <th style="width:110px; text-align:center;">Branch Stock Info</th>
+                            <th style="width:130px; text-align:right;">Frozen Stock</th>
+                            <th style="width:90px; text-align:center;">% Buffer</th>
+                            <th style="width:90px; text-align:center;">Prod. Buffer</th>
+                            <th style="width:160px; text-align:right;" title="Edit to partially plan this item">Production Required <i class="fa fa-pencil" style="font-size:10px; color:#16a34a;"></i></th>
+                            <th style="width:130px; text-align:center;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.StockRows.Count; i++)
+                        {
+                            var row = Model.StockRows[i];
+                            <tr class="@(row.ProductionRequired > 0 ? "shortage" : "")">
+                                <td>
+                                    <input type="hidden" name="StockRows[@i].ItemId" value="@row.ItemId" />
+                                    <input type="hidden" name="StockRows[@i].ProdBranch" value="@row.ProdBranch" />
+                                    <input type="hidden" name="StockRows[@i].Category" value="@row.Category" />
+                                    <input type="hidden" name="StockRows[@i].ItemName" value="@row.ItemName" />
+                                    <input type="hidden" name="StockRows[@i].Uom" value="@row.Uom" />
+                                    <input type="hidden" name="StockRows[@i].ConsolidatedQty" value="@row.ConsolidatedQty" />
+                                    <input type="hidden" name="StockRows[@i].AvailableFgStock" value="@row.AvailableFgStock" />
+                                    <input type="hidden" name="StockRows[@i].AvailableFrozenStock" value="@row.AvailableFrozenStock" />
+                                    <input type="hidden" name="StockRows[@i].BufferPercent" value="@row.BufferPercent" />
+                                    <input type="hidden" name="StockRows[@i].ProductionBuffer" value="@row.ProductionBuffer" />
+                                    <input type="hidden" name="StockRows[@i].OriginalRequired" value="@row.OriginalRequired" />
+                                    <input type="hidden" name="StockRows[@i].PreviouslyPlanned" value="@row.PreviouslyPlanned" />
+                                    <input type="hidden" name="StockRows[@i].Status" value="@row.Status" />
+
+                                    <span style="font-size:12px; background:#f1f5f9; color:#475569;
+                                                 padding:2px 8px; border-radius:4px; font-weight:600;">
+                                        @row.Category
+                                    </span>
+                                </td>
+                                <td style="text-align:center;">
+                                    @if (row.ProdBranch == "I")
+                                    {
+                                        <span class="badge-ocp" style="background:#fefce8; color:#854d0e; border:1px solid #fef08a; font-size:10px;">
+                                            <i class="fa fa-birthday-cake"></i> ICING
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-ocp" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:10px;">
+                                            <i class="fa fa-industry"></i> PROD
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <div style="font-weight:600; color:var(--text-main);">@row.ItemName</div>
+                                    <div style="font-size:11px; color:var(--text-muted);">ID: @row.ItemId</div>
+                                </td>
+                                <td style="text-align:center; color:var(--text-muted); font-size:12px;">@row.Uom</td>
+                                <td style="text-align:right; font-weight:600;" class="consolidated-demand-cell" data-demand="@row.ConsolidatedQty.ToString("F2")">
+                                    <div>@row.ConsolidatedQty.ToString("N2")</div>
+                                    <div class="pending-sub"><i class="fa fa-clock-o"></i> Pending: <span class="pending-val"></span></div>
+                                </td>
+                                 <td style="text-align:right; font-weight:700; color:#1e293b;">
+                                     @row.AvailableFgStock.ToString("0.###")
+                                 </td>
+                                 <td style="text-align:center;">
+                                     <button type="button" class="btn-ocp btn-ocp-outline btn-branch-stock" data-itemid="@row.ItemId" data-itemname="@row.ItemName" title="Branch Stock Info" style="padding:2px 5px; height:22px; font-size:10px; border-radius:4px;">
+                                         <i class="fa fa-building-o text-primary"></i>
+                                     </button>
+                                 </td>
+                                <td style="text-align:right; font-weight:700; color:#475569;">
+                                     @row.AvailableFrozenStock.ToString("0.###")
+                                    <div style="font-size:10px; color:#64748b; font-weight:normal;">Mapped Total</div>
+                                </td>
+                                <td style="text-align:center; color:var(--text-muted);">
+                                    @(row.BufferPercent > 0 ? row.BufferPercent.ToString("N0") + "%" : "—")
+                                </td>
+                                <td style="text-align:center; color:var(--text-muted);">
+                                    @(row.ProductionBuffer > 0 ? row.ProductionBuffer.ToString("N2") : "—")
+                                </td>
+                                <td style="padding: 5px !important;">
+                                    <input type="number" step="0.01" min="0"
+                                           name="StockRows[@i].ProductionRequired"
+                                           value="@row.ProductionRequired.ToString("F2")"
+                                           data-demand="@row.ConsolidatedQty.ToString("F2")"
+                                           data-original-required="@row.OriginalRequired.ToString("F2")"
+                                           data-previously-planned="@row.PreviouslyPlanned.ToString("F2")"
+                                           class="input-edit prod-required-input"
+                                           title="Reduce to partially plan this item" />
+                                </td>
+                                <td style="text-align:center;">
+                                    @{
+                                         string badgeClass = row.Status switch {
+                                            "Stock Available"  => "badge-avail",
+                                            "Production Needed"=> "badge-needed",
+                                            "Low Stock Alert"  => "badge-low",
+                                            _                  => "badge-unknown"
+                                        };
+                                        string badgeIcon = row.Status switch {
+                                            "Stock Available"  => "fa-check-circle",
+                                            "Production Needed"=> "fa-exclamation-circle",
+                                            "Low Stock Alert"  => "fa-warning",
+                                            _                  => "fa-minus-circle"
+                                        };
+                                    }
+                                    <span class="badge-ocp @badgeClass">
+                                        <i class="fa @badgeIcon"></i> @row.Status
+                                    </span>
+                                </td>
+                            </tr>
+                            @if (row.FrozenStockBreakdown != null && row.FrozenStockBreakdown.Any())
+                            {
+                                foreach (var f in row.FrozenStockBreakdown)
+                                {
+                                    <tr style="background-color: #f1f5f9; border-left: 4px solid #94a3b8; font-size: 11px;">
+                                         <td colspan="2" style="padding-left: 30px; color: #475569;">
+                                            <i class="fa fa-level-up fa-rotate-90" style="margin-right: 8px; color: #94a3b8;"></i>
+                                            @f.ItemName (Frozen)
+                                        </td>
+                                        <td colspan="3"></td>
+                                        <td style="text-align:right; font-weight:600; color: #475569;">
+                                            @f.AvailableQty.ToString("0.###")
+                                        </td>
+                                         <td colspan="6" style="color: #64748b; font-style: italic; padding-left: 10px;">
+                                             Available as FG
+                                         </td>
+                                    </tr>
+                                }
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @* Summary Footer *@
+            <div style="padding:14px 20px; background:#f8fafc; border-top:1px solid var(--border);
+                        display:flex; gap:30px; font-size:13px;">
+                <span><strong>@Model.StockRows.Count</strong> lines loaded</span>
+                <span style="color:var(--success);">
+                    <i class="fa fa-check-circle"></i>
+                    <strong>@Model.LinesCovered</strong> covered by stock
+                </span>
+                <span style="color:var(--danger);">
+                    <i class="fa fa-exclamation-circle"></i>
+                    <strong>@Model.LinesNeedingProduction</strong> need production
+                </span>
+                <span style="color:var(--text-muted);">
+                    Total Production Required:
+                    <strong>@Model.StockRows.Sum(r => r.ProductionRequired).ToString("N2")</strong> units
+                </span>
+            </div>
+        }
+        else
+        {
+            <div class="ocp-empty">
+                <i class="fa fa-balance-scale"></i>
+                <h5>No Data Loaded</h5>
+                <p>Select a Delivery Date and click <strong>Load Consolidated Demand</strong> or
+                   <strong>Calculate Availability</strong> to begin.</p>
+            </div>
+        }
+    </div>
+</div>
+</form>
+
+@* ── SECTION 3: Calculation Engine Info Panel ────────────────────────────────── *@
+<div class="saas-panel">
+    <div class="saas-panel-header">
+        <div class="saas-panel-title">
+            <i class="fa fa-cogs" style="color:var(--secondary);"></i> Calculation Engine Info
+        </div>
+    </div>
+    <div class="saas-panel-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div style="background:#f8fafc; border-radius:8px; padding:16px; border:1px solid var(--border); margin-bottom:16px;">
+                    <div style="font-size:12px; font-weight:700; color:var(--secondary); text-transform:uppercase; margin-bottom:10px;">
+                        <i class="fa fa-database"></i> Data Sources
+                    </div>
+                    <ul style="list-style:none; padding:0; margin:0; font-size:13px;">
+                        <li style="padding:5px 0; border-bottom:1px solid var(--border);">
+                            <i class="fa fa-check text-success"></i>
+                            <strong>Demand:</strong> OCP Branch Requests & Orderform Orders (tblpurchaserequest, tblorder)
+                        </li>
+                        <li style="padding:5px 0;">
+                            <i class="fa fa-check text-success"></i>
+                            <strong>Stock:</strong> Mixed (tblproductionqty / tblicingstock)
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div style="background:#f8fafc; border-radius:8px; padding:16px; border:1px solid var(--border); margin-bottom:16px;">
+                    <div style="font-size:12px; font-weight:700; color:var(--secondary); text-transform:uppercase; margin-bottom:10px;">
+                        <i class="fa fa-formula"></i> Formula
+                    </div>
+                    <div style="font-size:13px;">
+                        <div style="background:#fff; border:1px solid var(--border); border-radius:6px; padding:10px; font-family:monospace; font-size:12px; line-height:1.8;">
+                            Available Stock = SUM(InQty − OutQty)<br/>
+                            Production Required = Demand − Available + (% Buffer of Demand) + Production Buffer<br/>
+                            If result &lt; 0 → Production Required = 0
+                        </div>
+                        <div style="margin-top:10px; font-size:12px; color:var(--text-muted);">
+                            <i class="fa fa-info-circle"></i>
+                            <strong>% Buffer</strong> is dynamic from the settings above. <strong>Production Buffer</strong> is a fixed value from the Item Master.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:14px 18px; font-size:13px; color:#92400e;">
+            <i class="fa fa-shield"></i>
+            <strong>Enterprise Controls:</strong>
+            Duplicate production plans are blocked per delivery date &bull;
+            Stock values are system-calculated and cannot be edited manually &bull;
+            All actions are logged in the audit trail &bull;
+            Plan generation requires Production Manager and Admin access.
+        </div>
+    </div>
+</div>
+}
+
+<!-- Branch Stock Modal -->
+<div class="modal fade" id="branchStockModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: var(--primary); color: white; border-top-left-radius: 6px; border-top-right-radius: 6px;">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true" style="color: white; opacity: 1;">&times;</button>
+                <h4 class="modal-title" style="font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                    <i class="fa fa-building"></i> Branch Stock Info - <span id="modal-item-name"></span>
+                </h4>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <div id="modal-loading" class="text-center" style="display: none; padding: 20px;">
+                    <i class="fa fa-spinner fa-spin fa-2x text-primary" style="margin-bottom: 10px; display: block;"></i>
+                    <span style="color: var(--secondary); font-size: 13px;">Fetching current stock in requested branches...</span>
+                </div>
+                <div id="modal-error" class="alert alert-danger" style="display: none;">
+                    <i class="fa fa-exclamation-triangle"></i> Failed to fetch branch stock details. Please try again.
+                </div>
+                <div id="modal-empty" class="text-center" style="display: none; padding: 20px; color: var(--secondary);">
+                    <i class="fa fa-info-circle fa-2x" style="margin-bottom: 10px; display: block;"></i>
+                    <span>No active branch requests found for this item on the selected request date.</span>
+                </div>
+                <div class="table-responsive" id="modal-table-container">
+                    <table class="saas-table" style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>Branch Name</th>
+                                <th style="width: 120px; text-align: right;">Requested Qty</th>
+                                <th style="width: 120px; text-align: right;">Current Stock</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modal-branch-stock-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer" style="border-top: 1px solid var(--border);">
+                <button type="button" class="btn-ocp btn-ocp-outline" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function confirmGenerate() {
+        return confirm('Generate Production Plan for the selected delivery date?\n\nThis action will create a plan in the Production Module. It cannot be undone for this delivery date.');
+    }
+
+    $(document).ready(function() {
+        $(document).on('click', '.btn-branch-stock', function() {
+            var itemId = $(this).data('itemid');
+            var itemName = $(this).data('itemname');
+            
+            var deliveryDate = $('input[name="Filter.DeliveryDate"]').val();
+            var branchId = $('select[name="Filter.BranchId"]').val() || $('#Filter_BranchId').val();
+
+            $('#modal-item-name').text(itemName);
+            
+            $('#modal-loading').show();
+            $('#modal-error').hide();
+            $('#modal-empty').hide();
+            $('#modal-table-container').hide();
+            $('#modal-branch-stock-body').empty();
+
+            $('#branchStockModal').modal('show');
+
+            $.ajax({
+                type: 'GET',
+                url: '?handler=BranchStockDetails',
+                data: {
+                    itemId: itemId,
+                    deliveryDate: deliveryDate,
+                    branchId: branchId
+                },
+                success: function(data) {
+                    $('#modal-loading').hide();
+                    if (data && data.length > 0) {
+                        var tbody = $('#modal-branch-stock-body');
+                        $.each(data, function(i, row) {
+                            tbody.append('<tr>' +
+                                '<td style="font-weight:600; color:var(--text-main);">' + row.branchName + '</td>' +
+                                '<td style="text-align:right; font-weight:600;">' + row.requestedQty.toFixed(2) + '</td>' +
+                                '<td style="text-align:right; font-weight:700; color:#1e293b;">' + row.currentStock.toFixed(3) + '</td>' +
+                            '</tr>');
+                        });
+                        $('#modal-table-container').show();
+                    } else {
+                        $('#modal-empty').show();
+                    }
+                },
+                error: function() {
+                    $('#modal-loading').hide();
+                    $('#modal-error').show();
+                }
+            });
+        });
+
+        // ── Partial Plan: live Pending sub-label in Consolidated Demand cell ──
+        function initProdRequiredInputs() {
+            document.querySelectorAll('.prod-required-input').forEach(function(input) {
+                var updatePending = function() {
+                    var originalRequired  = parseFloat(input.getAttribute('data-original-required')) || 0;
+                    var previouslyPlanned = parseFloat(input.getAttribute('data-previously-planned')) || 0;
+                    var planned           = parseFloat(input.value) || 0;
+
+                    // Clamp: cannot go below 0
+                    if (planned < 0) { input.value = '0.00'; planned = 0; }
+
+                    var pending = Math.max(0, originalRequired - (previouslyPlanned + planned));
+                    // Find the Consolidated Demand cell in the same row
+                    var tr       = input.closest('tr');
+                    var demandTd = tr.querySelector('.consolidated-demand-cell');
+                    if (!demandTd) return;
+                    var sub = demandTd.querySelector('.pending-sub');
+                    var val = demandTd.querySelector('.pending-val');
+                    if (pending > 0) {
+                        val.textContent = pending.toFixed(2);
+                        sub.style.display = 'block';
+                    } else {
+                        sub.style.display = 'none';
+                    }
+                };
+                input.addEventListener('input', updatePending);
+                input.addEventListener('change', updatePending);
+                updatePending(); // initialise on load
+            });
+        }
+
+        initProdRequiredInputs();
+    });
+</script>
+}
+</div>

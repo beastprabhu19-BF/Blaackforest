@@ -1,0 +1,775 @@
+@page
+@model BigBakeryERP.Pages.DemandTemplateMasterModel
+@{
+    ViewData["Title"] = "Demand Template Brain";
+}
+
+@section Styles {
+    <style>
+        /* Modern SaaS Typography & Colors */
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --background: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        /* Dashboard Cards */
+        .dash-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+            margin-bottom: 24px;
+        }
+        .dash-card:hover { transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .dash-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-right: 16px; }
+        .dash-icon.blue { background: #eff6ff; color: var(--primary); }
+        .dash-icon.green { background: #ecfdf5; color: var(--success); }
+        .dash-icon.purple { background: #faf5ff; color: #9333ea; }
+        .dash-icon.red { background: #fef2f2; color: var(--danger); }
+        .dash-content h3 { margin: 0; font-size: 24px; font-weight: 700; color: var(--text-main); }
+        .dash-content p { margin: 0; font-size: 13px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px;}
+
+        /* Portlet/Panel Structure */
+        .saas-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .saas-panel-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fdfdfe;
+        }
+        .saas-panel-title { font-size: 16px; font-weight: 600; color: var(--text-main); display: flex; align-items: center; gap: 8px;}
+        .saas-panel-body { padding: 20px; }
+
+        /* Form Controls */
+        .form-label { font-size: 12px; font-weight: 600; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+        .form-control { border-radius: 6px; border: 1px solid #cbd5e1; padding: 8px 12px; font-size: 14px; transition: all 0.2s; box-shadow: none; }
+        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        .form-control[readonly] { background-color: #f1f5f9; }
+
+        /* Status Badges */
+        .badge-status { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .badge-draft { background: #f1f5f9; color: #475569; }
+        .badge-active { background: #eff6ff; color: #2563eb; }
+        .badge-locked { background: #fef2f2; color: #ef4444; border: 1px solid #fca5a5; }
+
+        /* Modern Grid */
+        .grid-container { max-height: 500px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+        .saas-table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; }
+        .saas-table th { 
+            position: sticky; top: 0; background: #f8fafc; color: var(--secondary); font-size: 12px; font-weight: 600; text-transform: uppercase; 
+            padding: 12px; border-bottom: 2px solid var(--border); z-index: 10; letter-spacing: 0.5px;
+        }
+        .saas-table td { padding: 12px; vertical-align: middle; border-bottom: 1px solid var(--border); font-size: 14px; }
+        .saas-table tbody tr:hover { background: #f8fafc; }
+        .saas-table tbody tr:last-child td { border-bottom: none; }
+        
+        .cell-intent { background: #ecfdf5; color: #059669; font-weight: 700; font-size: 15px; border-radius: 6px; text-align: right; padding-right: 16px !important;}
+        .grid-input-sm { width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px; font-size: 14px; text-align: right; transition: border-color 0.2s;}
+        .grid-input-sm:focus { border-color: var(--primary); outline: none;}
+
+        /* Branch Selector */
+        .branch-arena { display: flex; gap: 20px; }
+        .branch-box { flex: 1; border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; background: #fff;}
+        .branch-box-header { padding: 10px 15px; background: #f8fafc; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px; color: var(--secondary); border-radius: 8px 8px 0 0;}
+        .branch-list-ul { list-style: none; padding: 0; margin: 0; height: 300px; overflow-y: auto; }
+        .branch-list-ul li { padding: 10px 15px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 13.5px; display: flex; align-items: center; gap: 10px; transition: background 0.2s;}
+        .branch-list-ul li:hover { background: #f8fafc; }
+        .branch-list-ul li.active-select { background: #eff6ff; color: var(--primary); font-weight: 500; }
+        .branch-controls { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 10px; }
+
+        /* Buttons */
+        .btn-saas { padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 500; transition: all 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;}
+        .btn-saas-primary { background: var(--primary); color: white; }
+        .btn-saas-primary:hover { background: var(--primary-hover); box-shadow: 0 4px 6px -1px rgba(37,99,235,0.2); }
+        .btn-saas-outline { background: white; border: 1px solid #cbd5e1; color: var(--text-main); }
+        .btn-saas-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+        .btn-saas-danger { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+        .btn-saas-danger:hover { background: var(--danger); color: white; }
+        .btn-saas-success { background: var(--success); color: white; }
+
+        /* Audit Timeline */
+        .audit-timeline { position: relative; padding-left: 20px; list-style: none; margin: 0; }
+        .audit-timeline::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: #e2e8f0; }
+        .audit-item { position: relative; margin-bottom: 20px; }
+        .audit-item::before { content: ''; position: absolute; left: -25px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); border: 2px solid white; box-shadow: 0 0 0 2px #e2e8f0; }
+        .audit-time { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-bottom: 2px; }
+        .audit-action { font-size: 13px; color: var(--text-main); font-weight: 500; }
+        .audit-user { font-size: 12px; color: var(--secondary); margin-top: 2px; }
+
+        /* Utility */
+        .text-danger { color: var(--danger); }
+        .mt-4 { margin-top: 1.5rem; }
+        .mb-4 { margin-bottom: 1.5rem; }
+    </style>
+}
+
+<!-- Summary Dashboard Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="dash-card">
+            <div class="dash-icon blue"><i class="fa fa-cube"></i></div>
+            <div class="dash-content">
+                <h3 id="stat-products">@Model.Products.Count</h3>
+                <p>Products Included</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dash-card">
+            <div class="dash-icon green"><i class="fa fa-building"></i></div>
+            <div class="dash-content">
+                <h3 id="stat-branches">@Model.SelectedBranches.Count</h3>
+                <p>Target Branches</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dash-card">
+            <div class="dash-icon purple"><i class="fa fa-calculator"></i></div>
+            <div class="dash-content">
+                <h3>@Model.AvgDailyQuantity.ToString("N0")</h3>
+                <p>Avg Daily Intent</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="dash-card">
+            <div class="dash-icon red"><i class="fa fa-shield"></i></div>
+            <div class="dash-content">
+                <h3>v@Model.CurrentVersion</h3>
+                <p>Governance Level</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form method="post" action="?handler=Save" id="mr-form" onsubmit="return performPreFlightValidation()">
+    <input type="hidden" asp-for="Input.TemplateId" id="h-template-id" />
+    @Html.AntiForgeryToken()
+    
+    <div class="row">
+        <!-- Main Content Area -->
+        <div class="col-md-9">
+            
+            <!-- 1. Template Header -->
+            <div class="saas-panel">
+                <div class="saas-panel-header">
+                    <div class="saas-panel-title"><i class="fa fa-sliders"></i> Demand Governance Setup</div>
+                    <div>
+                        <span class="badge-status badge-@(Model.TemplateStatus.ToLower())" id="status-display"><i class="fa fa-circle"></i> @Model.TemplateStatus</span>
+                    </div>
+                </div>
+                <div class="saas-panel-body">
+                    <div class="row">
+                        <div class="col-md-5">
+                            <label class="form-label">Template Name <span class="text-danger">*</span></label>
+                            <input type="text" asp-for="Input.TemplateName" class="form-control" required placeholder="e.g., Q1 Standard Demand" readonly="@(Model.TemplateStatus == "Locked" ? "readonly" : null)"/>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Effective From <span class="text-danger">*</span></label>
+                            <input type="date" name="NextEffectiveDate" value="@Model.NextEffectiveDate" required class="form-control" readonly="@(Model.TemplateStatus == "Locked" ? "readonly" : null)"/>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Day Schedule Rule</label>
+                            <select asp-for="Input.DayType" class="form-control" disabled="@(Model.TemplateStatus == "Locked" ? "disabled" : null)">
+                                <option value="Weekday">Mon-Fri (Weekday)</option>
+                                <option value="Weekend">Sat-Sun (Weekend)</option>
+                                <option value="Festival">Festival / Holiday</option>
+                                <option value="Custom">Custom Override</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Product Matrix Configuration -->
+            <div class="saas-panel">
+                <div class="saas-panel-header" style="background: #fff; border-bottom: none; padding-bottom: 0;">
+                    <div class="saas-panel-title"><i class="fa fa-th-list text-primary"></i> Product Demand Matrix</div>
+                    <div class="actions">
+                        @if(Model.TemplateStatus != "Locked") {
+                            <a asp-page-handler="DownloadTemplate" asp-route-id="@Model.Input.TemplateId" class="btn-saas btn-saas-outline" style="text-decoration: none;"><i class="fa fa-download text-success"></i> Download Template</a>
+                            <button type="button" class="btn-saas btn-saas-outline" onclick="triggerExcelUpload()"><i class="fa fa-upload text-primary"></i> Bulk Upload Excel</button>
+                            <input type="file" id="excel-file-input" style="display:none;" accept=".xlsx, .xls" onchange="uploadExcelFile()" />
+                            <button type="button" class="btn-saas btn-saas-outline" onclick="openAddProductModal()"><i class="fa fa-plus text-primary"></i> Add Item Line</button>
+                            <button type="button" class="btn-saas btn-saas-outline" onclick="clearAllProducts()"><i class="fa fa-trash text-danger"></i> Clear All</button>
+                        }
+                    </div>
+                </div>
+                <div class="saas-panel-body">
+                    
+                    <div class="grid-container">
+                        <table class="saas-table" id="matrix-table">
+                            <thead>
+                                <tr>
+                                    <th>Item Code / Title</th>
+                                    <th style="width: 100px;">Base Qty</th>
+                                    <th style="width: 90px;">Buffer %</th>
+                                    <th style="width: 90px;">Min Qty</th>
+                                    <th style="width: 90px;">Max Qty</th>
+                                    <th style="width: 110px; text-align: right;">Final Intent</th>
+                                    <th style="width: 60px; text-align: center;">Active</th>
+                                    <th style="width: 50px; text-align: center;">X</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matrix-body">
+                                @for (int i = 0; i < Model.Products.Count; i++)
+                                {
+                                    <tr class="product-row" data-index="@i">
+                                        <td>
+                                            <input type="hidden" name="gridItems[@i].Id" class="inp-id" value="@Model.Products[i].Id" />
+                                            <input type="hidden" name="gridItems[@i].Name" class="inp-name" value="@Model.Products[i].Name" />
+                                            <input type="hidden" name="gridItems[@i].Category" class="inp-cat" value="@Model.Products[i].Category" />
+                                            <div style="font-weight: 600; color: var(--text-main);">@Model.Products[i].Name</div>
+                                            <div style="font-size: 11px; color: var(--secondary);">@Model.Products[i].Category</div>
+                                        </td>
+                                        <td><input type="number" step="0.01" name="gridItems[@i].DefaultQty" class="grid-input-sm in-def" required min="0" value="@Model.Products[i].DefaultQty" oninput="calcRow(this)" readonly="@(Model.TemplateStatus == "Locked" ? "readonly" : null)"/></td>
+                                        <td><input type="number" step="1" name="gridItems[@i].BufferPct" class="grid-input-sm in-buf" value="@Model.Products[i].BufferPct" oninput="calcRow(this)" readonly="@(Model.TemplateStatus == "Locked" ? "readonly" : null)"/></td>
+                                        <td><input type="number" step="0.01" name="gridItems[@i].MinQty" class="grid-input-sm in-min" value="@Model.Products[i].MinQty" readonly="@(Model.TemplateStatus == "Locked" ? "readonly" : null)"/></td>
+                                        <td><input type="number" step="0.01" name="gridItems[@i].MaxQty" class="grid-input-sm in-max" value="@Model.Products[i].MaxQty" readonly="@(Model.TemplateStatus == "Locked" ? "readonly" : null)"/></td>
+                                        <td class="cell-intent">@Model.Products[i].FinalQty.ToString("N2")</td>
+                                        <td align="center">
+                                            <label class="switch-sm" style="margin:0;">
+                                                <input type="checkbox" name="gridItems[@i].IsActive" value="true" @(Model.Products[i].IsActive ? "checked" : "") disabled="@(Model.TemplateStatus == "Locked" ? "disabled" : null)"/>
+                                                <input type="hidden" name="gridItems[@i].IsActive" value="false" disabled="@(Model.TemplateStatus == "Locked" ? "disabled" : null)" />
+                                                <span class="slider-sm">✓</span>
+                                            </label>
+                                        </td>
+                                        <td align="center">
+                                            @if(Model.TemplateStatus != "Locked") {
+                                                <button type="button" class="btn btn-sm btn-link text-danger" style="padding:0; font-size:16px;" onclick="delRow(this)"><i class="fa fa-times-circle"></i></button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        
+                        <!-- Empty State View -->
+                        <div id="empty-grid-msg" style="display:@(Model.Products.Count == 0 ? "block" : "none"); padding: 40px; text-align: center; color: var(--secondary);">
+                            <i class="fa fa-box-open" style="font-size: 40px; color: #cbd5e1; margin-bottom: 10px;"></i>
+                            <h5>No Products in Matrix</h5>
+                            <p style="font-size: 13px;">Add product lines to calculate daily demand intent.</p>
+                            @if(Model.TemplateStatus != "Locked") {
+                                <button type="button" class="btn-saas btn-saas-outline" onclick="openAddProductModal()">Add First Product</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Right Side Panel -->
+        <div class="col-md-3">
+            
+            <!-- 3. Branch Mapping Config -->
+            <div class="saas-panel">
+                <div class="saas-panel-header"><div class="saas-panel-title"><i class="fa fa-share-alt font-blue"></i> Deployment Target</div></div>
+                <div class="saas-panel-body" style="padding: 15px;">
+                    
+                    <div style="font-size: 12px; color: var(--secondary); margin-bottom: 10px;"><i class="fa fa-info-circle"></i> Select branches to apply this governance constraint.</div>
+                    
+                    <!-- Simplified Visual Branch Area -->
+                    <div style="border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; margin-bottom: 15px;">
+                        <div style="background: #f8fafc; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 12px; font-weight: 600; display:flex; justify-content: space-between;">
+                            <span>Active Targets (<span id="branch-count">@Model.SelectedBranches.Count</span>)</span>
+                            @if(Model.TemplateStatus != "Locked") {
+                                <a href="javascript:;" onclick="openBranchModal()">Edit Network <i class="fa fa-pencil"></i></a>
+                            }
+                        </div>
+                        <ul id="visual-target-list" style="list-style: none; padding: 0; margin: 0; max-height: 150px; overflow-y: auto;">
+                            @if(Model.SelectedBranches.Count == 0) { <li style="padding: 10px; font-size: 12px; text-align: center; color: #94a3b8;">No branches targeted globally.</li> }
+                            @foreach(var bb in Model.SelectedBranches) {
+                                <li style="padding: 8px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; display: flex; align-items:center; gap: 8px;">
+                                    <i class="fa fa-check-circle text-success"></i> @bb.Name
+                                    <input type="hidden" name="selectedBranchIds" value="@bb.TenantId" class="dyn-branch-inp"/>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+
+                    <button type="submit" name="handler" value="Save" class="btn-saas btn-saas-primary w-100" style="width: 100%;" disabled="@(Model.TemplateStatus == "Locked" ? "disabled" : null)">
+                        <i class="fa fa-cloud-upload"></i> Save & Stage Changes
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. Governance Controls -->
+            <div class="saas-panel">
+                <div class="saas-panel-header"><div class="saas-panel-title"><i class="fa fa-gavel text-danger"></i> Governance & Versioning</div></div>
+                <div class="saas-panel-body" style="padding: 15px;">
+                    @if (Model.TemplateStatus != "Locked") {
+                        <p style="font-size: 12px; color: var(--secondary); margin-bottom: 15px;">Finalizing this template enforces hard constraints on selected stores. Future edits require a new version branch.</p>
+                        <button type="submit" formaction="?handler=Lock" class="btn-saas btn-saas-danger w-100" style="width: 100%; margin-bottom: 15px;" onclick="return confirm('CRITICAL: Locking this template makes it permanently Active & read-only. Are you sure?')">
+                            <i class="fa fa-lock"></i> Finalize & Lock Form
+                        </button>
+                    } else {
+                        <div style="background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 12px; margin-bottom: 15px; text-align: center;">
+                            <i class="fa fa-lock text-danger" style="font-size: 20px; margin-bottom: 5px;"></i>
+                            <div style="font-weight: 600; color: var(--danger); font-size: 13px;">TEMPLATE LOCKED</div>
+                            <div style="font-size: 11px; color: #b91c1c;">Editing prevented by governance</div>
+                        </div>
+                    }
+                    
+                    <button type="button" class="btn-saas btn-saas-outline w-100" style="width: 100%;" onclick="invokeNewVersionPrompt()">
+                        <i class="fa fa-code-fork"></i> Branch to New Version
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5. Audit Trajectory -->
+            <div class="saas-panel">
+                <div class="saas-panel-header"><div class="saas-panel-title">Audit Trail</div></div>
+                <div class="saas-panel-body" style="padding: 15px;">
+                    <ul class="audit-timeline">
+                        <li class="audit-item">
+                            <div class="audit-time">Just Now</div>
+                            <div class="audit-action">Template Viewed</div>
+                            <div class="audit-user">by SuperAdmin</div>
+                        </li>
+                        <li class="audit-item">
+                            <div class="audit-time">@DateTime.Now.AddHours(-2).ToString("dd MMM, hh:mm")</div>
+                            <div class="audit-action">Version v@Model.CurrentVersion Initialized</div>
+                            <div class="audit-user">System Engine</div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+<!-- Version Modal Form Helper -->
+<form id="v-form" method="post" action="?handler=NewVersion">
+    <input type="hidden" name="isMajor" id="h-maj" value="false" />
+    <input type="hidden" name="Input.TemplateId" value="@Model.Input.TemplateId" />
+    @Html.AntiForgeryToken()
+</form>
+
+
+<!-- MODALS FOR DYNAMIC INTERFACES -->
+
+<!-- 1. ADD ROW MODAL -->
+<div class="modal fade" id="addProductModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+            <div class="modal-header" style="background:var(--background); border-radius: 12px 12px 0 0; padding:15px 20px;">
+                <h5 class="modal-title" style="font-weight: 700; font-size: 16px;"><i class="fa fa-plus-circle text-primary"></i> Add New Demand Item</h5>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <div class="form-group mb-3">
+                    <label class="form-label">Search Internal Item Database</label>
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="tmp-prod-search" class="form-control" placeholder="Type product code, name... e.g., 'Blackforest'">
+                        <button type="button" class="btn-saas btn-saas-outline" onclick="simulateSearch()"><i class="fa fa-search"></i></button>
+                    </div>
+                </div>
+                
+                <div id="search-results" style="display:none; border:1px solid var(--border); border-radius:6px; margin-bottom: 20px;">
+                    <ul style="list-style:none; padding:0; margin:0;" id="simulated-res">
+                        <!-- Filled by JS -->
+                    </ul>
+                </div>
+
+                <div class="row">
+                    <div class="col-xs-6 mb-3">
+                        <label class="form-label">ProductID</label>
+                        <input type="number" id="mdl-id" class="form-control bg-light" value="779" readonly>
+                    </div>
+                    <div class="col-xs-6 mb-3">
+                        <label class="form-label">Category</label>
+                        <input type="text" id="mdl-cat" class="form-control bg-light" value="Cakes" readonly>
+                    </div>
+                </div>
+                <div class="form-group mb-3">
+                    <label class="form-label">Item Title</label>
+                    <input type="text" id="mdl-name" class="form-control bg-light" value="Premium Blackforest 1kg" readonly>
+                </div>
+                
+                <div class="row">
+                    <div class="col-xs-6">
+                        <label class="form-label">Default Qty Intent</label>
+                        <input type="number" id="mdl-def" class="form-control" min="0" step="1" value="10">
+                    </div>
+                    <div class="col-xs-6">
+                        <label class="form-label">Buffer Capacity %</label>
+                        <input type="number" id="mdl-buf" class="form-control" value="5">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="padding:15px 20px; border-top: 1px solid var(--border);">
+                <button type="button" class="btn-saas btn-saas-outline" onclick="$('#addProductModal').modal('hide')">Cancel</button>
+                <button type="button" class="btn-saas btn-saas-primary" onclick="injectNewRow()">Add To Matrix</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. BRANCH NETWORK MODAL -->
+<div class="modal fade" id="branchModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="border-radius: 12px; border: none;">
+            <div class="modal-header" style="background:var(--background); border-radius: 12px 12px 0 0;">
+                <h5 class="modal-title" style="font-weight: 700; font-size: 16px;"><i class="fa fa-sitemap text-success"></i> Modify Network Target Scope</h5>
+            </div>
+            <div class="modal-body" style="padding: 0;">
+                <div class="branch-arena" style="padding: 20px;">
+                    <div class="branch-box">
+                        <div class="branch-box-header">Available Network Nodes</div>
+                        <ul class="branch-list-ul" id="modal-avail">
+                            <!-- Loop available branches -->
+                            @foreach(var ab in Model.AvailableBranches) {
+                                <li onclick="toggleSel(this)" data-id="@ab.TenantId" data-name="@ab.Name">
+                                    <i class="fa fa-circle-o text-muted"></i> @ab.Name
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                    <div class="branch-controls">
+                        <button type="button" class="btn btn-default btn-sm" onclick="sendSelected('right')"><i class="fa fa-chevron-right"></i> Add</button>
+                        <button type="button" class="btn btn-default btn-sm" onclick="sendSelected('left')"><i class="fa fa-chevron-left"></i> Rmv</button>
+                    </div>
+                    <div class="branch-box">
+                        <div class="branch-box-header">Selected Targets</div>
+                        <ul class="branch-list-ul" id="modal-sel">
+                            @foreach(var sb in Model.SelectedBranches) {
+                                <li onclick="toggleSel(this)" data-id="@sb.TenantId" data-name="@sb.Name">
+                                    <i class="fa fa-check-circle text-success"></i> @sb.Name
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="padding:15px 20px;">
+                <button type="button" class="btn-saas btn-saas-primary" onclick="applyBranchChanges()">Apply Rules</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        // Real DB items hook
+        const actualProductDb = [
+            @foreach(var prod in Model.AvailableItems) {
+                <text>{ id: @prod.Id, name: '@Html.Raw(prod.Name?.Replace("'", "\\'") ?? "")', cat: '@Html.Raw(prod.Category?.Replace("'", "\\'") ?? "")' },</text>
+            }
+        ];
+
+        // Track the current row index globally for dynamic insertions
+        let globalRowIndex = @Model.Products.Count;
+
+        // Auto calculation math for Final Intent
+        function calcRow(el) {
+            const tr = $(el).closest('tr');
+            const def = parseFloat(tr.find('.in-def').val()) || 0;
+            const buf = parseFloat(tr.find('.in-buf').val()) || 0;
+            const final = def + (def * (buf / 100));
+            tr.find('.cell-intent').text(final.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits:2}));
+        }
+
+        // Row Deletion
+        function delRow(btn) {
+            $(btn).closest('tr').fadeOut(200, function() { 
+                $(this).remove(); 
+                reindexRows();
+                updateEmptyState();
+            });
+        }
+        
+        function clearAllProducts() {
+            if(confirm("Erase all elements from the demand matrix?")) {
+                $('#matrix-body').empty();
+                reindexRows();
+                updateEmptyState();
+            }
+        }
+
+        function updateEmptyState() {
+            const count = $('#matrix-body tr').length;
+            $('#stat-products').text(count);
+            if(count === 0) {
+                $('#empty-grid-msg').show();
+            } else {
+                $('#empty-grid-msg').hide();
+            }
+        }
+
+        /* DYNAMIC ADDITION LOGIC */
+        function openAddProductModal() {
+            $('#addProductModal').modal('show');
+            $('#search-results').hide();
+            // Optional: Auto-search to list top 50 items immediately
+            simulateSearch();
+        }
+
+        function simulateSearch() {
+            const term = $('#tmp-prod-search').val().toLowerCase();
+            const results = actualProductDb.filter(p => p.name.toLowerCase().includes(term) || p.cat.toLowerCase().includes(term) || p.id.toString() === term).slice(0, 50);
+            
+            let html = '';
+            if(results.length === 0) { 
+                html = '<li style="padding:10px;text-align:center;color:#64748b;">No matching internal products found.</li>'; 
+            }
+            for(let r of results) {
+               html += `
+                <li style="padding:10px; cursor:pointer;" onclick="pickMdlRes(${r.id}, '${r.name.replace(/'/g,"\\'")}', '${r.cat.replace(/'/g,"\\'")}')">
+                   <div style="font-weight:600; color:#2563eb;">${r.name}</div>
+                   <div style="font-size:11px;color:#64748b;">ID: ${r.id} | Category: ${r.cat}</div>
+                </li>`;
+            }
+            $('#simulated-res').html(html);
+            $('#search-results').fadeIn();
+        }
+
+        function pickMdlRes(id, name, cat) {
+            $('#mdl-id').val(id);
+            $('#mdl-name').val(name);
+            $('#mdl-cat').val(cat);
+            $('#search-results').hide();
+        }
+
+        function injectNewRow() {
+            const id = $('#mdl-id').val();
+            const name = $('#mdl-name').val() || "New Manual Product";
+            const cat = $('#mdl-cat').val() || "General";
+            const def = parseFloat($('#mdl-def').val()) || 0;
+            const buf = parseFloat($('#mdl-buf').val()) || 0;
+            const fin = def + (def * (buf / 100));
+
+            // Template literal for new row - completely avoids index issues by relying on reindex
+            const tr = `
+                <tr class="product-row" style="background:#fefce8;">
+                    <td>
+                        <input type="hidden" name="gridItems[XX].Id" class="inp-id" value="${id}" />
+                        <input type="hidden" name="gridItems[XX].Name" class="inp-name" value="${name}" />
+                        <input type="hidden" name="gridItems[XX].Category" class="inp-cat" value="${cat}" />
+                        <div style="font-weight: 600; color: var(--text-main);"><span class="badge badge-warning badge-sm">NEW</span> ${name}</div>
+                        <div style="font-size: 11px; color: var(--secondary);">${cat}</div>
+                    </td>
+                    <td><input type="number" step="0.01" name="gridItems[XX].DefaultQty" class="grid-input-sm in-def" required min="0" value="${def}" oninput="calcRow(this)"/></td>
+                    <td><input type="number" step="1" name="gridItems[XX].BufferPct" class="grid-input-sm in-buf" value="${buf}" oninput="calcRow(this)"/></td>
+                    <td><input type="number" step="0.01" name="gridItems[XX].MinQty" class="grid-input-sm in-min" value="0" /></td>
+                    <td><input type="number" step="0.01" name="gridItems[XX].MaxQty" class="grid-input-sm in-max" value="0" /></td>
+                    <td class="cell-intent">${fin.toFixed(2)}</td>
+                    <td align="center">
+                        <label class="switch-sm" style="margin:0;">
+                            <input type="checkbox" name="gridItems[XX].IsActive" value="true" checked />
+                            <input type="hidden" name="gridItems[XX].IsActive" value="false" />
+                            <span class="slider-sm">✓</span>
+                        </label>
+                    </td>
+                    <td align="center">
+                        <button type="button" class="btn btn-sm btn-link text-danger" style="padding:0; font-size:16px;" onclick="delRow(this)"><i class="fa fa-times-circle"></i></button>
+                    </td>
+                </tr>
+            `;
+
+            $('#matrix-body').prepend(tr);
+            $('#addProductModal').modal('hide');
+            reindexRows();
+            updateEmptyState();
+        }
+
+        // Super crucial for ASP.NET MVC Form Binding so deleted/added rows don't break the array indexing
+        function reindexRows() {
+            $('#matrix-body tr.product-row').each(function(index) {
+                $(this).find('input').each(function() {
+                    let oldName = $(this).attr('name');
+                    if(oldName && oldName.includes('gridItems[')) {
+                        $(this).attr('name', oldName.replace(/gridItems\[(?:\d+|XX)\]/, `gridItems[${index}]`));
+                    }
+                });
+            });
+        }
+
+        /* BRANCH MODAL LOGIC */
+        function openBranchModal() { $('#branchModal').modal('show'); }
+        function toggleSel(li) { $(li).toggleClass('active-select'); }
+        function sendSelected(dir) {
+            if(dir === 'right') {
+                $('#modal-avail li.active-select').each(function() {
+                    $(this).removeClass('active-select');
+                    $(this).find('i').removeClass('fa-circle-o text-muted').addClass('fa-check-circle text-success');
+                    $('#modal-sel').append(this);
+                });
+            } else {
+                $('#modal-sel li.active-select').each(function() {
+                    $(this).removeClass('active-select');
+                    $(this).find('i').removeClass('fa-check-circle text-success').addClass('fa-circle-o text-muted');
+                    $('#modal-avail').append(this);
+                });
+            }
+        }
+
+        function applyBranchChanges() {
+            $('#visual-target-list').empty();
+            let count = 0;
+            $('#modal-sel li').each(function() {
+                count++;
+                let id = $(this).data('id');
+                let name = $(this).data('name');
+                const dom = `
+                <li style="padding: 8px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; display: flex; align-items:center; gap: 8px;">
+                    <i class="fa fa-check-circle text-success"></i> ${name}
+                    <input type="hidden" name="selectedBranchIds" value="${id}" class="dyn-branch-inp"/>
+                </li>`;
+                $('#visual-target-list').append(dom);
+            });
+            $('#branch-count').text(count);
+            $('#branchModal').modal('hide');
+            
+            if(count === 0) {
+                $('#visual-target-list').html('<li style="padding: 10px; font-size: 12px; text-align: center; color: #94a3b8;">No branches targeted globally.</li>');
+            }
+        }
+
+        function triggerExcelUpload() {
+            $('#excel-file-input').click();
+        }
+
+        function uploadExcelFile() {
+            const input = document.getElementById('excel-file-input');
+            if (!input.files || input.files.length === 0) return;
+
+            const file = input.files[0];
+            const formData = new FormData();
+            formData.append("file", file);
+
+            // Get verification token
+            const token = $('input[name="__RequestVerificationToken"]').val();
+
+            // Show a loading indicator
+            const btn = $('button:contains("Bulk Upload Excel")');
+            const originalHtml = btn.html();
+            btn.html('<i class="fa fa-spinner fa-spin"></i> Processing...').prop('disabled', true);
+
+            fetch('?handler=UploadExcel', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': token
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(result => {
+                btn.html(originalHtml).prop('disabled', false);
+                input.value = ''; // Reset input
+                if (result.success) {
+                    if (confirm(`Successfully read ${result.data.length} items from Excel. Do you want to replace the current demand matrix?`)) {
+                        // Clear existing rows
+                        $('#matrix-body').empty();
+                        
+                        // Insert new rows
+                        result.data.forEach(item => {
+                            injectUploadedRow(item);
+                        });
+                        
+                        reindexRows();
+                        updateEmptyState();
+                    }
+                } else {
+                    alert(result.message || "Failed to process Excel file.");
+                }
+            })
+            .catch(error => {
+                btn.html(originalHtml).prop('disabled', false);
+                input.value = ''; // Reset input
+                console.error("Excel upload error:", error);
+                alert("An error occurred while uploading the file.");
+            });
+        }
+
+        function injectUploadedRow(item) {
+            const id = item.id;
+            const name = item.name;
+            const cat = item.category;
+            const def = parseFloat(item.defaultQty) || 0;
+            const buf = parseFloat(item.bufferPct) || 0;
+            const min = parseFloat(item.minQty) || 0;
+            const max = parseFloat(item.maxQty) || 0;
+            const fin = def + (def * (buf / 100));
+            const activeChecked = item.isActive ? 'checked' : '';
+
+            // Template literal for uploaded row
+            const tr = `
+                <tr class="product-row" style="background:#f0fdf4;">
+                    <td>
+                        <input type="hidden" name="gridItems[XX].Id" class="inp-id" value="${id}" />
+                        <input type="hidden" name="gridItems[XX].Name" class="inp-name" value="${name}" />
+                        <input type="hidden" name="gridItems[XX].Category" class="inp-cat" value="${cat}" />
+                        <div style="font-weight: 600; color: var(--text-main);"><span class="badge badge-success badge-sm" style="background-color: #10b981; color: white;">EXCEL</span> ${name}</div>
+                        <div style="font-size: 11px; color: var(--secondary);">${cat}</div>
+                    </td>
+                    <td><input type="number" step="0.01" name="gridItems[XX].DefaultQty" class="grid-input-sm in-def" required min="0" value="${def}" oninput="calcRow(this)"/></td>
+                    <td><input type="number" step="1" name="gridItems[XX].BufferPct" class="grid-input-sm in-buf" value="${buf}" oninput="calcRow(this)"/></td>
+                    <td><input type="number" step="0.01" name="gridItems[XX].MinQty" class="grid-input-sm in-min" value="${min}" /></td>
+                    <td><input type="number" step="0.01" name="gridItems[XX].MaxQty" class="grid-input-sm in-max" value="${max}" /></td>
+                    <td class="cell-intent">${fin.toFixed(2)}</td>
+                    <td align="center">
+                        <label class="switch-sm" style="margin:0;">
+                            <input type="checkbox" name="gridItems[XX].IsActive" value="true" ${activeChecked} />
+                            <input type="hidden" name="gridItems[XX].IsActive" value="false" />
+                            <span class="slider-sm">✓</span>
+                        </label>
+                    </td>
+                    <td align="center">
+                        <button type="button" class="btn btn-sm btn-link text-danger" style="padding:0; font-size:16px;" onclick="delRow(this)"><i class="fa fa-times-circle"></i></button>
+                    </td>
+                </tr>
+            `;
+
+            $('#matrix-body').append(tr);
+        }
+
+        function performPreFlightValidation() {
+            // Check matrix array size
+            if ($('#matrix-body tr').length === 0) {
+                alert("Cannot commit governance form. You must maintain at least one product line in the matrix.");
+                return false; 
+            }
+            return true;
+        }
+
+        function invokeNewVersionPrompt() {
+            if(confirm('A Major version updates structural intent, while a Minor version is for tweaks. Click OK for MAJOR, Cancel for MINOR update.')) {
+                $('#h-maj').val('true');
+            } else {
+                $('#h-maj').val('false');
+            }
+            $('#v-form').submit();
+        }
+    </script>
+}

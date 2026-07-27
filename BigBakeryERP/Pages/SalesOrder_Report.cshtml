@@ -1,0 +1,636 @@
+@page
+@model BigBakeryERP.Pages.SalesOrderReportModel
+@{
+    ViewData["Title"] = "Sales Order Report";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sales Order Report</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <style>
+        /* --- Bootstrap Grid Essentials --- */
+        .row {
+            --bs-gutter-x: 1.5rem; /* g-3 gutter */
+            --bs-gutter-y: 1.5rem; /* g-3 gutter */
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: calc(-1 * var(--bs-gutter-y));
+            margin-right: calc(-.5 * var(--bs-gutter-x));
+            margin-left: calc(-.5 * var(--bs-gutter-x));
+        }
+
+            .row > * {
+                flex-shrink: 0;
+                width: 100%;
+                max-width: 100%;
+                padding-right: calc(var(--bs-gutter-x) * .5);
+                padding-left: calc(var(--bs-gutter-x) * .5);
+                margin-top: var(--bs-gutter-y);
+            }
+
+        .align-items-end {
+            align-items: flex-end !important;
+        }
+
+        .col-md-3 {
+            flex: 0 0 auto;
+            width: 25%;
+        }
+
+        .col-md-6 {
+            flex: 0 0 auto;
+            width: 50%;
+        }
+
+        .col-md-12 {
+            flex: 0 0 auto;
+            width: 100%;
+        }
+
+        /* --- Bootstrap Form/Util Essentials --- */
+        .mt-3 {
+            margin-top: 1rem !important;
+        }
+
+        .mb-3 {
+            margin-bottom: 1rem !important;
+        }
+
+        .form-label {
+            margin-bottom: .5rem;
+        }
+
+        .d-block {
+            display: block !important;
+        }
+
+        .d-flex {
+            display: flex !important;
+        }
+
+        .flex-wrap {
+            flex-wrap: wrap !important;
+        }
+
+        .gap-2 {
+            gap: .5rem !important;
+        }
+
+        .form-check {
+            display: block;
+            min-height: 1.5rem;
+            padding-left: 1.5em;
+            margin-bottom: .125rem;
+        }
+
+        .form-check-inline {
+            display: inline-block;
+            margin-right: 1rem;
+        }
+        /* --- End of Bootstrap Essentials --- */
+
+
+        /* --- Portlet Theme Styles --- */
+        .portlet {
+            margin-bottom: 15px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+        }
+
+            .portlet.box {
+                border: 0;
+            }
+
+                .portlet.box.red {
+                    border: 1px solid #e7505a;
+                    border-top: 0;
+                }
+
+            .portlet > .portlet-title {
+                padding: 0 15px;
+                background-color: #f6f7f9;
+                border-bottom: 1px solid #e7ecf1;
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+            }
+
+            .portlet.box.red > .portlet-title {
+                background-color: #e7505a;
+                color: #fff;
+            }
+
+            .portlet > .portlet-title > .caption {
+                font-size: 18px;
+                line-height: 18px;
+                padding: 10px 0;
+            }
+
+                .portlet > .portlet-title > .caption i {
+                    margin-right: 5px;
+                }
+
+            .portlet > .portlet-body {
+                padding: 15px;
+                background-color: #fff;
+            }
+
+        .bold {
+            font-weight: 700 !important;
+        }
+
+        .uppercase {
+            text-transform: uppercase !important;
+        }
+        /* --- End of Portlet Styles --- */
+
+        /* --- Table Styles --- */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            margin-bottom: 1rem;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            vertical-align: top;
+            border: 1px solid #dee2e6;
+            text-align: left;
+        }
+
+        thead th {
+            vertical-align: bottom;
+            border-bottom: 2px solid #dee2e6;
+            background-color: #f8f9fa;
+        }
+
+        .text-end {
+            text-align: right !important;
+        }
+
+        .align-middle {
+            vertical-align: middle !important;
+        }
+
+        /* Smaller font for the inline summary table */
+        #summary-report-section table {
+            font-size: 0.9rem;
+        }
+
+        #summary-report-section th, #summary-report-section td {
+            padding: 0.5rem;
+        }
+
+
+        /* --- Print Styles --- */
+        .print-only {
+            display: none !important;
+        }
+
+        @@media print {
+            @@page {
+                size: landscape;
+                margin: 10mm;
+            }
+
+            body {
+                background: white;
+                font-size: 9pt;
+                margin: 0 !important;
+                padding: 0 !important;
+                min-width: 100% !important;
+            }
+
+            /* Hide layout elements */
+            .page-sidebar-wrapper, .page-header, .page-footer, .page-logo, .page-top, .no-print, .page-sidebar {
+                display: none !important;
+            }
+
+            /* Force metronic wrappers to take full width and remove side margins */
+            .page-container {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+
+            .page-content-wrapper {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                float: none !important;
+            }
+
+            .page-content-wrapper .page-content, .page-content {
+                margin: 0 !important;
+                margin-left: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                min-height: auto !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            #report-data-section, #summary-report-section {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+
+            .container {
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .table-responsive {
+                overflow: visible !important;
+            }
+
+            table {
+                width: 100% !important;
+                table-layout: auto !important;
+                border-collapse: collapse !important;
+            }
+
+            th, td {
+                padding: 3px !important;
+                font-size: 8pt !important;
+                word-wrap: break-word !important;
+            }
+
+            .portlet-title {
+                border-bottom: 2px solid #333 !important;
+                margin-bottom: 10px !important;
+                background-color: #eee !important;
+                color: #000 !important;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .bg-light {
+                background-color: #f8f9fa !important;
+                -webkit-print-color-adjust: exact;
+            }
+
+            .text-danger {
+                color: #000 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-3">
+
+
+        <form id="report-filters-form">
+            @Html.AntiForgeryToken()
+            <div class="portlet box red mb-3 no-print">
+                <div class="portlet-title d-flex justify-content-between align-items-center">
+                    <div class="caption bold uppercase">SALES ORDER REPORT</div>
+                </div>
+                <div class="portlet-body p-3">
+                    <div class="row g-3 align-items-end">
+
+                        <div class="col-md-3">
+                            <label class="form-label">Filter By Branch</label>
+                            <select id="filter-branch" name="branchTenantId" class="form-control form-control-sm" asp-items="Model.Branches">
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Payment Mode</label>
+                            <select id="filter-payment" name="paymentModeId" class="form-control form-control-sm" asp-items="Model.PaymentModes">
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">From Date</label>
+                            <input id="filter-from-date" name="fromDate" class="form-control form-control-sm" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">To Date</label>
+                            <input id="filter-to-date" name="toDate" class="form-control form-control-sm" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-12 mt-3">
+                            <label class="form-label d-block fw-bold">Over All Payment Details</label>
+                            <div class="d-flex flex-wrap">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="reportMode" id="modeDetailed" value="Detailed" checked>
+                                    <label class="form-check-label" for="modeDetailed">Detailed</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="reportMode" id="modeSummary" value="Summary">
+                                    <label class="form-check-label" for="modeSummary">Summary</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="summary-report-section" class="col-md-12 table-responsive" style="display: none;">
+                            <table class="table table-striped table-bordered align-middle">
+                                <thead id="summary-table-head" class="bg-light">
+                                </thead>
+                                <tbody id="summary-table-body">
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="button" class="btn btn-success" id="btnGenerate">Generate Report</button>
+                        <button type="button" class="btn btn-warning" id="btnPrint">Print</button>
+                        <button type="button" class="btn btn-primary" id="btnExportExcel">Export to Excel</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="print-only" style="margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <div>
+                    <h4 style="margin: 0;">Sales Order Report</h4>
+                </div>
+                <div style="text-align: right; font-size: 10pt;">
+                    <div id="print-branch-display" style="font-weight: bold; font-size: 12pt;"></div>
+                    <div id="print-date-display"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="portlet box red mb-3" id="report-data-section" style="display: none;">
+            <div class="portlet-title">
+                <div class="caption bold uppercase">
+                    <i class="fa fa-list-alt"></i> Report Data
+                </div>
+            </div>
+            <div class="portlet-body p-3">
+                <h5 class="text-danger" style="font-weight: 600;" id="report-header-main"></h5>
+                <p style="font-size: 0.9rem; color: #555;" id="report-subheader-info"></p>
+
+                <div id="detailed-report-section" class="table-responsive">
+                    <table class="table table-striped table-bordered align-middle">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Branch</th>
+                                <th>BillNo.</th>
+                                <th>Bill Date</th>
+                                <th>Payment Date</th>
+                                <th>Item</th>
+                                <th class="text-end">Total-Amount</th>
+                                <th class="text-end">Advance / Full Paid</th>
+                                <th>Sales Type</th>
+                                <th>Bill Type</th>
+                                <th>Payment Type</th>
+                                <th>Book No</th>
+                                <th>Order Entry By</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailed-table-body">
+                        </tbody>
+                    </table>
+                </div>
+                <hr>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            Table2Excel.extend((cell, cellText) => {
+                if (cell.classList.contains('excel-text')) {
+                    return {
+                        t: 's',
+                        v: cellText
+                    };
+                }
+                return null;
+            });
+
+            var token = $('input[name="__RequestVerificationToken"]').val();
+            var globalDetailedData = []; // Store the main report data here
+
+            // --- Table Builder Functions ---
+
+            // Builds the detailed table
+            function buildDetailedTable(rows) {
+                var $tableBody = $('#detailed-table-body');
+                $tableBody.empty();
+                if (rows.length === 0) {
+                    $tableBody.html('<tr><td colspan="12" class="text-center">No detailed data found.</td></tr>');
+                    return;
+                }
+                $.each(rows, function(index, row) {
+                    var htmlRow = `
+                        <tr>
+                            <td>${row.branch}</td>
+                            <td>${row.billNo}</td>
+                            <td>${row.billDate}</td>
+                            <td>${row.paymentDate}</td>
+                            <td>${row.itemNames}</td>
+                            <td class="text-end">${row.totalAmount.toFixed(2)}</td>
+                            <td class="text-end">${row.payAmount.toFixed(2)}</td>
+                            <td>${row.salesType}</td>
+                            <td>${row.billType}</td>
+                            <td>${row.paymentType}</td>
+                            <td class="excel-text">${row.bookNo}</td>
+                            <td>${row.orderEntryBy}</td>
+                        </tr>
+                    `;
+                    $tableBody.append(htmlRow);
+                });
+            }
+
+            // Calculates the summary data from the main detailed data
+            function calculateSummary(detailedRows, mode) {
+                var summary = {}; // Use an object as a map for grouping
+
+                $.each(detailedRows, function(i, row) {
+                    var key = "";
+                    if (mode === 'Detailed') {
+                        // Group by Branch + PayMode + PaymentType (e.g., "NRM | Cash | Adv")
+                        key = row.branch + '|' + row.salesType + '|' + row.paymentType;
+                    } else {
+                        // Group by Branch + PayMode (e.g., "NRM | Cash")
+                        key = row.branch + '|' + row.salesType;
+                    }
+
+                    if (!summary[key]) {
+                        summary[key] = {
+                            branch: row.branch,
+                            payMode: row.salesType, // This is "Cash", "Paytm" etc.
+                            paymentType: (mode === 'Detailed') ? row.paymentType : "", // Only show "Adv", "Full" in detailed
+                            amount: 0
+                        };
+                    }
+                    // Use payAmount from the detailed data for summing
+                    summary[key].amount += row.payAmount;
+                });
+
+                // Convert object back to an array
+                return Object.values(summary);
+            }
+
+            // Builds the 3 or 4-column summary table
+            function buildSummaryTable(summaryRows, mode) {
+                var $tableHead = $('#summary-table-head');
+                var $tableBody = $('#summary-table-body');
+                $tableHead.empty();
+                $tableBody.empty();
+
+                var colSpan = 3;
+                if (mode === 'Detailed') {
+                    colSpan = 4;
+                    $tableHead.html(`
+                        <tr>
+                            <th>Branch</th>
+                            <th>Pay Mode</th>
+                            <th>Payment Type</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    `);
+                } else {
+                    $tableHead.html(`
+                        <tr>
+                            <th>Branch</th>
+                            <th>Pay Mode</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    `);
+                }
+
+                if (summaryRows.length === 0) {
+                    $tableBody.html(`<tr><td colspan="${colSpan}" class="text-center">No summary data found.</td></tr>`);
+                    return;
+                }
+
+                $.each(summaryRows, function(index, row) {
+                    var htmlRow = '<tr>';
+                    htmlRow += `<td>${row.branch}</td>`;
+                    htmlRow += `<td>${row.payMode}</td>`;
+                    if (mode === 'Detailed') {
+                        htmlRow += `<td>${row.paymentType}</td>`;
+                    }
+                    htmlRow += `<td class="text-end">${row.amount.toFixed(2)}</td>`;
+                    htmlRow += '</tr>';
+                    $tableBody.append(htmlRow);
+                });
+            }
+
+            // This function is called on load and when radio buttons change
+            function updateSummaryDisplay() {
+                var reportMode = $('input[name="reportMode"]:checked').val();
+                var summaryData = calculateSummary(globalDetailedData, reportMode);
+                buildSummaryTable(summaryData, reportMode);
+
+                // +++ THIS IS THE FIX +++
+                // The radio button ONLY controls the summary table.
+                // It NO LONGER hides the main report.
+            }
+
+
+            // --- Event Handlers ---
+
+            // 1. "Generate Report" Button Click
+            $('#btnGenerate').on('click', function() {
+                var $btn = $(this);
+                $btn.prop('disabled', true).text('Generating...');
+                var formData = $('#report-filters-form').serialize();
+
+                $.ajax({
+                    type: 'POST',
+                    url: '?handler=GenerateReport',
+                    data: formData,
+                    headers: { "RequestVerificationToken": token },
+                    success: function(response) {
+                        if (response.success) {
+
+                            // Store the detailed data globally
+                            globalDetailedData = response.rows;
+
+                            // Set header text
+                            $('#report-header-main').text(response.headers.mainHeader);
+                            $('#report-subheader-info').text(response.headers.subHeader);
+
+                            // Build the main detailed table
+                            buildDetailedTable(globalDetailedData);
+
+                            // Build the summary table (based on radio button)
+                            updateSummaryDisplay();
+
+                            // +++ THIS IS THE FIX +++
+                            // Always show BOTH sections
+                            $('#summary-report-section').show();
+                            $('#report-data-section').show();
+
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function() {
+                        alert('An unexpected error occurred. Please try again.');
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false).text('Generate Report');
+                    }
+                });
+            });
+
+            // 2. Radio button click
+            $('input[name="reportMode"]').on('change', function() {
+                // Don't re-run the AJAX. Just re-calculate and redraw the summary table.
+                updateSummaryDisplay();
+            });
+
+            // 3. "Print" Button Click
+            $('#btnPrint').on('click', function() {
+                // Populate print header details
+                var branchText = $('#filter-branch option:selected').text();
+                var now = new Date();
+                var dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                var timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                
+                $('#print-branch-display').text("Branch: " + branchText);
+                $('#print-date-display').text("Generated on: " + dateStr + " " + timeStr);
+
+                window.print();
+            });
+
+            // 4. "Export to Excel" Button Click
+            $('#btnExportExcel').on('click', function() {
+                var fromDate = $('#filter-from-date').val();
+                var toDate = $('#filter-to-date').val();
+                var reportMode = $('input[name="reportMode"]:checked').val();
+
+                // Export the correct table
+                var tableId = (reportMode === 'Summary') ? "#summary-report-section table" : "#detailed-report-section table";
+
+                var table2excel = new Table2Excel();
+                table2excel.export(document.querySelectorAll(tableId), `SalesOrder_${reportMode}_${fromDate}_to_${toDate}`);
+            });
+        });
+    </script>
+</body>
+</html>

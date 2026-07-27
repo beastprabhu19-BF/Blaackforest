@@ -1,0 +1,158 @@
+@page
+@model BigBakeryERP.Pages.VendorReceivablesProductionModel
+@{
+    ViewData["Title"] = "Vendor Credit Receivables";
+}
+
+<style>
+    .portlet {
+        margin-bottom: 25px;
+        padding: 0;
+        border-radius: 4px;
+        box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        background-color: #fff;
+    }
+    .portlet.box.blue {
+        border: 1px solid #3598dc;
+    }
+    .portlet.box.blue > .portlet-title {
+        background-color: #3598dc;
+        color: #fff;
+        padding: 5px 15px;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .portlet-title .caption {
+        font-size: 18px;
+        font-weight: 400;
+        text-transform: uppercase;
+    }
+    .portlet-body {
+        padding: 15px;
+    }
+    .bold { font-weight: bold; }
+    .uppercase { text-transform: uppercase; }
+    
+    .table thead th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+        text-align: center;
+        vertical-align: middle;
+        border: 1px solid #dee2e6;
+    }
+    .table tbody td {
+        vertical-align: middle;
+        border: 1px solid #dee2e6;
+    }
+    .text-end { text-align: right; }
+    .text-center { text-align: center; }
+
+    .status-open { color: #d9534f; font-weight: bold; }
+    .status-partial { color: #f0ad4e; font-weight: bold; }
+    .status-settled { color: #5cb85c; font-weight: bold; }
+    
+    .ageing-high { color: #d9534f; font-weight: bold; }
+    .ageing-mid { color: #f0ad4e; font-weight: bold; }
+</style>
+
+<div class="row" style="margin: 10px;">
+    <div class="col-md-12">
+        
+        <!-- FILTERS -->
+        <div class="portlet box blue">
+            <div class="portlet-title">
+                <div class="caption bold uppercase"><i class="fa fa-filter"></i> Filters</div>
+            </div>
+            <div class="portlet-body">
+                <form method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label bold">Vendor</label>
+                        <select asp-for="SelectedVendor" asp-items="Model.Vendors" class="form-control"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label bold">Search</label>
+                        <input type="text" asp-for="SearchTerm" class="form-control" placeholder="Invoice # or Vendor" />
+                    </div>
+                    <div class="col-md-2">
+                         <label class="form-label bold">View Type</label>
+                         <select asp-for="ShowHistory" class="form-control">
+                             <option value="false">Outstanding</option>
+                             <option value="true">History (Settled)</option>
+                         </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary" style="background:#3598dc; border-color:#3598dc;">
+                            <i class="fa fa-search"></i> Search
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- LIST -->
+        <div class="portlet box blue">
+            <div class="portlet-title">
+                <div class="caption bold uppercase"><i class="fa fa-money-bill-wave"></i> Vendor Credit Receivables</div>
+            </div>
+            <div class="portlet-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Ageing</th>
+                                <th>Bill No</th>
+                                <th>Date</th>
+                                <th>Vendor</th>
+                                <th class="text-end">Bill Amount</th>
+                                <th class="text-end">Received</th>
+                                <th class="text-end">Pending</th>
+                                <th>Status</th>
+                                <th style="width: 100px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Invoices.Any())
+                            {
+                                <tr>
+                                    <td colspan="9" class="text-center">No credit invoices found.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var inv in Model.Invoices)
+                                {
+                                    <tr>
+                                        <td class="text-center @(inv.AgeingDays > 15 ? "ageing-high" : (inv.AgeingDays > 7 ? "ageing-mid" : ""))">
+                                            @inv.AgeingDays Days
+                                        </td>
+                                        <td class="text-center">@inv.BillNo</td>
+                                        <td class="text-center">@inv.BillDate.ToString("dd-MM-yyyy")</td>
+                                        <td>
+                                            <a href="/VendorOutstanding_Production?vendorId=@inv.VendorId" title="View Vendor Summary">@inv.VendorName</a>
+                                        </td>
+                                        <td class="text-end">@inv.TotalAmount.ToString("N2")</td>
+                                        <td class="text-end" style="color: #28a745;">@inv.AmountReceived.ToString("N2")</td>
+                                        <td class="text-end bold" style="color: #d9534f;">@inv.PendingAmount.ToString("N2")</td>
+                                        <td class="text-center">
+                                            <span class="@(inv.Status == "Fully Settled" ? "status-settled" : (inv.Status == "Partially Received" ? "status-partial" : "status-open"))">
+                                                @inv.Status
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            <a href="/VendorPaymentEntry_Production?vendorId=@inv.VendorId&salesId=@inv.SalesId" class="btn btn-xs btn-primary">
+                                                <i class="fa fa-plus"></i> Pay
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

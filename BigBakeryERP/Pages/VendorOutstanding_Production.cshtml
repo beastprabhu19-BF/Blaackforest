@@ -1,0 +1,145 @@
+@page
+@model BigBakeryERP.Pages.VendorOutstandingProductionModel
+@{
+    ViewData["Title"] = "Vendor Outstanding Summary";
+}
+
+<style>
+    .portlet {
+        margin-bottom: 25px;
+        padding: 0;
+        border-radius: 4px;
+        box-shadow: 0 2px 3px 2px rgba(0,0,0,.03);
+        background-color: #fff;
+    }
+    .portlet.box.purple {
+        border: 1px solid #8E44AD;
+    }
+    .portlet.box.purple > .portlet-title {
+        background-color: #8E44AD;
+        color: #fff;
+        padding: 5px 15px;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .portlet-title .caption {
+        font-size: 18px;
+        font-weight: 400;
+        text-transform: uppercase;
+    }
+    .portlet-body {
+        padding: 15px;
+    }
+    .bold { font-weight: bold; }
+    .uppercase { text-transform: uppercase; }
+    
+    .table thead th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+        text-align: center;
+        vertical-align: middle;
+        border: 1px solid #dee2e6;
+    }
+    .table tbody td {
+        vertical-align: middle;
+        border: 1px solid #dee2e6;
+    }
+    .table tfoot td {
+        background-color: #f8f9fa;
+        font-weight: bold;
+        border: 1px solid #dee2e6;
+    }
+    .text-end { text-align: right; }
+    .text-center { text-align: center; }
+</style>
+
+<div class="row" style="margin: 10px;">
+    <div class="col-md-12">
+        <div class="portlet box purple">
+            <div class="portlet-title">
+                <div class="caption bold uppercase"><i class="fa fa-chart-pie"></i> Vendor Outstanding Summary</div>
+            </div>
+            <div class="portlet-body">
+                <div class="row" style="margin-bottom: 20px;">
+                    <div class="col-md-12">
+                        <form method="get" class="form-inline">
+                            <div class="row align-items-center">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label class="control-label" style="margin-right: 10px;">Select Vendor:</label>
+                                        <select asp-for="SelectedVendor" asp-items="Model.Vendors" class="form-control select2" style="width: 250px;">
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="submit" class="btn btn-primary" style="background-color: #8E44AD; border-color: #8E44AD;">
+                                        <i class="fa fa-search"></i> Search
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Vendor Name</th>
+                                <th style="width: 80px;">Bills</th>
+                                <th class="text-end">Total Outstanding</th>
+                                <th class="text-end">0-15 Days</th>
+                                <th class="text-end">16-30 Days</th>
+                                <th class="text-end">31-60 Days</th>
+                                <th class="text-end">Above 60</th>
+                                <th style="width: 80px;">Max Days</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.AgeingList.Any())
+                            {
+                                <tr>
+                                    <td colspan="8" class="text-center">No outstanding credit invoices found.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var item in Model.AgeingList)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a href="/VendorReceivables_Production?SelectedVendor=@item.VendorId">@item.VendorName</a>
+                                        </td>
+                                        <td class="text-center">@item.OpenBills</td>
+                                        <td class="text-end bold">@item.TotalOutstanding.ToString("N2")</td>
+                                        <td class="text-end">@item.Bucket0_15.ToString("N2")</td>
+                                        <td class="text-end">@item.Bucket16_30.ToString("N2")</td>
+                                        <td class="text-end">@item.Bucket31_60.ToString("N2")</td>
+                                        <td class="text-end" style="color: #d9534f;">@item.BucketOver60.ToString("N2")</td>
+                                        <td class="text-center @(item.OldestDays > 30 ? "bold" : "")" style="color: @(item.OldestDays > 30 ? "#d9534f" : "inherit")">
+                                            @item.OldestDays
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td class="text-end">GRAND TOTAL</td>
+                                <td class="text-center">@Model.AgeingList.Sum(x => x.OpenBills)</td>
+                                <td class="text-end">@Model.GrandTotalOutstanding.ToString("N2")</td>
+                                <td class="text-end">@Model.AgeingList.Sum(x => x.Bucket0_15).ToString("N2")</td>
+                                <td class="text-end">@Model.AgeingList.Sum(x => x.Bucket16_30).ToString("N2")</td>
+                                <td class="text-end">@Model.AgeingList.Sum(x => x.Bucket31_60).ToString("N2")</td>
+                                <td class="text-end">@Model.AgeingList.Sum(x => x.BucketOver60).ToString("N2")</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
