@@ -22,6 +22,7 @@ namespace BigBakeryERP.Pages
 
         public List<SelectListItem> StoreList { get; set; } = new();
         public List<SelectListItem> Categories { get; set; } = new();
+        public List<SelectListItem> ItemList { get; set; } = new();
 
         public StoreStockDetailed_ReportModel(IConfiguration configuration, ILogger<StoreStockDetailed_ReportModel> logger, ITenantAccessor tenantAccessor, IPermissionService permissionService)
         {
@@ -59,6 +60,7 @@ namespace BigBakeryERP.Pages
 
             LoadStoreList();
             await LoadCategoriesAsync();
+            await LoadItemsAsync();
             return Page();
         }
 
@@ -171,7 +173,102 @@ namespace BigBakeryERP.Pages
             }
         }
 
-        public async Task<JsonResult> OnGetGenerateReportAsync(DateTime? date, string type, string stockType, string displayType, string categoryIds, Guid? storeId)
+        private async Task LoadItemsAsync()
+        {
+            var companyId = GetCompanyId();
+            if (companyId == Guid.Empty) return;
+
+            try
+            {
+                await using var con = new NpgsqlConnection(_conn);
+                await con.OpenAsync();
+                
+                const string sql = @"SELECT ""IngridID"", ""IngredientName"" FROM public.tblingridents 
+                                       WHERE ""CompanyId"" = @CompanyId ORDER BY ""IngredientName"";";
+                await using var cmd = new NpgsqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@CompanyId", companyId);
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    ItemList.Add(new SelectListItem
+                    {
+                        Value = reader.GetInt32(0).ToString(),
+                        Text = reader.GetString(1)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading items for StoreStockDetailed_Report.");
+            }
+        }
+
+        public async Task<JsonResult> OnGetItemsByCategoryAsync(string categoryIds)
+        {
+            var companyId = GetCompanyId();
+            var items = new List<SelectListItem>();
+            if (companyId == Guid.Empty) return new JsonResult(items);
+
+            try
+            {
+                await using var con = new NpgsqlConnection(_conn);
+                await con.OpenAsync();
+
+                var sql = @"SELECT ""IngridID"", ""IngredientName"" 
+                            FROM public.tblingridents 
+                            WHERE ""CompanyId"" = @CompanyId";
+
+                bool filterByCat = false;
+                List<int> catIds = new List<int>();
+
+                if (!string.IsNullOrEmpty(categoryIds))
+                {
+                    var parts = categoryIds.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var p in parts)
+                    {
+                        if (int.TryParse(p, out int cid))
+                        {
+                            if (cid == 0) // "All" selected
+                            {
+                                filterByCat = false;
+                                break;
+                            }
+                            catIds.Add(cid);
+                            filterByCat = true;
+                        }
+                    }
+                }
+
+                if (filterByCat && catIds.Count > 0)
+                {
+                    sql += $" AND \"IngCatID\" IN ({string.Join(",", catIds)})";
+                }
+
+                sql += " ORDER BY \"IngredientName\";";
+
+                await using var cmd = new NpgsqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@CompanyId", companyId);
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    items.Add(new SelectListItem
+                    {
+                        Value = reader.GetInt32(0).ToString(),
+                        Text = reader.GetString(1)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching items by category for StoreStockDetailed_Report.");
+            }
+
+            return new JsonResult(items);
+        }
+
+        public async Task<JsonResult> OnGetGenerateReportAsync(DateTime? date, string type, string stockType, string displayType, string categoryIds, int? itemId, Guid? storeId)
         {
             if (!await _permissionService.CanViewAsync(User, "/StoreStockDetailed_Report"))
             {
@@ -269,16 +366,14 @@ namespace BigBakeryERP.Pages
 
                 if (filterByCat && catIds.Count > 0)
                 {
-                    // Using string.Join for IN clause as Npgsql parameter for IN is tricky with simple arrays sometimes, 
-                    // safest is to just append IDs if they are integers.
-                    // Or use ANY(@Ids) if we pass array.
-                    // Let's use simple string injection since we parsed them as ints, it's safe.
                     sql += $" AND i.\"IngCatID\" IN ({string.Join(",", catIds)})";
                 }
 
-                // Filter by Type (Raw/Finished) if applicable to schema
-                // if (type != "All") ... 
-                
+                if (itemId.HasValue && itemId.Value > 0)
+                {
+                    sql += " AND i.\"IngridID\" = @ItemId";
+                }
+
                 sql += @" ORDER BY c.""IngreCategory"", i.""IngredientName""";
 
                 await using var cmd = new NpgsqlCommand(sql, con);
@@ -287,6 +382,11 @@ namespace BigBakeryERP.Pages
                 if (targetStoreId.HasValue)
                 {
                      cmd.Parameters.AddWithValue("@TargetStoreId", targetStoreId.Value);
+                }
+
+                if (itemId.HasValue && itemId.Value > 0)
+                {
+                    cmd.Parameters.AddWithValue("@ItemId", itemId.Value);
                 }
                 
                 // TenantId is no longer needed for join if we filter by storeid directly
@@ -298,11 +398,26 @@ namespace BigBakeryERP.Pages
                 {
                     var currentStock = reader.GetDecimal(2);
                     var taxableRate = reader.GetDecimal(3);
-                    var taxPercent = (decimal)reader.GetDouble(4);
+                    decimal taxPercent = 0;
+                    if (!reader.IsDBNull(4))
+                    {
+                        taxPercent = Convert.ToDecimal(reader.GetValue(4));
+                    }
                     
-                    var taxableValue = currentStock * taxableRate;
-                    var taxAmount = taxableValue * (taxPercent / 100);
-                    var mrpValue = taxableValue + taxAmount;
+                    var mrpValue = Math.Round(currentStock * taxableRate, 2);
+                    decimal taxableValue = mrpValue;
+                    decimal taxAmount = 0;
+
+                    if (taxPercent > 0)
+                    {
+                        taxableValue = Math.Round(mrpValue / (1m + (taxPercent / 100m)), 2);
+                        taxAmount = mrpValue - taxableValue;
+                    }
+                    else
+                    {
+                        taxableValue = mrpValue;
+                        taxAmount = 0;
+                    }
                     
                     rows.Add(new StockDetailedRow
                     {
@@ -317,6 +432,7 @@ namespace BigBakeryERP.Pages
                         ReturnStock = 0,
                         ClosingStock = currentStock, 
                         StockAdj = 0,
+                        TaxPercent = taxPercent,
                         Taxable = taxableValue,
                         Tax = taxAmount,
                         MRP = mrpValue
@@ -348,6 +464,7 @@ namespace BigBakeryERP.Pages
             public decimal ReturnStock { get; set; }
             public decimal ClosingStock { get; set; }
             public decimal StockAdj { get; set; }
+            public decimal TaxPercent { get; set; }
             public decimal Taxable { get; set; }
             public decimal Tax { get; set; }
             public decimal MRP { get; set; }

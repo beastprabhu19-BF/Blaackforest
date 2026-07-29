@@ -244,7 +244,7 @@
     var storeExpensePages = new[] { "/Expenses_Store" };
     var storePages = storeStockPages.Concat(storePurchasePages).Concat(storeExpensePages).ToArray();
     var accountsTransPages = new[] { "/OverallProcess_Acc", "/DispatchGenreport_Acc", "/FranchiseSaleEntry_Acc", "/FranchiseReceipt_Acc", "/Franchise_Ledger_Report", "/SupplierPaymentList_Acc" };
-    var reportPages = new[] { "/StockDetailed_Report", "/ProductionStock_Report", "/BranchStock_Report", "/DailyShopStockFlow_Report", "/StoreBranchStock_Report", "/AdminCustomerSales_Report", "/CustomerSales_Report", "/SalesOrder_Report", "/Overall_Report", "/SalesType_Report", "/SalesSummary_Report", "/FinalSettlement_Report", "/VendorSalesSummary_Production", "/Item_Report", "/Production_Report", "/OrderWiseProduction_Report", "/OrderWiseIcing_Report", "/Stock_Report", "/StockReturn_Report", "/StoreGoodsTransfer_Report", "/StoreGoodsTransferProduction_Report", "/StoreStockDetailed_Report", "/ItemDetail_Report", "/ReceivedStock_Report", "/GoodsReceived_Report", "/ReceivedStoreStock_Report", "/Expenses_Report", "/PurchaseSummary_Report", "/IcingStock_Report", "/StockAdjustment_Report", "/ParFinishedStock_Report", "/ProductionGoodsTransfer_Report", "/GoodsMissing_Report", "/ProductionDispatchDetailed_Report", "/IcingGoodsTransfer_Report", "/IcingGoodsMissing_Report" };
+    var reportPages = new[] { "/StockDetailed_Report", "/ProductionStock_Report", "/BranchStock_Report", "/DailyShopStockFlow_Report", "/StoreBranchStock_Report", "/AdminCustomerSales_Report", "/CustomerSales_Report", "/SalesOrder_Report", "/Overall_Report", "/SalesType_Report", "/SalesSummary_Report", "/FinalSettlement_Report", "/FinalSettlementPendingOrders_Report", "/VendorSalesSummary_Production", "/Item_Report", "/Production_Report", "/OrderWiseProduction_Report", "/OrderWiseIcing_Report", "/Stock_Report", "/StockReturn_Report", "/StoreGoodsTransfer_Report", "/StoreGoodsTransferProduction_Report", "/StoreStockDetailed_Report", "/ItemDetail_Report", "/ReceivedStock_Report", "/GoodsReceived_Report", "/GRN_Report", "/ReceivedStoreStock_Report", "/Expenses_Report", "/PurchaseSummary_Report", "/IcingStock_Report", "/StockAdjustment_Report", "/ParFinishedStock_Report", "/ProductionGoodsTransfer_Report", "/GoodsMissing_Report", "/ProductionDispatchDetailed_Report", "/IcingGoodsTransfer_Report", "/IcingGoodsMissing_Report" };
     var adminPages = new[] { "/RoleMaster", "/RoleScreenAccess", "/UserManagement", "/DemandTemplateList", "/DemandTemplate_Master", "/Theme_Master" };
     var superAdminPages = new[] { "/Company_Master", "/RegisteredUsers" };
     var storeProductionMasterPages = new[] { "/Production_Master", "/Icing_Master", "/Store_Master", "/FrozenMapping_Master", "/IngredientItemMapping_Master", "/AttenderBranchMapping_Master" };
@@ -872,7 +872,7 @@
                         <ul class="sub-menu">
                             <!-- Sales Reports -->
                             @{
-                                var salesReportPages = new[] { "/AdminCustomerSales_Report", "/CustomerSales_Report", "/SalesOrder_Report", "/Overall_Report", "/SalesType_Report", "/SalesSummary_Report", "/FinalSettlement_Report", "/Attender_Report", "/VendorSales_Report", "/StockAdjustment_Report", "/DailyShopStockFlow_Report" };
+                                var salesReportPages = new[] { "/AdminCustomerSales_Report", "/CustomerSales_Report", "/SalesOrder_Report", "/Overall_Report", "/SalesType_Report", "/SalesSummary_Report", "/FinalSettlement_Report", "/FinalSettlementPendingOrders_Report", "/Attender_Report", "/VendorSales_Report", "/StockAdjustment_Report", "/DailyShopStockFlow_Report" };
                             }
                             @if (await HasAccessToAny(salesReportPages))
                             {
@@ -924,6 +924,13 @@
                                         </a>
                                     </li>
                                     }
+                                    @if (await PermissionService.CanViewAsync(User, "/FinalSettlementPendingOrders_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/FinalSettlementPendingOrders_Report" ? "active" : "")">
+                                        <a asp-page="/FinalSettlementPendingOrders_Report" class="nav-link">
+                                            <span class="title">Pending Orders Audit Report</span>
+                                        </a>
+                                    </li>
+                                    }
                                     @if (await PermissionService.CanViewAsync(User, "/Attender_Report")) {
                                     <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Attender_Report" ? "active" : "")">
                                         <a asp-page="/Attender_Report" class="nav-link">
@@ -966,7 +973,7 @@
 
                             <!-- Stock Reports -->
                             @{
-                                var stockReportPages = new[] { "/StockDetailed_Report", "/ProductionStock_Report", "/BranchStock_Report", "/StoreBranchStock_Report", "/Stock_Report", "/StockReturn_Report", "/StoreGoodsTransfer_Report", "/StoreGoodsTransferProduction_Report", "/StoreStockDetailed_Report", "/ReceivedStock_Report", "/GoodsReceived_Report", "/ReceivedStoreStock_Report", "/ProductionStoreStock_Report", "/IcingStock_Report", "/ParFinishedStock_Report", "/GoodsMissing_Report", "/IcingGoodsMissing_Report" };
+                                var stockReportPages = new[] { "/StockDetailed_Report", "/ProductionStock_Report", "/BranchStock_Report", "/StoreBranchStock_Report", "/Stock_Report", "/StockReturn_Report", "/StoreGoodsTransfer_Report", "/StoreGoodsTransferProduction_Report", "/StoreStockDetailed_Report", "/ReceivedStock_Report", "/GoodsReceived_Report", "/GRN_Report", "/ReceivedStoreStock_Report", "/ProductionStoreStock_Report", "/IcingStock_Report", "/ParFinishedStock_Report", "/GoodsMissing_Report", "/IcingGoodsMissing_Report" };
                             }
                             @if (await HasAccessToAny(stockReportPages))
                             {
@@ -1045,6 +1052,13 @@
                                     <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ReceivedStoreStock_Report" ? "active" : "")">
                                         <a asp-page="/ReceivedStoreStock_Report" class="nav-link">
                                             <span class="title">Store To Branch Received Stock Report</span>
+                                        </a>
+                                    </li>
+                                    }
+                                    @if (await PermissionService.CanViewAsync(User, "/GRN_Report")) {
+                                    <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/GRN_Report" ? "active" : "")">
+                                        <a asp-page="/GRN_Report" class="nav-link">
+                                            <span class="title">GRN & Sales Qty Report</span>
                                         </a>
                                     </li>
                                     }
@@ -1246,7 +1260,7 @@
                             @if (await PermissionService.CanViewAsync(User, "/ProductionStock_Production")) {
                             <li class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/ProductionStock_Production" ? "active" : "")">
                                 <a asp-page="/ProductionStock_Production" class="nav-link">
-                                    <span class="title">Production Stock</span>
+                                    <span class="title">Production GRN</span>
                                 </a>
                             </li>
                             }

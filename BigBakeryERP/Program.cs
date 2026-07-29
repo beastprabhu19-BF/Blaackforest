@@ -35,6 +35,7 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
 builder.Services.AddControllers();
+builder.Services.AddHttpClient();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<BigBakeryERP.Services.IPermissionService, BigBakeryERP.Services.PermissionService>();
 builder.Services.AddScoped<BigBakeryERP.Services.ICompanyService, BigBakeryERP.Services.CompanyService>();

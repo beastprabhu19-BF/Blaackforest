@@ -559,6 +559,74 @@ namespace BigBakeryERP.Pages
             }
         }
 
+        public async Task<IActionResult> OnGetOrderMedia(int orderId)
+        {
+            try
+            {
+                var tenantId = GetTenantId();
+                if (tenantId == Guid.Empty)
+                {
+                    return new JsonResult(new { success = false, message = "Unauthorized" });
+                }
+                var companyId = GetCompanyIdFromTenant(tenantId);
+
+                var images = new List<string>();
+                string? audioUrl = null;
+
+                using (var conn = new NpgsqlConnection(_conn))
+                {
+                    await conn.OpenAsync();
+                    string query = @"
+                        SELECT uploadphoto, reference1, reference2, modelimgpath
+                        FROM tbltransorder
+                        WHERE orderid = @orderid";
+
+                    using (var cmd = new NpgsqlCommand(query, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@orderid", orderId);
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                var photo = reader["uploadphoto"]?.ToString();
+                                var ref1 = reader["reference1"]?.ToString();
+                                var ref2 = reader["reference2"]?.ToString();
+                                var modelImg = reader["modelimgpath"]?.ToString();
+
+                                if (!string.IsNullOrEmpty(photo) && !images.Contains(photo)) images.Add(photo);
+                                if (!string.IsNullOrEmpty(ref1) && !images.Contains(ref1)) images.Add(ref1);
+                                if (!string.IsNullOrEmpty(ref2) && !images.Contains(ref2)) images.Add(ref2);
+                                if (!string.IsNullOrEmpty(modelImg) && !images.Contains(modelImg)) images.Add(modelImg);
+                            }
+                        }
+                    }
+                }
+
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "voicemsg");
+                if (Directory.Exists(uploadsFolder))
+                {
+                    var matchingFiles = Directory.GetFiles(uploadsFolder, $"voice_{orderId}.*");
+                    if (matchingFiles.Length > 0)
+                    {
+                        var fileName = Path.GetFileName(matchingFiles[0]);
+                        audioUrl = $"/uploads/voicemsg/{fileName}";
+                    }
+                }
+
+                return new JsonResult(new
+                {
+                    success = true,
+                    images = images,
+                    audio = audioUrl
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading order media for OrderId: {OrderId}", orderId);
+                return new JsonResult(new { success = false, message = ex.Message });
+            }
+        }
+
         private void LoadBranches(Guid companyId)
         {
             BranchList = new List<BranchItem>();
@@ -654,7 +722,7 @@ namespace BigBakeryERP.Pages
                         LEFT JOIN tblbranchmaster bm ON o.""TenantId"" = bm.""TenantId""
                         LEFT JOIN tblemployee e ON os.employeeid = e.""EmployeeId""
                         WHERE o.""CompanyId"" = @companyid 
-                        AND o.deliverydate >= @startDate AND o.deliverydate < @endDate
+                        AND (o.deliverydate < @endDate AND (o.deliverydate >= @startDate OR COALESCE(os.deliverstatus, 'Pending') NOT IN ('Completed', 'Transit')))
                         AND o.pbranch = 'I'";
 
                     if (icingId.HasValue)

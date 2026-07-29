@@ -318,11 +318,15 @@
                 <div class="portlet-body">
                     <div class="row g-3 align-items-end">
                         <div class="col-md-3">
-                            <label for="SelectedDate" class="form-label">Select Date</label>
-                            <input type="date" id="SelectedDate" name="SelectedDate" class="form-control form-control-sm"
-                                   value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+                            <label for="FromDate" class="form-label">From Date</label>
+                            <input type="date" id="FromDate" name="FromDate" class="form-control form-control-sm"
+                                   value="@Model.FromDate.ToString("yyyy-MM-dd")" />
                         </div>
-
+                        <div class="col-md-3">
+                            <label for="ToDate" class="form-label">To Date</label>
+                            <input type="date" id="ToDate" name="ToDate" class="form-control form-control-sm"
+                                   value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                        </div>
                         <div class="col-md-3">
                             <label for="SelectedProduction" class="form-label">Select Production</label>
                             <select id="SelectedProduction" name="SelectedProduction" class="form-control form-control-sm" asp-items="Model.ProductionUnits">

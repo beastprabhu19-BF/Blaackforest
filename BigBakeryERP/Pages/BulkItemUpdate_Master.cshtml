@@ -7,18 +7,63 @@
 
 <style>
     .bulk-update-table td, .bulk-update-table th {
-        padding: 5px 8px !important;
+        padding: 3px 5px !important;
         vertical-align: middle !important;
     }
     .item-read-row {
-        background-color: #ffffff;
-    }
-    .item-edit-row {
-        background-color: #fbfbfb;
-        border-bottom: 2px solid #d0d7de !important;
+        background-color: #f1f5f9;
+        font-weight: 600;
+        color: #1e293b;
     }
     .item-read-row td {
         border-bottom: none !important;
+        padding-top: 4px !important;
+        padding-bottom: 2px !important;
+    }
+    .item-edit-row {
+        background-color: #ffffff;
+        border-bottom: 2px solid #cbd5e1 !important;
+    }
+    .item-edit-row td {
+        padding-top: 2px !important;
+        padding-bottom: 4px !important;
+    }
+    .bulk-update-table .form-control-sm {
+        height: 28px;
+        font-size: 12px;
+        padding: 2px 5px;
+        border-radius: 3px;
+    }
+    .read-val {
+        min-height: 28px;
+        line-height: 24px;
+        font-size: 12px;
+        padding: 2px 5px;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+    }
+    .read-val.text-center {
+        justify-content: center;
+        text-align: center;
+    }
+    .read-val.text-start {
+        justify-content: flex-start;
+        text-align: left;
+    }
+    .read-val.text-end {
+        justify-content: flex-end;
+        text-align: right;
+    }
+    .bulk-update-table input.text-center,
+    .bulk-update-table select.text-center {
+        text-align: center !important;
+        text-align-last: center !important;
+    }
+    .bulk-update-table input.text-start,
+    .bulk-update-table select.text-start {
+        text-align: left !important;
+        text-align-last: left !important;
     }
     .btn-update-row {
         min-width: 75px;
@@ -60,17 +105,17 @@
             <table class="table table-bordered bulk-update-table text-center" id="bulk-update-table" style="font-size: 13px;">
                 <thead class="bg-light" style="position: sticky; top: 0; background: #f8f9fa; z-index: 10;">
                     <tr>
-                        <th style="min-width: 180px;">Item Name</th>
-                        <th style="min-width: 180px;">Print Item Name</th>
-                        <th style="width: 80px;">Serial No</th>
-                        <th style="width: 100px;">Tax</th>
-                        <th style="width: 110px;">Rate</th>
-                        <th style="width: 100px;">MRP</th>
-                        <th style="width: 110px;">HSN Code</th>
-                        <th style="width: 90px;">UOM</th>
-                        <th style="width: 100px;">Is Active</th>
-                        <th style="width: 100px;">Display Online</th>
-                        <th style="width: 90px;">Action</th>
+                        <th class="text-start" style="min-width: 180px;">Item Name</th>
+                        <th class="text-start" style="min-width: 180px;">Print Item Name</th>
+                        <th class="text-start" style="width: 80px;">Serial No</th>
+                        <th class="text-start" style="width: 100px;">Tax</th>
+                        <th class="text-start" style="width: 110px;">Rate</th>
+                        <th class="text-start" style="width: 100px;">MRP</th>
+                        <th class="text-start" style="width: 110px;">HSN Code</th>
+                        <th class="text-start" style="width: 90px;">UOM</th>
+                        <th class="text-start" style="width: 100px;">Is Active</th>
+                        <th class="text-start" style="width: 100px;">Display Online</th>
+                        <th class="text-center" style="width: 90px;">Action</th>
                     </tr>
                 </thead>
                 <tbody id="items-table-body">
@@ -118,26 +163,26 @@
                         $body.empty();
                         if (res.success && res.items && res.items.length > 0) {
                             $.each(res.items, function (i, item) {
-                                var taxFormatted = item.taxRate.toFixed(4);
+                                var taxFormatted = item.taxRate.toString() + '%';
                                 var rateFormatted = item.rate.toFixed(4);
                                 var mrpFormatted = item.mrpPrice > 0 ? item.mrpPrice.toString() : '0';
-                                var activeText = item.isActive ? 'Yes' : 'No';
-                                var onlineText = item.isDisplayOnline ? 'Y' : 'N';
+                                var activeText = item.isActive ? 'Active' : 'Inactive';
+                                var onlineText = item.isDisplayOnline ? 'Yes' : 'No';
                                 var displayUom = item.uomName || item.uomId || '';
 
                                 // Row 1: Current State (Read-only labels)
                                 var rowReadHtml = `
                                     <tr class="item-read-row" data-id="${item.itemId}">
-                                        <td class="text-start read-item-name">${escapeHtml(item.itemName)}</td>
-                                        <td class="text-start read-print-name">${escapeHtml(item.printItemName)}</td>
-                                        <td class="text-center read-serial-no">${escapeHtml(item.serialNo)}</td>
-                                        <td class="text-end read-tax">${taxFormatted}</td>
-                                        <td class="text-end read-rate">${rateFormatted}</td>
-                                        <td class="text-end read-mrp">${mrpFormatted}</td>
-                                        <td class="text-center read-hsn">${escapeHtml(item.hsnCode)}</td>
-                                        <td class="text-center read-uom">${escapeHtml(displayUom)}</td>
-                                        <td class="text-center read-is-active">${activeText}</td>
-                                        <td class="text-center read-display-online">${onlineText}</td>
+                                        <td><div class="read-val text-start read-item-name">${escapeHtml(item.itemName)}</div></td>
+                                        <td><div class="read-val text-start read-print-name">${escapeHtml(item.printItemName)}</div></td>
+                                        <td><div class="read-val text-start read-serial-no">${escapeHtml(item.serialNo)}</div></td>
+                                        <td><div class="read-val text-start read-tax">${taxFormatted}</div></td>
+                                        <td><div class="read-val text-start read-rate">${rateFormatted}</div></td>
+                                        <td><div class="read-val text-start read-mrp">${mrpFormatted}</div></td>
+                                        <td><div class="read-val text-start read-hsn">${escapeHtml(item.hsnCode)}</div></td>
+                                        <td><div class="read-val text-start read-uom">${escapeHtml(displayUom)}</div></td>
+                                        <td><div class="read-val text-start read-is-active">${activeText}</div></td>
+                                        <td><div class="read-val text-start read-display-online">${onlineText}</div></td>
                                         <td rowspan="2" class="align-middle text-center">
                                             <button type="button" class="btn btn-primary btn-sm btn-update-row" data-id="${item.itemId}">
                                                 Update
@@ -150,41 +195,41 @@
                                 var rowEditHtml = `
                                     <tr class="item-edit-row" data-id="${item.itemId}">
                                         <td>
-                                            <input type="text" class="form-control form-control-sm item-name" value="${escapeHtml(item.itemName)}" />
+                                            <input type="text" class="form-control form-control-sm text-start item-name" value="${escapeHtml(item.itemName)}" />
                                         </td>
                                         <td>
-                                            <input type="text" class="form-control form-control-sm print-item-name" value="${escapeHtml(item.printItemName)}" />
+                                            <input type="text" class="form-control form-control-sm text-start print-item-name" value="${escapeHtml(item.printItemName)}" />
                                         </td>
                                         <td>
-                                            <input type="text" class="form-control form-control-sm text-center serial-no" value="${escapeHtml(item.serialNo)}" />
+                                            <input type="text" class="form-control form-control-sm text-start serial-no" value="${escapeHtml(item.serialNo)}" />
                                         </td>
                                         <td>
-                                            <select class="form-control form-control-sm tax-rate">
+                                            <select class="form-control form-control-sm text-start tax-rate">
                                                 ${taxOptionsHtml}
                                             </select>
                                         </td>
                                         <td>
-                                            <input type="number" step="any" class="form-control form-control-sm text-end rate" value="${rateFormatted}" />
+                                            <input type="number" step="any" class="form-control form-control-sm text-start rate" value="${rateFormatted}" />
                                         </td>
                                         <td>
-                                            <input type="number" step="any" class="form-control form-control-sm text-end mrp-price" value="${item.mrpPrice}" />
+                                            <input type="number" step="any" class="form-control form-control-sm text-start mrp-price" value="${item.mrpPrice}" />
                                         </td>
                                         <td>
-                                            <input type="text" class="form-control form-control-sm text-center hsn-code" value="${escapeHtml(item.hsnCode)}" />
+                                            <input type="text" class="form-control form-control-sm text-start hsn-code" value="${escapeHtml(item.hsnCode)}" />
                                         </td>
                                         <td>
-                                            <select class="form-control form-control-sm uom">
+                                            <select class="form-control form-control-sm text-start uom">
                                                 ${uomOptionsHtml}
                                             </select>
                                         </td>
                                         <td>
-                                            <select class="form-control form-control-sm is-active">
+                                            <select class="form-control form-control-sm text-start is-active">
                                                 <option value="true" ${item.isActive ? 'selected' : ''}>Active</option>
                                                 <option value="false" ${!item.isActive ? 'selected' : ''}>Inactive</option>
                                             </select>
                                         </td>
                                         <td>
-                                            <select class="form-control form-control-sm is-display-online">
+                                            <select class="form-control form-control-sm text-start is-display-online">
                                                 <option value="true" ${item.isDisplayOnline ? 'selected' : ''}>Yes</option>
                                                 <option value="false" ${!item.isDisplayOnline ? 'selected' : ''}>No</option>
                                             </select>
@@ -202,6 +247,7 @@
                                     var optVal = parseFloat($(this).val()) || 0;
                                     if (optVal === targetTax) {
                                         $taxSelect.val($(this).val());
+                                        $rowRead.find('.read-tax').text($(this).text());
                                         return false;
                                     }
                                 });
@@ -217,6 +263,7 @@
                                     var txt = String($(this).text()).toLowerCase();
                                     if (val === targetUomId || txt === targetUomName || val === targetUomName) {
                                         $uomSelect.val($(this).val());
+                                        $rowRead.find('.read-uom').text($(this).text());
                                         uomMatched = true;
                                         return false;
                                     }
@@ -299,16 +346,17 @@
                     success: function (res) {
                         if (res.success) {
                             // Update read-only row cells immediately
+                            var selectedTaxText = $trEdit.find('.tax-rate option:selected').text();
                             $trRead.find('.read-item-name').text(dto.itemName);
                             $trRead.find('.read-print-name').text(dto.printItemName);
                             $trRead.find('.read-serial-no').text(dto.serialNo);
-                            $trRead.find('.read-tax').text(dto.taxRate.toFixed(4));
+                            $trRead.find('.read-tax').text(selectedTaxText || dto.taxRate.toString() + '%');
                             $trRead.find('.read-rate').text(dto.rate.toFixed(4));
                             $trRead.find('.read-mrp').text(dto.mrpPrice);
                             $trRead.find('.read-hsn').text(dto.hsnCode);
                             $trRead.find('.read-uom').text(selectedUomName);
-                            $trRead.find('.read-is-active').text(dto.isActive ? 'Yes' : 'No');
-                            $trRead.find('.read-display-online').text(dto.isDisplayOnline ? 'Y' : 'N');
+                            $trRead.find('.read-is-active').text(dto.isActive ? 'Active' : 'Inactive');
+                            $trRead.find('.read-display-online').text(dto.isDisplayOnline ? 'Yes' : 'No');
 
                             $trRead.add($trEdit).addClass('bg-success text-white');
                             setTimeout(function () {

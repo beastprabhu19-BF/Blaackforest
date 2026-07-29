@@ -50,6 +50,9 @@ namespace BigBakeryERP.Pages
         public decimal SavedCashToOffice { get; set; } = 0;
         public string SavedComments { get; set; } = "";
 
+        public List<PendingOrderInfo> PendingOrders { get; set; } = new List<PendingOrderInfo>();
+        public bool HasPendingOrders => PendingOrders.Any();
+
         public string BranchName { get; set; }
         public string CurrentTenantId { get; set; }
 
@@ -438,13 +441,118 @@ namespace BigBakeryERP.Pages
                     }
                 }
 
-                // 5. Orders Summary (Paid = Delivered)
+                // 5. Orders Summary & Pending Unpaid Orders List
+                PendingOrders.Clear();
+                string pendingOrdersSql = @"
+                    SELECT 
+                        orderid, 
+                        COALESCE(bookno, CAST(orderid AS text)) as bookno,
+                        COALESCE(ordercustomername, 'N/A') as ordercustomername, 
+                        COALESCE(ordermobileno, '') as ordermobileno, 
+                        orderdate, 
+                        deliverydate,
+                        COALESCE(total, 0) as total, 
+                        COALESCE(advance, 0) as advance, 
+                        COALESCE(balance, 0) as balance, 
+                        COALESCE(status, 'Pending') as status
+                    FROM public.tblorder
+                    WHERE ""TenantId"" = @tid 
+                      AND deliverydate::date = @date
+                      AND LOWER(COALESCE(status, '')) NOT IN ('paid', 'cancelled', 'deleted')
+                      AND COALESCE(balance, 0) > 0
+                    ORDER BY deliverydate ASC, orderid ASC";
+
+                using (var cmdPending = new NpgsqlCommand(pendingOrdersSql, conn))
+                {
+                    cmdPending.Parameters.AddWithValue("tid", tenantId);
+                    cmdPending.Parameters.AddWithValue("date", BusinessDate);
+                    using var readerPending = await cmdPending.ExecuteReaderAsync();
+                    while (await readerPending.ReadAsync())
+                    {
+                        PendingOrders.Add(new PendingOrderInfo
+                        {
+                            OrderId = readerPending.GetInt32(0),
+                            BookNo = readerPending.GetString(1),
+                            CustomerName = readerPending.GetString(2),
+                            MobileNo = readerPending.GetString(3),
+                            OrderDate = readerPending.GetDateTime(4),
+                            DeliveryDate = readerPending.IsDBNull(5) ? (DateTime?)null : readerPending.GetDateTime(5),
+                            TotalAmount = readerPending.GetDecimal(6),
+                            AdvancePaid = readerPending.GetDecimal(7),
+                            BalanceAmount = readerPending.GetDecimal(8),
+                            Status = readerPending.GetString(9)
+                        });
+                    }
+                }
+
+                // Record Audit Log if attender opened Final Settlement page with unpaid orders (once per settlement date per branch)
+                if (PendingOrders.Count > 0)
+                {
+                    try
+                    {
+                        using var auditTableCmd = new NpgsqlCommand(@"
+                            CREATE TABLE IF NOT EXISTS public.tblfinalsettlement_audit (
+                                auditid SERIAL PRIMARY KEY,
+                                settlementdate DATE NOT NULL,
+                                attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                attempted_by VARCHAR(100),
+                                tenantid UUID NOT NULL,
+                                companyid UUID NOT NULL,
+                                unpaid_count INT,
+                                unpaid_total_balance NUMERIC(18,2),
+                                orders_snapshot JSONB
+                            );
+                            DO $$ 
+                            BEGIN 
+                                IF NOT EXISTS (
+                                    SELECT 1 FROM pg_constraint WHERE conname = 'uq_settlement_audit_date_tenant'
+                                ) THEN
+                                    ALTER TABLE public.tblfinalsettlement_audit ADD CONSTRAINT uq_settlement_audit_date_tenant UNIQUE (settlementdate, tenantid);
+                                END IF;
+                            EXCEPTION WHEN OTHERS THEN END $$;", conn);
+                        await auditTableCmd.ExecuteNonQueryAsync();
+
+                        var ordersList = PendingOrders.Select(p => new
+                        {
+                            orderNo = string.IsNullOrEmpty(p.BookNo) ? p.OrderId.ToString() : p.BookNo,
+                            totalAmount = p.TotalAmount,
+                            balanceToBePaid = p.BalanceAmount
+                        }).ToList();
+
+                        var companyId = _tenantAccessor.Current?.CompanyId ?? Guid.Empty;
+                        var username = User?.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value 
+                                     ?? User?.FindFirst("UserName")?.Value 
+                                     ?? User?.Identity?.Name 
+                                     ?? "Attender";
+
+                        using var insertAuditCmd = new NpgsqlCommand(@"
+                            INSERT INTO public.tblfinalsettlement_audit 
+                            (settlementdate, attempted_at, attempted_by, tenantid, companyid, unpaid_count, unpaid_total_balance, orders_snapshot)
+                            VALUES (@sdate, CURRENT_TIMESTAMP, @by, @tid, @cid, @ucount, @ubalance, @snapshot::jsonb)
+                            ON CONFLICT (settlementdate, tenantid) DO NOTHING;", conn);
+
+                        insertAuditCmd.Parameters.AddWithValue("sdate", BusinessDate);
+                        insertAuditCmd.Parameters.AddWithValue("by", username);
+                        insertAuditCmd.Parameters.AddWithValue("tid", tenantId);
+                        insertAuditCmd.Parameters.AddWithValue("cid", companyId);
+                        insertAuditCmd.Parameters.AddWithValue("ucount", PendingOrders.Count);
+                        insertAuditCmd.Parameters.AddWithValue("ubalance", PendingOrders.Sum(p => p.BalanceAmount));
+                        insertAuditCmd.Parameters.AddWithValue("snapshot", JsonConvert.SerializeObject(ordersList));
+
+                        await insertAuditCmd.ExecuteNonQueryAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error recording settlement audit log");
+                    }
+                }
+
                 string orderSql = @"
                     SELECT 
                         COUNT(*),
-                        COUNT(*) FILTER (WHERE status = 'Pending'),
-                        COUNT(*) FILTER (WHERE status = 'Paid'),
-                        COALESCE(SUM(total) FILTER (WHERE status = 'Paid'), 0)
+                        COUNT(*) FILTER (WHERE LOWER(COALESCE(status, '')) NOT IN ('paid', 'cancelled', 'deleted') AND COALESCE(balance, 0) > 0),
+                        COUNT(*) FILTER (WHERE LOWER(COALESCE(status, '')) = 'paid' OR COALESCE(balance, 0) <= 0),
+                        COALESCE(SUM(total) FILTER (WHERE LOWER(COALESCE(status, '')) = 'paid' OR COALESCE(balance, 0) <= 0), 0)
                     FROM tblorder 
                     WHERE ""TenantId"" = @tid AND orderdate::date = @date AND status != 'Deleted'";
                 using (var cmd = new NpgsqlCommand(orderSql, conn))
@@ -486,6 +594,13 @@ namespace BigBakeryERP.Pages
             if (await IsBeforeCloseTime(tenantId.Value, submission.Date))
             {
                 return new JsonResult(new { success = false, message = "Cannot submit final settlement before the configured day close time." });
+            }
+
+            // Check for pending unpaid orders
+            await LoadSettlementData(tenantId.Value);
+            if (HasPendingOrders)
+            {
+                return new JsonResult(new { success = false, message = $"Cannot submit final settlement: There are {PendingOrders.Count} unpaid pending order(s) for this date. All pending orders must be settled or paid before saving." });
             }
 
             if (submission.PhysicalCash <= 0 || submission.ClosingCash <= 0 || submission.CashToOffice <= 0)
@@ -627,6 +742,13 @@ namespace BigBakeryERP.Pages
                 return new JsonResult(new { success = false, message = "Validation Error: All 3 denomination sections (Available Cash, Closing Cash, and Cash to Office) must have entries greater than 0." });
             }
 
+            // Check for pending unpaid orders
+            await LoadSettlementData(tenantId.Value);
+            if (HasPendingOrders)
+            {
+                return new JsonResult(new { success = false, message = $"Cannot save denominations: There are {PendingOrders.Count} unpaid pending order(s) for this date. All pending orders must be settled or paid before saving." });
+            }
+
             try
             {
                 using (var conn = new NpgsqlConnection(_connectionString))
@@ -694,6 +816,20 @@ namespace BigBakeryERP.Pages
                 _logger.LogError(ex, "Error saving denominations");
                 return new JsonResult(new { success = false, message = "Database error: " + ex.Message });
             }
+        }
+
+        public class PendingOrderInfo
+        {
+            public int OrderId { get; set; }
+            public string BookNo { get; set; }
+            public string CustomerName { get; set; }
+            public string MobileNo { get; set; }
+            public DateTime OrderDate { get; set; }
+            public DateTime? DeliveryDate { get; set; }
+            public decimal TotalAmount { get; set; }
+            public decimal AdvancePaid { get; set; }
+            public decimal BalanceAmount { get; set; }
+            public string Status { get; set; }
         }
 
         public class SettlementSummary

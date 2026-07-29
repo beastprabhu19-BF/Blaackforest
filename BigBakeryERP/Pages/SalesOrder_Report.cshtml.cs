@@ -160,7 +160,8 @@ namespace BigBakeryERP.Pages
             [FromForm] string branchTenantId,
             [FromForm] int paymentModeId, // 0 for All
             [FromForm] DateTime fromDate,
-            [FromForm] DateTime toDate)
+            [FromForm] DateTime toDate,
+            [FromForm] string reportMode = "Detailed")
         {
             var companyId = GetCompanyId();
             if (companyId == Guid.Empty)
@@ -192,38 +193,42 @@ namespace BigBakeryERP.Pages
                 cmd.Parameters.AddWithValue("@FromDate", fromDate.Date);
                 cmd.Parameters.AddWithValue("@ToDate", toDate.Date.AddDays(1).AddSeconds(-1));
 
+                bool isCancelReport = (reportMode == "Cancel");
+                string cancelCondition = isCancelReport ? "AND o.iscancel = 1" : "AND (o.iscancel IS NULL OR o.iscancel != 1)";
+                string joinType = isCancelReport ? "LEFT JOIN" : "JOIN";
+
                 // --- Base Joins ---
                 string baseFromAndJoins = $@"
-                    FROM public.tblorderpaymenttransaction tx
-                    JOIN public.tblorder o ON tx.orderid = o.orderid
+                    FROM public.tblorder o
                     JOIN public.tblbranchmaster b ON o.""TenantId"" = b.""TenantId""
-                    JOIN public.tblpaymentmode p ON tx.paymodeid = p.paymentid
+                    {joinType} public.tblorderpaymenttransaction tx ON tx.orderid = o.orderid
+                    {joinType} public.tblpaymentmode p ON tx.paymodeid = p.paymentid
                     WHERE o.""CompanyId"" = @CompanyId
-                      AND tx.transdate BETWEEN @FromDate AND @ToDate
-                      AND (o.iscancel IS NULL OR o.iscancel != 1) 
+                      AND COALESCE(tx.transdate, o.orderdate) BETWEEN @FromDate AND @ToDate
+                      {cancelCondition}
                 ";
 
                 sqlBuilder.Append($@"
                     SELECT  
                         b.""BranchName"", o.billno, 
                         COALESCE(o.orderdate, tx.transdate) AS billdate, 
-                        COALESCE(o.ordertime, to_char(tx.transdate, 'HH24:MI:SS')) AS billtime,
+                        COALESCE(o.ordertime, CASE WHEN tx.transdate IS NOT NULL THEN to_char(tx.transdate, 'HH24:MI:SS') ELSE '' END) AS billtime,
                         tx.transdate AS paymentdate,
                         (SELECT string_agg(COALESCE(t.setnarration, '') || ' (' || t.qty::float || ')', ', ') FROM public.tbltransorder t WHERE t.orderid = o.orderid) AS itemnames,
-                        o.netamount, 
-                        (o.total - o.netamount) AS taxamount, 
-                        o.total AS totalamount, 
-                        tx.amount AS payamount,       
-                        p.paymentmode AS salestype,     
+                        COALESCE(o.netamount, 0) AS netamount, 
+                        COALESCE(o.total - o.netamount, 0) AS taxamount, 
+                        COALESCE(o.total, 0) AS totalamount, 
+                        COALESCE(tx.amount, o.total, 0) AS payamount,       
+                        COALESCE(p.paymentmode, 'N/A') AS salestype,     
                         'Orderform' AS billtype,   
                         CASE 
                             WHEN LOWER(tx.paytype) = 'adv' THEN 'advance'
                             WHEN LOWER(tx.paytype) = 'full' THEN 'full'
                             WHEN LOWER(tx.paytype) = 'bal' THEN 'balance'
-                            ELSE COALESCE(tx.paytype, '')
+                            ELSE COALESCE(tx.paytype, CASE WHEN o.iscancel = 1 THEN 'cancelled' ELSE '' END)
                         END AS paymenttype, 
-                        o.bookno, 
-                        o.ordertakenby
+                        COALESCE(o.bookno, '') AS bookno, 
+                        COALESCE(o.ordertakenby, '') AS ordertakenby
                     {baseFromAndJoins}
                 ");
 
@@ -248,7 +253,7 @@ namespace BigBakeryERP.Pages
                 {
                     sqlBuilder.Append(@" AND tx.paymodeid = @PaymentModeId");
                     cmd.Parameters.AddWithValue("@PaymentModeId", paymentModeId);
-                    
+
                     // Fetch actual payment mode name
                     const string paySql = @"SELECT paymentmode FROM tblpaymentmode WHERE paymentid = @PaymentModeId AND ""CompanyId"" = @CompanyId";
                     await using (var pCmd = new NpgsqlCommand(paySql, con))
@@ -260,7 +265,7 @@ namespace BigBakeryERP.Pages
                     }
                 }
 
-                sqlBuilder.Append(@" ORDER BY tx.transdate, o.billno;");
+                sqlBuilder.Append(@" ORDER BY COALESCE(tx.transdate, o.orderdate) DESC, o.billno DESC;");
 
                 cmd.Connection = con;
                 cmd.CommandText = sqlBuilder.ToString();
@@ -318,10 +323,11 @@ namespace BigBakeryERP.Pages
                 }
 
                 // --- Build Headers ---
+                string reportTitle = isCancelReport ? "Cancelled Sales Order Report" : "Sales Order Report";
                 var headers = new ReportHeader
                 {
                     MainHeader = $"Branch: {selectedBranchName}",
-                    SubHeader = $"{selectedBranchName} Sales Order Report From {fromDate:dd/MM/yyyy} To {toDate:dd/MM/yyyy} For payment Mode:{selectedPaymentMode} All as on {DateTime.Now:dd/MM/yyyy}"
+                    SubHeader = $"{selectedBranchName} {reportTitle} From {fromDate:dd/MM/yyyy} To {toDate:dd/MM/yyyy} For payment Mode:{selectedPaymentMode} All as on {DateTime.Now:dd/MM/yyyy}"
                 };
 
                 return new JsonResult(new

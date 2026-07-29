@@ -61,7 +61,7 @@
 				</div>
 				<div class="col-md-3">
 					<label for="gstNo" class="form-label">GST No (if applicable)</label>
-					<input type="text" id="gstNo" name="gstNo" class="form-control form-control-sm" />
+					<input type="text" id="gstNo" name="gstNo" class="form-control form-control-sm" value="@Model.GstNo" />
 				</div>
 
 				<div class="col-md-3">
@@ -156,6 +156,8 @@
 										<option value="1">set-1</option>
 										<option value="2">set-2</option>
 										<option value="3">set-3</option>
+										<option value="4">set-4</option>
+										<option value="5">set-5</option>
 									</select>
 								</td>
 
@@ -356,9 +358,41 @@
 					<input type="file" asp-for="Order.TransOrders[0].Reference2" class="form-control form-control-sm" />
 				</div>
 
+				<!-- Voice Message / Audio Instruction Section -->
+				<div class="col-md-6 mt-3">
+					<div class="card p-3 border shadow-sm" style="background-color: #fff9f9; border-color: #f5c6cb !important;">
+						<label class="form-label font-bold text-danger mb-2">
+							<i class="fa fa-microphone me-1"></i> Voice Message / Audio Instruction
+						</label>
+
+						<div class="d-flex align-items-center gap-2 mb-2">
+							<button type="button" id="btn-record-voice" class="btn btn-outline-danger btn-sm">
+								<i class="fa fa-dot-circle-o me-1"></i> Record Voice
+							</button>
+							<button type="button" id="btn-stop-voice" class="btn btn-danger btn-sm" style="display:none;">
+								<i class="fa fa-stop me-1"></i> Stop Recording
+							</button>
+							<span id="voice-timer" class="badge bg-dark" style="display:none; font-size:13px; padding: 6px 10px;">00:00</span>
+							<span id="voice-status-text" class="text-muted small"></span>
+						</div>
+
+						<div id="voice-preview-container" class="mt-2" style="@(!string.IsNullOrEmpty(Model.ExistingVoiceMsgUrl) ? "display:block;" : "display:none;")">
+							<label class="form-label text-muted small fw-bold mb-1">Audio Playback Preview:</label><br />
+							<audio id="voiceAudioPlayer" controls src="@Model.ExistingVoiceMsgUrl" style="width: 100%; height: 38px;"></audio>
+						</div>
+
+						<div class="mt-2">
+							<label class="form-label text-muted style-sm mb-1">Or Upload Audio File (.mp3, .wav, .webm, .m4a):</label>
+							<input type="file" asp-for="VoiceAudioFile" id="voiceFileInput" class="form-control form-control-sm" accept="audio/*" />
+						</div>
+
+						<input type="hidden" id="VoiceAudioBase64" asp-for="VoiceAudioBase64" />
+					</div>
+				</div>
+
 			</div>
 			<br />
-			@if (Model.Order.OrderId > 0)
+			@if (Model.Order.OrderId > 0 && Model.IsPaymentMode)
 			{
 				<div class="portlet box red mb-3">
 					<div class="portlet-title">
@@ -367,6 +401,46 @@
 						</div>
 					</div>
 					<div class="portlet-body p-3">
+						@if (Model.PaymentTransactions.Any())
+						{
+							<div class="mb-3">
+								<h6 class="fw-bold text-primary mb-2"><i class="fa fa-history me-1"></i> Payment Transaction History</h6>
+								<div class="table-responsive">
+									<table class="table table-bordered table-sm align-middle text-center mb-3" style="font-size: 13px;">
+										<thead class="table-light">
+											<tr>
+												<th>#</th>
+												<th>Date & Time</th>
+												<th>Bill No</th>
+												<th>Payment Type</th>
+												<th>Payment Mode</th>
+												<th class="text-end">Amount Paid</th>
+											</tr>
+										</thead>
+										<tbody>
+											@{ int pIdx = 1; }
+											@foreach (var tx in Model.PaymentTransactions)
+											{
+												<tr>
+													<td>@(pIdx++)</td>
+													<td>@tx.TransDate.ToString("dd-MMM-yyyy hh:mm tt")</td>
+													<td>@(string.IsNullOrEmpty(tx.BillNo) ? "-" : tx.BillNo)</td>
+													<td><span class="badge bg-info text-dark">@tx.PayType</span></td>
+													<td><strong>@tx.PaymentMode</strong></td>
+													<td class="text-end text-success font-bold">₹@tx.Amount.ToString("N2")</td>
+												</tr>
+											}
+										</tbody>
+										<tfoot>
+											<tr class="table-light font-bold">
+												<td colspan="5" class="text-end">Total Amount Paid:</td>
+												<td class="text-end text-success fs-6">₹@Model.PaymentTransactions.Sum(t => t.Amount).ToString("N2")</td>
+											</tr>
+										</tfoot>
+									</table>
+								</div>
+							</div>
+						}
 						<div class="table-responsive">
 							<table class="table table-striped table-bordered table-sm align-middle text-center">
 								<thead class="bg-light">
@@ -382,22 +456,22 @@
 									<tr>
 										<td>@Model.Order.OrderDate.ToString("dd-MMM-yyyy")</td>
 										<td>@Model.Order.Total?.ToString("N2")</td>
-										<td>@((Model.Order.Advance ?? ((Model.Order.Total ?? 0) - (Model.Order.BalanceToBePaid ?? 0))).ToString("N2"))</td>
+										<td>@((Model.PaymentTransactions.Any() ? Model.PaymentTransactions.Sum(t => t.Amount) : (Model.Order.Advance ?? 0)).ToString("N2"))</td>
 										<td>
 											<select id="BalancePayMode" name="BalancePayMode" class="form-control form-control-sm" asp-items="Model.PaymentModes" style="min-width: 150px; margin: auto;">
 												<option value="">-- Select --</option>
 											</select>
 										</td>
 										<td>
-											@if (Model.PaymentCount >= 2)
+											@if ((Model.Order.BalanceToBePaid ?? 0) <= 0)
 											{
 												<input type="number" id="summary_balance" asp-for="Order.BalanceToBePaid" class="form-control form-control-sm"
-													   style="min-width: 100px; margin: auto;" readonly="readonly" />
+													   style="min-width: 100px; margin: auto;" step="0.01" readonly="readonly" />
 											}
 											else
 											{
 												<input type="number" id="summary_balance" asp-for="Order.BalanceToBePaid" class="form-control form-control-sm"
-													   style="min-width: 100px; margin: auto;" />
+													   style="min-width: 100px; margin: auto;" step="0.01" />
 											}
 										</td>
 									</tr>
@@ -438,21 +512,27 @@
 			}
 			<br />
 			<div class="d-flex justify-content-end gap-2">
-				@if ((Model.Order.OrderId == 0 && Model.CanAdd) || (Model.Order.OrderId > 0 && Model.CanEdit))
+				@if (Model.Order.OrderId == 0 && Model.CanAdd)
 				{
-					<button type="submit" id="btn-save" class="btn btn-success" style="display: none;" formtarget="_self" disabled="@Model.IsOrderDisabled">
-						Save & Print
+					<button type="submit" id="btn-save" class="btn btn-success" formtarget="_self" disabled="@Model.IsOrderDisabled">
+						<i class="fa fa-print me-1"></i> Save & Print Order
+					</button>
+				}
+				else if (Model.Order.OrderId > 0 && Model.CanEdit && !Model.IsPaymentMode)
+				{
+					<button type="submit" id="btn-save" class="btn btn-warning text-dark font-bold" asp-page-handler="Update" formtarget="_self" disabled="@Model.IsOrderDisabled">
+						<i class="fa fa-save me-1"></i> Update Order Details
 					</button>
 				}
 
-				@if (Model.Order.OrderId > 0 && Model.CanEdit)
+				@if (Model.Order.OrderId > 0 && Model.CanEdit && Model.IsPaymentMode)
 				{
-					<button type="submit" id="btn-pay" class="btn btn-success" asp-page-handler="Pay" style="display: none;" formtarget="_self" disabled="@(Model.IsOrderDisabled || (Model.PaymentCount >= 3 && (Model.Order.BalanceToBePaid ?? 0) > 0))">
-						Pay
+					<button type="submit" id="btn-pay" class="btn btn-success" asp-page-handler="Pay" formtarget="_self" disabled="@(Model.IsOrderDisabled || (Model.PaymentCount >= 3 && (Model.Order.BalanceToBePaid ?? 0) > 0))">
+						<i class="fa fa-credit-card me-1"></i> Pay Balance & Print Invoice
 					</button>
 				}
 
-				<a asp-page="./Categorymaster" class="btn btn-secondary">Cancel</a>
+				<a asp-page="./OrderView_Sales" class="btn btn-secondary">Cancel</a>
 			</div>
 		</div>
 	</div>
@@ -481,8 +561,28 @@
 
 </form>
 @section Scripts {
+	<script src="~/assets/global/plugins/select2/js/select2.full.min.js" type="text/javascript"></script>
 	<script>
 		$(document).ready(function() {
+			function initFlavourSelect2($target) {
+				var $el = $target || $('#orderItemsBody select[name$="Flavour"]');
+				$el.each(function() {
+					var $s = $(this);
+					if ($s.hasClass('select2-hidden-accessible')) {
+						try { $s.select2('destroy'); } catch(e){}
+					}
+					$s.select2({
+						placeholder: "Select Flavour / Food Item",
+						allowClear: true,
+						theme: "bootstrap",
+						width: '100%'
+					});
+				});
+			}
+
+			// Initialize Select2 on Flavour dropdowns
+			initFlavourSelect2();
+
 			// +++ Payment Mode Check +++
 			var isPaymentMode = "@Model.IsPaymentMode".toLowerCase() === "true";
 
@@ -577,6 +677,8 @@
 					});
 					console.warn('DEBUG: Addon options added=' + count);
 				}
+
+				flavourDropdown.trigger('change.select2');
 			});
 
 			// Trigger refresh when Production Unit changes
@@ -626,6 +728,8 @@
 
 				// +++ (Step 3: Reset Cloned Image) +++
 				newRow.find('.model-image-preview').attr('src', '').hide();
+				newRow.find('.select2-container').remove();
+				newRow.find('.select2-hidden-accessible').removeClass('select2-hidden-accessible');
 				// +++ END (Step 3) +++
 
 				newRow.find('input, select').each(function() {
@@ -637,6 +741,7 @@
 				});
 
 				tableBody.append(newRow);
+				initFlavourSelect2(newRow.find('select[name$="Flavour"]'));
 			});
 
 			// Handle Delete Row
@@ -677,6 +782,11 @@
 								var mrp = parseFloat(data.mrp);
 								var taxValue = parseFloat(data.taxValue);
 								if (!isNaN(mrp)) {
+									if (Math.abs(mrp - Math.round(mrp)) < 0.05) {
+										mrp = Math.round(mrp);
+									} else {
+										mrp = parseFloat(mrp.toFixed(2));
+									}
 									if (index === 0) {
 										firstItemTaxValue = taxValue;
 									}
@@ -787,7 +897,7 @@
 				var isChecked = $('#Order_IsSplit').is(':checked');
 				$('#split-payment-section').toggle(isChecked);
 				if (isChecked) {
-					$('#Order_IPayMode').val('0').prop('required', false);
+					$('#Order_IPayMode').val('').prop('required', false);
 					if ($('#split-payment-tbody tr').length === 0) {
 						addSplitRow();
 					}
@@ -837,9 +947,11 @@
 				if (total > 0 && Math.abs(total - needed) > 0.05 && $('#Order_IsSplit').is(':checked')) {
 					$('#split-total-amount').css('color', 'red');
 					$('#btn-save').prop('disabled', true);
+					$('#btn-pay').prop('disabled', true);
 				} else {
 					$('#split-total-amount').css('color', 'green');
 					$('#btn-save').prop('disabled', false);
+					$('#btn-pay').prop('disabled', false);
 				}
 			};
 
@@ -1026,8 +1138,9 @@
 						type: 'GET',
 						data: { mobileNo: mobileNo },
 						success: function(response) {
-							if (response.success && response.customerName) {
-								$('#Order_OrderCustomerName').val(response.customerName);
+							if (response.success) {
+								if (response.customerName) $('#Order_OrderCustomerName').val(response.customerName);
+								if (response.gstNo) $('#gstNo').val(response.gstNo);
 							}
 						},
 						error: function() {
@@ -1092,8 +1205,8 @@
 				$('#history-modal-overlay, #history-modal').hide();
 			});
 
-			// Make order fields readonly when in edit mode (OrderId > 0)
-			@if (Model.Order.OrderId > 0)
+			// Make order fields readonly ONLY when in Payment mode (IsPaymentMode == true)
+			@if (Model.Order.OrderId > 0 && Model.IsPaymentMode)
 			{
 				<text>
 				$('#Order_OrderMobileNo, #Order_OrderCustomerName, #Order_DeliveryDate, #Order_DeliveryTime, #Order_OrderAlternativeNo, #gstNo, #Order_OrderTakenBy').prop('readonly', true);
@@ -1109,8 +1222,8 @@
 				$('input[type="file"]').prop('disabled', true);
 				$('#orderItemsBody').find('select, input').prop('readonly', true);
 				$('#orderItemsBody').find('select').prop('disabled', true);
-				$('.btn-remove-row').prop('disabled', true).css('opacity', '0.5');
-				$('#btn-add-row').prop('disabled', true).css('opacity', '0.5');
+				$('.btn-remove-row, .delete-row').prop('disabled', true).css('opacity', '0.5');
+				$('#btn-add-row, .add-row').prop('disabled', true).css('opacity', '0.5');
 				</text>
 			}
 
@@ -1152,5 +1265,171 @@
 				populateTimeSlots(this.value);
 			});
 		});
+
+		// Voice Message Audio Recorder Logic (Web Audio API + WAV + Auto Silence Trimming)
+		(function () {
+			let audioContext;
+			let microphoneStream;
+			let scriptNode;
+			let audioBuffers = [];
+			let isRecording = false;
+			let recordInterval;
+			let recordSeconds = 0;
+
+			// Pre-warm microphone stream on user interaction/hover
+			async function initMicStream() {
+				if (!microphoneStream || !microphoneStream.active) {
+					microphoneStream = await navigator.mediaDevices.getUserMedia({
+						audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+					});
+				}
+				return microphoneStream;
+			}
+
+			$('#btn-record-voice').on('mouseenter touchstart', function () {
+				initMicStream().catch(function () {});
+			});
+
+			$('#btn-record-voice').on('click', async function () {
+				try {
+					const stream = await initMicStream();
+					audioContext = new (window.AudioContext || window.webkitAudioContext)();
+					if (audioContext.state === 'suspended') {
+						await audioContext.resume();
+					}
+
+					const source = audioContext.createMediaStreamSource(stream);
+					scriptNode = audioContext.createScriptProcessor(4096, 1, 1);
+					audioBuffers = [];
+					isRecording = true;
+
+					scriptNode.onaudioprocess = function (e) {
+						if (!isRecording) return;
+						const inputData = e.inputBuffer.getChannelData(0);
+						audioBuffers.push(new Float32Array(inputData));
+					};
+
+					source.connect(scriptNode);
+					scriptNode.connect(audioContext.destination);
+
+					$('#btn-record-voice').hide();
+					$('#btn-stop-voice').show();
+					$('#voice-timer').text('00:00').show();
+					$('#voice-status-text').text('Recording voice...');
+					recordSeconds = 0;
+
+					recordInterval = setInterval(function () {
+						recordSeconds++;
+						const mins = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
+						const secs = String(recordSeconds % 60).padStart(2, '0');
+						$('#voice-timer').text(`${mins}:${secs}`);
+					}, 1000);
+				} catch (err) {
+					alert('Could not access microphone: ' + err.message);
+				}
+			});
+
+			$('#btn-stop-voice').on('click', function () {
+				isRecording = false;
+				clearInterval(recordInterval);
+
+				if (scriptNode) {
+					scriptNode.disconnect();
+					scriptNode = null;
+				}
+
+				// Merge audio PCM sample buffers
+				let totalSamples = 0;
+				for (let i = 0; i < audioBuffers.length; i++) {
+					totalSamples += audioBuffers[i].length;
+				}
+				let mergedSamples = new Float32Array(totalSamples);
+				let offset = 0;
+				for (let i = 0; i < audioBuffers.length; i++) {
+					mergedSamples.set(audioBuffers[i], offset);
+					offset += audioBuffers[i].length;
+				}
+
+				// Trim leading silent samples (hardware initialization noise < 0.008 threshold)
+				let firstSoundIndex = 0;
+				for (let i = 0; i < mergedSamples.length; i++) {
+					if (Math.abs(mergedSamples[i]) > 0.008) {
+						firstSoundIndex = i;
+						break;
+					}
+				}
+
+				const sampleRate = audioContext ? audioContext.sampleRate : 44100;
+				const padding = Math.floor(sampleRate * 0.05); // 50ms padding
+				firstSoundIndex = Math.max(0, firstSoundIndex - padding);
+
+				const trimmedSamples = mergedSamples.subarray(firstSoundIndex);
+
+				// Encode PCM to WAV
+				const wavBlob = encodeWAV(trimmedSamples, sampleRate);
+				const audioUrl = URL.createObjectURL(wavBlob);
+
+				$('#voiceAudioPlayer').attr('src', audioUrl);
+				$('#voice-preview-container').show();
+
+				const reader = new FileReader();
+				reader.readAsDataURL(wavBlob);
+				reader.onloadend = function () {
+					$('#VoiceAudioBase64').val(reader.result);
+				};
+
+				if (audioContext) {
+					audioContext.close();
+					audioContext = null;
+				}
+
+				$('#btn-stop-voice').hide();
+				$('#btn-record-voice').show();
+				$('#voice-status-text').text('Recording complete.');
+			});
+
+			function encodeWAV(samples, sampleRate) {
+				const buffer = new ArrayBuffer(44 + samples.length * 2);
+				const view = new DataView(buffer);
+
+				writeString(view, 0, 'RIFF');
+				view.setUint32(4, 36 + samples.length * 2, true);
+				writeString(view, 8, 'WAVE');
+				writeString(view, 12, 'fmt ');
+				view.setUint32(16, 16, true);
+				view.setUint16(20, 1, true); // PCM
+				view.setUint16(22, 1, true); // Mono
+				view.setUint32(24, sampleRate, true);
+				view.setUint32(28, sampleRate * 2, true);
+				view.setUint16(32, 2, true);
+				view.setUint16(34, 16, true);
+				writeString(view, 36, 'data');
+				view.setUint32(40, samples.length * 2, true);
+
+				let offset = 44;
+				for (let i = 0; i < samples.length; i++, offset += 2) {
+					let s = Math.max(-1, Math.min(1, samples[i]));
+					view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+				}
+
+				return new Blob([view], { type: 'audio/wav' });
+			}
+
+			function writeString(view, offset, string) {
+				for (let i = 0; i < string.length; i++) {
+					view.setUint8(offset + i, string.charCodeAt(i));
+				}
+			}
+
+			$('#voiceFileInput').on('change', function (e) {
+				const file = e.target.files[0];
+				if (file) {
+					const fileUrl = URL.createObjectURL(file);
+					$('#voiceAudioPlayer').attr('src', fileUrl);
+					$('#voice-preview-container').show();
+					$('#VoiceAudioBase64').val('');
+				}
+			});
+		})();
 	</script>
 }

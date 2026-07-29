@@ -72,6 +72,7 @@ namespace BigBakeryERP.Pages
             return Page();
         }
 
+        #region Balance Payment Handler (Redirects to Order Form in Payment Mode)
         public async Task<IActionResult> OnPostPayment(int orderId)
         {
             if (!await _permissionService.CanEditAsync(User, "/OrderView_Sales"))
@@ -83,6 +84,7 @@ namespace BigBakeryERP.Pages
             TempData["IsPaymentMode"] = true;
             return RedirectToPage("/OrderForm_Sales");
         }
+        #endregion
 
         private void LoadOrders(Guid tenantId)
         {
@@ -107,7 +109,7 @@ namespace BigBakeryERP.Pages
                             o.total, o.balancetobepaid, o.deliverydate, o.orderdate, o.refundamount, o.status,
                             COALESCE(os.deliverstatus, 'Pending') as deliverstatus,
                             o.ipaymode, pm.paymentmode as paymentmodename,
-                            COALESCE((SELECT COUNT(*) FROM public.tblorderpaymenttransaction tx WHERE tx.orderid = o.orderid), 0) as paymentcount
+                            COALESCE((SELECT COUNT(DISTINCT DATE_TRUNC('minute', tx.transdate)) FROM public.tblorderpaymenttransaction tx WHERE tx.orderid = o.orderid), 0) as paymentcount
                         FROM tblorder o
                         LEFT JOIN tblordersummary os ON o.orderid = os.orderid
                         LEFT JOIN tblpaymentmode pm ON o.ipaymode = pm.paymentid
@@ -262,6 +264,7 @@ namespace BigBakeryERP.Pages
             }
         }
 
+        #region Edit Payment Mode Handler (Updates Payment Mode & Split Breakdown)
         public async Task<IActionResult> OnPostUpdateOrderPaymentModeAsync(int orderId, int paymentModeId, bool isMultiPayment, string splitDataJson)
         {
             if (!await _permissionService.CanEditAsync(User, "/OrderView_Sales"))
@@ -322,6 +325,60 @@ namespace BigBakeryERP.Pages
                         }
                     }
 
+                    // 4. Update initial transaction records in tblorderpaymenttransaction for report consistency
+                    if (!isMultiPayment)
+                    {
+                        const string updateTxSql = @"UPDATE public.tblorderpaymenttransaction SET paymodeid = @PaymentModeId WHERE orderid = @OrderId AND paytype IN ('Adv', 'Full')";
+                        await using var updateTxCmd = new NpgsqlCommand(updateTxSql, con, trans);
+                        updateTxCmd.Parameters.AddWithValue("@PaymentModeId", paymentModeId);
+                        updateTxCmd.Parameters.AddWithValue("@OrderId", orderId);
+                        await updateTxCmd.ExecuteNonQueryAsync();
+                    }
+                    else if (!string.IsNullOrEmpty(splitDataJson))
+                    {
+                        // Clear previous initial payment transaction entries for this order
+                        const string delTxSql = @"DELETE FROM public.tblorderpaymenttransaction WHERE orderid = @OrderId AND paytype IN ('Adv', 'Full')";
+                        await using var delTxCmd = new NpgsqlCommand(delTxSql, con, trans);
+                        delTxCmd.Parameters.AddWithValue("@OrderId", orderId);
+                        await delTxCmd.ExecuteNonQueryAsync();
+
+                        string bookNo = "";
+                        DateTime orderDate = DateTime.Now;
+                        const string selOrdSql = @"SELECT bookno, orderdate FROM tblorder WHERE orderid = @OrderId";
+                        await using var selOrdCmd = new NpgsqlCommand(selOrdSql, con, trans);
+                        selOrdCmd.Parameters.AddWithValue("@OrderId", orderId);
+                        await using var rd = await selOrdCmd.ExecuteReaderAsync();
+                        if (await rd.ReadAsync())
+                        {
+                            bookNo = rd.IsDBNull(0) ? "" : rd.GetString(0);
+                            orderDate = rd.IsDBNull(1) ? DateTime.Now : rd.GetDateTime(1);
+                        }
+                        await rd.CloseAsync();
+
+                        var splits = System.Text.Json.JsonSerializer.Deserialize<List<PaymentSplitDto>>(splitDataJson);
+                        if (splits != null)
+                        {
+                            foreach (var s in splits)
+                            {
+                                const string insTxSql = @"
+                                    INSERT INTO public.tblorderpaymenttransaction 
+                                    (orderid, billno, billdate, paytype, amount, paymodeid, transdate, createdby, ""CompanyId"", ""TenantId"")
+                                    VALUES (@OrderId, @BillNo, @BillDate, 'Adv', @Amount, @Pid, @TransDate, @User, @Cid, @Tid)";
+                                await using var insTxCmd = new NpgsqlCommand(insTxSql, con, trans);
+                                insTxCmd.Parameters.AddWithValue("@OrderId", orderId);
+                                insTxCmd.Parameters.AddWithValue("@BillNo", (object?)bookNo ?? DBNull.Value);
+                                insTxCmd.Parameters.AddWithValue("@BillDate", orderDate);
+                                insTxCmd.Parameters.AddWithValue("@Amount", s.Amount);
+                                insTxCmd.Parameters.AddWithValue("@Pid", s.PaymentModeId);
+                                insTxCmd.Parameters.AddWithValue("@TransDate", DateTime.Now);
+                                insTxCmd.Parameters.AddWithValue("@User", User.Identity?.Name ?? "system");
+                                insTxCmd.Parameters.AddWithValue("@Cid", companyId);
+                                insTxCmd.Parameters.AddWithValue("@Tid", tenantId);
+                                await insTxCmd.ExecuteNonQueryAsync();
+                            }
+                        }
+                    }
+
                     await trans.CommitAsync();
                 }
                 catch
@@ -337,6 +394,7 @@ namespace BigBakeryERP.Pages
 
             return RedirectToPage();
         }
+        #endregion
 
         public async Task<IActionResult> OnPostDeleteAsync(int orderId)
         {

@@ -155,7 +155,7 @@ namespace BigBakeryERP.Models
         [StringLength(50)]
         public string? NoveltyId { get; set; }
 
-        [Column("setid")]
+        [Column("setno")]
         public int? SetId { get; set; }
 
         [Column("setnarration")]

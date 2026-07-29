@@ -54,7 +54,10 @@ namespace BigBakeryERP.Pages
         public List<SelectListItem> Branches { get; set; }
 
         [BindProperty(SupportsGet = true)]
-        public DateTime SelectedDate { get; set; } = DateTime.Today;
+        public DateTime FromDate { get; set; } = DateTime.Today;
+
+        [BindProperty(SupportsGet = true)]
+        public DateTime ToDate { get; set; } = DateTime.Today;
 
         [BindProperty(SupportsGet = true)]
         public string SelectedRound { get; set; } = "All";
@@ -200,12 +203,14 @@ namespace BigBakeryERP.Pages
 
                     FROM public.tblstockpurchaserequest r
                     WHERE r.""CompanyId"" = @CompanyId
-                      AND r.requestdate::date = @SelectedDate
+                      AND r.requestdate::date >= @FromDate
+                      AND r.requestdate::date <= @ToDate
                 ");
 
                 await using var cmd = new NpgsqlCommand();
                 cmd.Parameters.AddWithValue("@CompanyId", companyId);
-                cmd.Parameters.AddWithValue("@SelectedDate", SelectedDate.Date);
+                cmd.Parameters.AddWithValue("@FromDate", FromDate.Date);
+                cmd.Parameters.AddWithValue("@ToDate", ToDate.Date);
 
                 // Filter by StoreId if available
                 if (storeId.HasValue)

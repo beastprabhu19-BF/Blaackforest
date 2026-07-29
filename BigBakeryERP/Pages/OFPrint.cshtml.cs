@@ -30,6 +30,7 @@ namespace BigBakeryERP.Pages
         public string BalancePaymentModeName { get; set; } // For balance payment
         public string DeliveryLocationName { get; set; }
         public SubCompany SubCompany { get; set; }
+        public string? CustomerGstNo { get; set; }
         public List<PaymentHistoryDto> PaymentHistory { get; set; } = new List<PaymentHistoryDto>();
 
         public class PaymentHistoryDto
@@ -48,8 +49,13 @@ namespace BigBakeryERP.Pages
             TransOrders = new List<TransOrder>();
         }
 
-        public async Task<IActionResult> OnGetAsync(int? orderId, int? balancePayMode)
+        public async Task<IActionResult> OnGetAsync(int? id, int? orderId, int? balancePayMode)
         {
+            if (orderId == null && id.HasValue)
+            {
+                orderId = id.Value;
+            }
+
             // Check TempData if parameters are missing
             if (orderId == null && TempData["PrintOrderId"] != null)
             {
@@ -58,6 +64,11 @@ namespace BigBakeryERP.Pages
                     orderId = tempId;
                     TempData.Keep("PrintOrderId");
                 }
+            }
+
+            if (orderId == null && OrderId > 0)
+            {
+                orderId = OrderId;
             }
 
             if (balancePayMode == null && TempData["PrintBalancePayMode"] != null)
@@ -144,12 +155,15 @@ namespace BigBakeryERP.Pages
                 // Removed: balancetobepaid
                 const string orderSql = @"
                     SELECT 
-                        ""ordercustomername"", ""ordermobileno"", ""bookno"", ""deliverydate"", 
-                        ""orderid"", ""orderdate"", ""pickuplocation"", ""cgst"", ""sgst"", 
-                        ""total"", ""advance"", ""balance"", ""ipaymode"", ""ordertakenby"",
-                        ""stotal"", ""advancedate"", ""balancedate"", ""issplit""
-                    FROM tblorder
-                    WHERE orderid = @OrderId AND ""TenantId"" = @TenantId";
+                        o.""ordercustomername"", o.""ordermobileno"", o.""bookno"", o.""deliverydate"", 
+                        o.""orderid"", o.""orderdate"", o.""pickuplocation"", o.""cgst"", o.""sgst"", 
+                        o.""total"", o.""advance"", o.""balance"", o.""ipaymode"", o.""ordertakenby"",
+                        o.""stotal"", o.""advancedate"", o.""balancedate"", o.""issplit"",
+                        o.""discountamount"", o.""discountper"", o.""discounttype"",
+                        COALESCE(c.gstno, (SELECT gstno FROM public.tblcontactmaster WHERE mobileno = o.ordermobileno AND ""TenantId"" = o.""TenantId"" AND isdelete = 0 LIMIT 1)) AS customer_gstno
+                    FROM tblorder o
+                    LEFT JOIN tblcontactmaster c ON o.contactid = c.contactid
+                    WHERE o.orderid = @OrderId AND o.""TenantId"" = @TenantId";
 
                 await using (var cmd = new NpgsqlCommand(orderSql, con))
                 {
@@ -158,6 +172,7 @@ namespace BigBakeryERP.Pages
                     await using var reader = await cmd.ExecuteReaderAsync();
                     if (await reader.ReadAsync())
                     {
+                        CustomerGstNo = reader.IsDBNull(reader.GetOrdinal("customer_gstno")) ? null : reader.GetString(reader.GetOrdinal("customer_gstno"));
                         // --- MODIFIED Object Instantiation ---
                         Order = new Order
                         {
@@ -175,6 +190,9 @@ namespace BigBakeryERP.Pages
                             Total = SafeParseDecimal(reader, "stotal"),
                             // Mapped total -> NetAmount (for Grand Total field)
                             NetAmount = SafeParseDecimal(reader, "total"),
+                            DiscountAmount = SafeParseDecimal(reader, "discountamount"),
+                            DiscountPer = SafeParseDecimal(reader, "discountper"),
+                            DiscountType = reader.IsDBNull(reader.GetOrdinal("discounttype")) ? null : reader.GetString(reader.GetOrdinal("discounttype")),
 
                             Advance = SafeParseDecimal(reader, "advance"),
 
@@ -214,38 +232,64 @@ namespace BigBakeryERP.Pages
                     }
                 }
 
-                // --- 3.5 Multi-Payment History ---
-                if (Order.IsSplit)
+                // --- 3.5 Multi-Payment History from tblorderpaymenttransaction ---
+                const string txHistorySql = @"
+                    SELECT t.transdate, t.amount, COALESCE(p.paymentmode, 'Split Payment') as mode
+                    FROM public.tblorderpaymenttransaction t
+                    LEFT JOIN public.tblpaymentmode p ON t.paymodeid = p.paymentid
+                    WHERE t.orderid = @OrderId
+                    ORDER BY t.transdate ASC, t.transid ASC";
+
+                await using (var txCmd = new NpgsqlCommand(txHistorySql, con))
                 {
-                    const string splitSql = @"
-                        SELECT tp.amount, pm.paymentmode, o.orderdate
-                        FROM tbltranspayment tp
-                        JOIN tblpaymentmode pm ON tp.paymentmodeid = pm.paymentid
-                        JOIN tblorder o ON tp.orderid = o.orderid
-                        WHERE tp.orderid = @OrderId";
-                    await using (var splitCmd = new NpgsqlCommand(splitSql, con))
+                    txCmd.Parameters.AddWithValue("@OrderId", OrderId);
+                    await using var txReader = await txCmd.ExecuteReaderAsync();
+                    while (await txReader.ReadAsync())
                     {
-                        splitCmd.Parameters.AddWithValue("@OrderId", OrderId);
-                        await using var splitReader = await splitCmd.ExecuteReaderAsync();
-                        while (await splitReader.ReadAsync())
+                        PaymentHistory.Add(new PaymentHistoryDto
                         {
-                            PaymentHistory.Add(new PaymentHistoryDto
-                            {
-                                Date = splitReader.GetDateTime(2),
-                                Amount = splitReader.GetDecimal(0),
-                                Mode = splitReader.GetString(1)
-                            });
-                        }
+                            Date = txReader.GetDateTime(0),
+                            Amount = txReader.GetDecimal(1),
+                            Mode = txReader.IsDBNull(2) ? "Cash" : txReader.GetString(2)
+                        });
                     }
                 }
-                else if (Order.Advance.HasValue && Order.Advance > 0)
+
+                // Fallback for legacy orders if no tblorderpaymenttransaction found
+                if (!PaymentHistory.Any())
                 {
-                    PaymentHistory.Add(new PaymentHistoryDto
+                    if (Order.IsSplit)
                     {
-                        Date = Order.AdvanceDate ?? Order.OrderDate,
-                        Amount = Order.Advance.Value,
-                        Mode = PaymentModeName
-                    });
+                        const string splitSql = @"
+                            SELECT tp.amount, pm.paymentmode, o.orderdate
+                            FROM tbltranspayment tp
+                            JOIN tblpaymentmode pm ON tp.paymentmodeid = pm.paymentid
+                            JOIN tblorder o ON tp.orderid = o.orderid
+                            WHERE tp.orderid = @OrderId";
+                        await using (var splitCmd = new NpgsqlCommand(splitSql, con))
+                        {
+                            splitCmd.Parameters.AddWithValue("@OrderId", OrderId);
+                            await using var splitReader = await splitCmd.ExecuteReaderAsync();
+                            while (await splitReader.ReadAsync())
+                            {
+                                PaymentHistory.Add(new PaymentHistoryDto
+                                {
+                                    Date = splitReader.GetDateTime(2),
+                                    Amount = splitReader.GetDecimal(0),
+                                    Mode = splitReader.GetString(1)
+                                });
+                            }
+                        }
+                    }
+                    else if (Order.Advance.HasValue && Order.Advance > 0)
+                    {
+                        PaymentHistory.Add(new PaymentHistoryDto
+                        {
+                            Date = Order.AdvanceDate ?? Order.OrderDate,
+                            Amount = Order.Advance.Value,
+                            Mode = PaymentModeName
+                        });
+                    }
                 }
 
                 // Fetch Balance Payment Mode Name if provided

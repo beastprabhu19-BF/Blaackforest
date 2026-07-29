@@ -1,292 +1,359 @@
 @page
 @model BigBakeryERP.Pages.OCPrintModel
 @{
-    Layout = null; // This is crucial for a print-only page.
+    Layout = null; // Essential for print-only thermal receipt page.
 }
-
-<style>
-    body {
-        font-family: Calibri, sans-serif;
-        font-size: 12px;
-    }
-
-    table {
-        width: 500px;
-        border-collapse: collapse;
-    }
-
-    th, td {
-        padding: 2px;
-    }
-
-    .header {
-        text-align: center;
-    }
-
-        .header h1 {
-            font-weight: bold;
-            font-size: 18px;
-            margin: 0;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Confirmation - @Model.Order?.OrderId</title>
+    <style>
+        @@page {
+            size: 80mm auto;
+            margin: 1mm;
         }
 
-    .details-table th, .details-table td {
-        border: 1px solid black;
-        text-align: left;
-    }
+        * {
+            font-weight: 900 !important;
+            box-sizing: border-box;
+        }
 
-    .text-right {
-        text-align: right;
-    }
+        body {
+            font-family: Arial, 'Segoe UI', Calibri, sans-serif;
+            font-size: 13px;
+            font-weight: 900;
+            color: #000;
+            margin: 0 auto;
+            padding: 2px;
+            width: 80mm;
+            max-width: 80mm;
+            line-height: 1.2;
+            background: #fff;
+        }
 
-    .text-center {
-        text-align: center;
-    }
+        .print-wrapper {
+            width: 100%;
+            max-width: 80mm;
+            margin: 0 auto;
+        }
 
-    .font-bold {
-        font-weight: bold;
-    }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-weight: 900;
+            table-layout: fixed;
+            word-wrap: break-word;
+        }
 
-    .font-large {
-        font-size: 14px;
-    }
-</style>
+        th, td {
+            padding: 2px 1px;
+            font-size: 13px;
+            font-weight: 900;
+            color: #000;
+        }
 
+        .header {
+            text-align: center;
+        }
+
+        .header h1 {
+            font-weight: 900;
+            font-size: 18px;
+            margin: 1px 0;
+            text-transform: uppercase;
+        }
+
+        .header h2 {
+            font-weight: 900;
+            font-size: 15px;
+            margin: 1px 0;
+            text-transform: uppercase;
+        }
+
+        .oc-header-title {
+            text-align: center;
+            font-size: 15px;
+            font-weight: 900;
+            padding: 3px 0;
+            border-top: 1.5px solid #000;
+            border-bottom: 1.5px solid #000;
+            margin: 3px 0;
+        }
+
+        .details-table th, .details-table td {
+            border: 1.5px solid #000;
+            font-size: 12.5px;
+            font-weight: 900;
+            padding: 2px 2px;
+        }
+
+        .details-table th {
+            background-color: #f0f0f0;
+            font-size: 13px;
+        }
+
+        .nowrap {
+            white-space: nowrap !important;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .font-bold {
+            font-weight: 900;
+        }
+
+        .font-large {
+            font-size: 14px;
+            font-weight: 900;
+        }
+
+        .font-xlarge {
+            font-size: 16px;
+            font-weight: 900;
+        }
+
+        .border-bottom {
+            border-bottom: 1.5px solid #000;
+        }
+
+        @@media print {
+            body { margin: 0 auto; padding: 1px; width: 80mm; max-width: 80mm; }
+            .no-print { display: none; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight: 900 !important; }
+        }
+    </style>
+</head>
 <body onload="window.print()">
     @if (Model.Order != null)
     {
-        <div>
+        <div class="print-wrapper">
             @if (Model.Branch != null)
             {
-                <table>
+                <table class="header">
                     <tr>
-                        <td class="header">
-                            <img src="/assets/pages/img/bf.png" style="height:60px; margin-bottom:5px;" /><br />
-                            <h2 style="font-weight: bold; font-size: 16px;">Order Confirmation Print</h2>
-                            <h1 style="font-weight: bold; font-size: larger">@Model.Branch.BranchName</h1>
-                            @Model.Branch.Address<br />
-
-                            <label>MobileNo:</label> @Model.Branch.MobileNo<br />
-
-                            <div style="display:@(string.IsNullOrWhiteSpace(Model.Branch.GSTIN) ? "none" : "block")">
-                                <label>GSTIN:</label> @Model.Branch.GSTIN<br />
-                            </div>
-
-                            <div style="display:@(string.IsNullOrWhiteSpace(Model.Branch.Email) ? "none" : "block")">
-                                <label>E-Mail:</label> @Model.Branch.Email<br />
+                        <td>
+                            <img src="/assets/pages/img/bf.png" style="height:40px; margin-bottom:2px;" /><br />
+                            <h2 style="font-size: 15px; font-weight: 900;">Order Confirmation Print</h2>
+                            <h1 style="font-size: 18px; font-weight: 900;">@Model.Branch.BranchName</h1>
+                            <div style="font-size: 12.5px; font-weight: 900;">@Model.Branch.Address</div>
+                            <div style="font-size: 12.5px; font-weight: 900;">
+                                <label class="font-bold">MobileNo:</label> @Model.Branch.MobileNo
+                                @if (!string.IsNullOrWhiteSpace(Model.Branch.GSTIN))
+                                {
+                                    <span> | <label class="font-bold">GST:</label> @Model.Branch.GSTIN</span>
+                                }
                             </div>
                         </td>
                     </tr>
                 </table>
             }
 
-            <table>
-                <tr><td style="border-bottom: 1px solid black; padding-top: 5px;"></td></tr>
-                <tr><td style="padding-top: 5px;"></td></tr>
+            <div class="border-bottom" style="margin: 3px 0;"></div>
 
+            <!-- Customer & Order Meta -->
+            <table style="margin-bottom: 3px;">
                 <tr>
-                    <td>
-                        <table style="width:100%">
-                            <tr>
-                                <td><label class="font-bold">OrderNo:</label> @Model.Order.OrderId</td>
+                    <td style="width: 48%; vertical-align: top;">
+                        <label class="font-bold">Order No:</label> <span class="font-large nowrap">@Model.Order.OrderId</span><br />
+                        <label class="font-bold">Book No:</label> <span class="font-large nowrap">@Model.Order.BookNo</span><br />
+                        <label class="font-bold">Date:</label> <span class="nowrap">@Model.Order.OrderDate.ToString("dd-MMM-yyyy")</span>
+                    </td>
+                    <td style="width: 52%; vertical-align: top; text-align: right;">
+                        <label class="font-bold">Name:</label> <span class="font-large">@Model.Order.OrderCustomerName</span><br />
+                        <label class="font-bold">Mobile:</label> @Model.Order.OrderMobileNo
+                        @if (!string.IsNullOrWhiteSpace(Model.CustomerGstNo))
+                        {
+                            <br /><label class="font-bold">GSTIN:</label> @Model.CustomerGstNo
+                        }
+                    </td>
+                </tr>
+                @if (!string.IsNullOrEmpty(Model.Order.Address))
+                {
+                    <tr>
+                        <td colspan="2" style="padding-top: 2px;">
+                            <label class="font-bold">Address:</label> @Model.Order.Address
+                        </td>
+                    </tr>
+                }
+            </table>
 
-                            </tr>
-                            <tr>
-                                <td><label class="font-bold">BookNo:</label> @Model.Order.BookNo</td>
-                            </tr>
-                            <tr>
+            <div class="oc-header-title">Order Details</div>
 
-                                <td><label class="font-bold">Date:</label> @Model.Order.OrderDate.ToString("dd-MMM-yyyy")</td>
+            <!-- Items Table -->
+            <table class="details-table" style="margin-top: 2px;">
+                <thead>
+                    <tr>
+                        <th style="width: 48%; text-align: left;">Cake / Items</th>
+                        <th style="width: 12%; text-align: center;" class="nowrap">Qty</th>
+                        <th style="width: 20%; text-align: right;" class="nowrap">Rate</th>
+                        <th style="width: 20%; text-align: right;" class="nowrap">Amt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.TransOrders)
+                    {
+                        <tr>
+                            <td style="font-weight: 900; vertical-align: top;">@item.SetNarration</td>
+                            <td class="text-center nowrap" style="vertical-align: top;">@item.Qty?.ToString("N2")</td>
+                            <td class="text-right nowrap" style="vertical-align: top;">@item.Rate?.ToString("N2")</td>
+                            <td class="text-right nowrap" style="vertical-align: top;">@item.Amount?.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
 
-                            </tr>
-                            <tr>
-                                <td colspan="3">
-                                    <label class="font-bold">Name:</label> @Model.Order.OrderCustomerName
-                                </td>
-                            </tr>
-                            <tr>
-                                <td colspan="3">
-                                    <label class="font-bold">Mobile:</label> @Model.Order.OrderMobileNo
-                                </td>
-                            </tr>
-                            @if (!string.IsNullOrEmpty(Model.Order.Address))
+            <!-- Totals & SubTotals -->
+            <table style="margin-top: 4px;">
+                <tr>
+                    <td style="width: 35%;"></td>
+                    <td style="width: 65%;">
+                        <table style="width: 100%;">
+                            @if (Model.Order.Total.HasValue)
                             {
                                 <tr>
-                                    <td colspan="3">
-                                        <label class="font-bold">Address:</label> @Model.Order.Address
-                                    </td>
+                                    <td class="font-bold nowrap" style="width: 45%;">Sub.Total</td>
+                                    <td class="text-right font-bold nowrap" style="width: 55%;">@Model.Order.Total?.ToString("N2")</td>
+                                </tr>
+                            }
+
+                            @if (Model.Order.Cgst.HasValue && Model.Order.Cgst > 0)
+                            {
+                                <tr>
+                                    <td class="font-bold nowrap">CGST</td>
+                                    <td class="text-right font-bold nowrap">@Model.Order.Cgst?.ToString("N2")</td>
+                                </tr>
+                            }
+
+                            @if (Model.Order.Sgst.HasValue && Model.Order.Sgst > 0)
+                            {
+                                <tr>
+                                    <td class="font-bold nowrap">SGST</td>
+                                    <td class="text-right font-bold nowrap">@Model.Order.Sgst?.ToString("N2")</td>
+                                </tr>
+                            }
+
+                            @if (Model.Order.DiscountAmount.HasValue && Model.Order.DiscountAmount > 0)
+                            {
+                                <tr>
+                                    <td class="font-bold nowrap">Discount</td>
+                                    <td class="text-right font-bold nowrap">-@Model.Order.DiscountAmount?.ToString("N2")</td>
+                                </tr>
+                            }
+
+                            <tr>
+                                <td class="font-bold font-large nowrap">Total</td>
+                                <td class="text-right font-bold font-xlarge nowrap">@Model.Order.NetAmount?.ToString("N2")</td>
+                            </tr>
+
+                            @if (Model.Order.Advance.HasValue)
+                            {
+                                <tr>
+                                    <td class="font-bold font-large nowrap">Advance</td>
+                                    <td class="text-right font-bold font-large nowrap">@Model.Order.Advance?.ToString("N2")</td>
+                                </tr>
+                            }
+
+                            @if (Model.Order.BalanceToBePaid.HasValue)
+                            {
+                                <tr>
+                                    <td class="font-bold font-large nowrap">Balance</td>
+                                    <td class="text-right font-bold font-xlarge nowrap">@Model.Order.BalanceToBePaid?.ToString("N2")</td>
                                 </tr>
                             }
                         </table>
                     </td>
                 </tr>
+            </table>
 
-                <tr><td style="border-bottom: 1px solid black; padding-top: 5px;"></td></tr>
-                <tr><td style="padding-top: 5px; text-align:center;" class="font-bold font-large">Order Details</td></tr>
+            <div class="border-bottom" style="margin: 3px 0;"></div>
 
-                <tr>
-                    <td>
-                        <table style="width:100%;" class="details-table">
-                            <thead>
+            <!-- Cake Message & Delivery Details -->
+            <div style="margin-top: 3px;">
+                @if (!string.IsNullOrEmpty(Model.Order.Message))
+                {
+                    <div style="margin-bottom: 2px;">
+                        <label class="font-bold font-large">Message on Cake:</label>
+                        <span class="font-large font-bold" style="color: #000;">@Model.Order.Message</span>
+                    </div>
+                }
+
+                @if (Model.Order.DeliveryDate.HasValue)
+                {
+                    <div class="font-bold font-large" style="margin-bottom: 2px;">
+                        <label>Delivery:</label>
+                        <span class="font-large nowrap">@Model.Order.DeliveryDate?.ToString("dd-MMM-yyyy") - @Model.Order.DeliveryTime</span>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.DeliveryLocationName))
+                {
+                    <div class="font-bold" style="margin-bottom: 2px;">
+                        <label class="font-bold">Place:</label> @Model.DeliveryLocationName
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.Order.OrderTakenBy))
+                {
+                    <div class="font-bold" style="margin-bottom: 2px;">
+                        <label>Order Taken By:</label> @Model.Order.OrderTakenBy
+                    </div>
+                }
+
+                <div class="font-bold font-large" style="margin-top: 4px; margin-bottom: 2px;">Payment History:</div>
+                <table class="details-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 32%; text-align: left;" class="nowrap">Date</th>
+                            <th style="width: 33%; text-align: right;" class="nowrap">Amount</th>
+                            <th style="width: 17.5%;" class="nowrap">Type</th>
+                            <th style="width: 17.5%;" class="nowrap">Mode</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.PaymentHistory.Any())
+                        {
+                            foreach (var pay in Model.PaymentHistory)
+                            {
                                 <tr>
-                                    <th>Cake / Items</th>
-                                    <th class="text-center">Qty</th>
-                                    <th class="text-right">Rate</th>
-                                    <th class="text-right">Amount</th>
+                                    <td class="nowrap">@pay.Date.ToString("dd-MMM-yyyy")</td>
+                                    <td class="text-right nowrap">@pay.Amount.ToString("N2")</td>
+                                    <td>@pay.Type</td>
+                                    <td>@pay.Mode</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model.TransOrders)
-                                {
-                                    <tr>
-                                        <td>@item.SetNarration</td>
-                                        <td class="text-center">@item.Qty?.ToString("N2")</td>
-                                        <td class="text-right">@item.Rate?.ToString("N2")</td>
-                                        <td class="text-right">@item.Amount?.ToString("N2")</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </td>
-                </tr>
-
-                <tr><td style="padding-top: 10px;"></td></tr>
-
-                <tr>
-                    <td>
-                        <table style="width:100%;">
+                            }
+                        }
+                        else
+                        {
                             <tr>
-                                <td style="width:70%;"></td>
-                                <td style="width:30%;">
-                                    <table style="width:100%;">
-                                        @if (Model.Order.Total.HasValue)
-                                        {
-                                            <tr>
-                                                <td>Sub.Total</td>
-                                                <td class="text-right">@Model.Order.Total?.ToString("N2")</td>
-                                            </tr>
-                                        }
-
-                                        @if (Model.Order.Cgst.HasValue && Model.Order.Cgst > 0)
-                                        {
-                                            <tr>
-                                                <td>CGST</td>
-                                                <td class="text-right">@Model.Order.Cgst?.ToString("N2")</td>
-                                            </tr>
-                                        }
-
-                                        @if (Model.Order.Sgst.HasValue && Model.Order.Sgst > 0)
-                                        {
-                                            <tr>
-                                                <td>SGST</td>
-                                                <td class="text-right">@Model.Order.Sgst?.ToString("N2")</td>
-                                            </tr>
-                                        }
-
-                                        @if (Model.Order.DiscountAmount.HasValue && Model.Order.DiscountAmount > 0)
-                                        {
-                                            <tr>
-                                                <td>Discount</td>
-                                                <td class="text-right">-@Model.Order.DiscountAmount?.ToString("N2")</td>
-                                            </tr>
-                                        }
-
-                                        <tr>
-                                            <td><span class="font-bold">Total</span></td>
-                                            <td class="text-right font-bold">@Model.Order.NetAmount?.ToString("N2")</td>
-                                        </tr>
-
-                                        @if (Model.Order.Advance.HasValue)
-                                        {
-                                            <tr>
-                                                <td>Advance</td>
-                                                <td class="text-right">@Model.Order.Advance?.ToString("N2")</td>
-                                            </tr>
-                                        }
-
-                                        @if (Model.Order.BalanceToBePaid.HasValue)
-                                        {
-                                            <tr>
-                                                <td><span class="font-bold">Balance</span></td>
-                                                <td class="text-right font-bold">@Model.Order.BalanceToBePaid?.ToString("N2")</td>
-                                            </tr>
-                                        }
-                                    </table>
-                                </td>
+                                <td colspan="4" class="text-center">No Advance Payment Recorded</td>
                             </tr>
-                        </table>
-                    </td>
-                </tr>
-
-                <tr><td style="border-bottom: 1px solid black; padding-top: 5px;"></td></tr>
-                <tr><td style="padding-top: 5px;"></td></tr>
-
-                <tr>
-                    <td>
-                        @if (!string.IsNullOrEmpty(Model.Order.Message))
-                        {
-                            <div><label class="font-bold">Message on Cake:</label> @Model.Order.Message</div>
                         }
+                    </tbody>
+                </table>
+            </div>
 
-                        @if (Model.Order.DeliveryDate.HasValue)
-                        {
-                            <div class="font-bold">
-                                <label>Delivery Date:</label>
-                                @Model.Order.DeliveryDate?.ToString("dd-MMM-yyyy") - @Model.Order.DeliveryTime
+            <!-- Footer -->
+            <table style="margin-top: 8px; text-align: center;">
+                <tr>
+                    <td class="text-center font-bold">
+                        <div style="border: 1px solid #000; padding: 4px; margin-bottom: 5px; text-align: center;">
+                            <div style="background-color: #000; color: #fff; font-weight: 900; font-size: 11px; padding: 2px 6px; display: inline-block; margin-bottom: 3px;">
+                                FOOD SAFETY GUIDE
                             </div>
-                        }
-                        @if (!string.IsNullOrEmpty(Model.DeliveryLocationName))
-                        {
-                            <div><label class="font-bold">Delivery Place:</label> @Model.DeliveryLocationName</div>
-                        }
-                        @if (!string.IsNullOrEmpty(Model.Order.OrderTakenBy))
-                        {
-                            <div><label>Order Taken By:</label> @Model.Order.OrderTakenBy</div>
-                        }
-
-                        <br />
-                        <div class="font-bold" style="padding-top: 5px;">Payment History:</div>
-                        <table style="width:100%;" class="details-table">
-                            <thead>
-                                <tr>
-                                    <th>Payment Date</th>
-                                    <th>Paid Amount</th>
-                                    <th>Paid Type</th>
-                                    <th>Paymode</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @if (Model.PaymentHistory.Any())
-                                {
-                                    foreach (var pay in Model.PaymentHistory)
-                                    {
-                                        <tr>
-                                            <td>@pay.Date.ToString("dd-MMM-yyyy")</td>
-                                            <td class="text-right">@pay.Amount.ToString("N2")</td>
-                                            <td>@pay.Type</td>
-                                            <td>@pay.Mode</td>
-                                        </tr>
-                                    }
-                                }
-                                else
-                                {
-                                    <tr>
-                                        <td colspan="4" class="text-center">No Advance Payment Recorded</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </td>
-                </tr>
-                <tr><td style="padding-top: 20px;"></td></tr>
-
-                <tr>
-                    <td class="text-center" style="font-size: 10px;">
-                        Kindly Refrigerate Our Fresh Cream products<br />
-                        HAPPENING PLACE
+                            <div style="font-size: 10.5px; font-weight: 900; line-height: 1.2;">
+                                " Please consume our foods immediately or refrigerate and consume with in 4 hours. Cakes are not advisable to keep outside refrigerator for more than 1 hour "
+                            </div>
+                        </div>
                     </td>
                 </tr>
                 <tr>
-                    <td class="text-center font-bold" style="padding-top:10px;">
+                    <td class="text-center font-bold font-large" style="padding-top:2px;">
                         THANK YOU VISIT AGAIN
                     </td>
                 </tr>
@@ -295,6 +362,7 @@
     }
     else
     {
-        <div>Order not found or an error occurred.</div>
+        <div style="text-align: center; padding: 10px; font-size: 15px; font-weight: 900;">Order not found or an error occurred.</div>
     }
 </body>
+</html>

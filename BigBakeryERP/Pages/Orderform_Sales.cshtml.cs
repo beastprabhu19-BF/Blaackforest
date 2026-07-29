@@ -16,6 +16,8 @@ using BigBakeryERP.Api.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Text.RegularExpressions;
 using BigBakeryERP.Services;
+using System.IO;
+using Microsoft.AspNetCore.Http;
 
 namespace BigBakeryERP.Pages
 {
@@ -41,14 +43,25 @@ namespace BigBakeryERP.Pages
         public List<SelectListItem> PaymentModes { get; set; }
         public List<SelectListItem> Attenders { get; set; }
 
-
         public string TransOrdersJson { get; set; } = string.Empty;
         public string ErrorMessage { get; set; } = string.Empty;
         public string CakeModelsJson { get; set; } = "[]";
         public string ShapesJson { get; set; } = "[]";
         public string AddonItemsJson { get; set; } = "[]";
+
         [BindProperty]
         public string SplitPaymentsJson { get; set; } = "[]";
+
+        [BindProperty]
+        public string GstNo { get; set; } = "";
+
+        [BindProperty]
+        public IFormFile? VoiceAudioFile { get; set; }
+
+        [BindProperty]
+        public string? VoiceAudioBase64 { get; set; }
+
+        public string? ExistingVoiceMsgUrl { get; set; }
 
         public List<OrderPaymentTransactionDto> PaymentTransactions { get; set; } = new();
         public int PaymentCount { get; set; }
@@ -58,6 +71,9 @@ namespace BigBakeryERP.Pages
         public bool CanEdit { get; set; }
         public bool IsOrderDisabled { get; set; } = false;
         public string DayCloseTimeSetting { get; set; }
+
+        [BindProperty(SupportsGet = true)]
+        public bool IsPaymentMode { get; set; }
 
         public OrderformModel(IConfiguration configuration, ILogger<OrderformModel> logger, ITenantAccessor tenantAccessor, IPermissionService permissionService)
         {
@@ -144,11 +160,31 @@ namespace BigBakeryERP.Pages
             return Guid.Empty;
         }
 
+        private async Task<bool> IsSettledAsync(DateTime date, Guid tenantId)
+        {
+            _logger.LogInformation("IsSettledAsync called for Date: {Date}, TenantId: {TenantId}", date.Date, tenantId);
+            try
+            {
+                await using var con = new NpgsqlConnection(_conn);
+                await con.OpenAsync();
+                const string sql = @"SELECT COUNT(1) FROM public.tblfinalsettlement WHERE settlementdate::date = @Date::date AND ""TenantId"" = @TenantId";
+                await using var cmd = new NpgsqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@Date", date.Date);
+                cmd.Parameters.AddWithValue("@TenantId", tenantId);
+                var count = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                return count > 0;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking settlement status for Date: {Date}", date);
+                return false;
+            }
+        }
+
         private async Task LoadPaymentModes()
         {
             PaymentModes = new List<SelectListItem>();
             var companyId = GetCompanyId();
-
             if (companyId == Guid.Empty) return;
 
             await using var con = new NpgsqlConnection(_conn);
@@ -200,7 +236,6 @@ namespace BigBakeryERP.Pages
         }
 
         private ContentResult OpenPrintAndRedirect(string printUrl, string redirectUrl)
-
         {
             var html = $@"<!doctype html>
 <html><head><meta charset=""utf-8""></head>
@@ -224,7 +259,6 @@ namespace BigBakeryERP.Pages
                 string query;
                 if (itemType == "Food Item")
                 {
-                    // Matching Billing.cshtml.cs: Use mrpprice and taxrate
                     query = "SELECT COALESCE(mrpprice, 0), COALESCE(taxrate, 0) FROM public.tblitems WHERE itemid = @itemId";
                 }
                 else if (itemType == "Order Item")
@@ -256,9 +290,6 @@ namespace BigBakeryERP.Pages
             return new JsonResult(new { mrp, taxValue });
         }
 
-        [BindProperty(SupportsGet = true)]
-        public bool IsPaymentMode { get; set; }
-
         public async Task<IActionResult> OnGet(int? id)
         {
             await EnsureDatabaseColumns();
@@ -272,20 +303,17 @@ namespace BigBakeryERP.Pages
             var companyId = GetCompanyId();
             var tenantIdOnGet = GetTenantId();
 
-            // Check Yesterday's Settlement (Hardcoded to 12 AM / DateTime.Today)
             var yesterday = DateTime.Today.AddDays(-1);
             if (tenantIdOnGet != Guid.Empty && !await IsSettledAsync(yesterday, tenantIdOnGet))
             {
                 return RedirectToPage("/FinalSettlement_Sales", new { BusinessDate = yesterday.ToString("yyyy-MM-dd") });
             }
 
-            // Check Today's Settlement
             var today = DateTime.Today;
             if (tenantIdOnGet != Guid.Empty && await IsSettledAsync(today, tenantIdOnGet))
             {
                 TempData["ErrorMessage"] = $"Today's Final Settlement ({today:dd-MMM-yyyy}) is already completed. You cannot create new orders for today.";
-                IsOrderDisabled = true; // Disable order functionality
-                // Do not redirect, just display message on current page
+                IsOrderDisabled = true;
             }
 
             if (!id.HasValue && TempData["OrderId"] != null)
@@ -293,7 +321,7 @@ namespace BigBakeryERP.Pages
                 if (int.TryParse(TempData["OrderId"].ToString(), out int tempId))
                 {
                     id = tempId;
-                    TempData.Keep("OrderId"); // Keep it for refresh
+                    TempData.Keep("OrderId");
                 }
             }
 
@@ -303,7 +331,6 @@ namespace BigBakeryERP.Pages
                 TempData.Keep("IsPaymentMode");
             }
 
-            // Assign TempData message to Model.ErrorMessage for display
             if (TempData.ContainsKey("ErrorMessage"))
             {
                 ErrorMessage = TempData["ErrorMessage"] as string;
@@ -311,7 +338,6 @@ namespace BigBakeryERP.Pages
 
             if (id.HasValue)
             {
-                // Edit mode logic
                 try
                 {
                     using var con = new NpgsqlConnection(_conn);
@@ -343,7 +369,6 @@ namespace BigBakeryERP.Pages
                                 OrderTakenById = reader["ordertakenbyid"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["ordertakenbyid"]),
                                 PickupLocation = reader["pickuplocation"]?.ToString(),
                                 PBranch = reader["pbranch"]?.ToString(),
-
                                 Address = reader["address"]?.ToString(),
                                 Ceremonies = reader["ceremonies"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["ceremonies"]),
                                 PayType = reader["paytype"]?.ToString(),
@@ -375,7 +400,6 @@ namespace BigBakeryERP.Pages
                     ErrorMessage = "Error fetching data: " + ex.Message;
                 }
 
-                // Load Payment Transaction History
                 try
                 {
                     using var con = new NpgsqlConnection(_conn);
@@ -411,13 +435,19 @@ namespace BigBakeryERP.Pages
                     {
                         PaymentCount = 1;
                     }
+
+                    if (PaymentTransactions.Any() && Order != null && Order.Total.HasValue)
+                    {
+                        var totalPaidSoFar = PaymentTransactions.Sum(t => t.Amount);
+                        Order.BalanceToBePaid = Math.Max(0, Order.Total.Value - totalPaidSoFar);
+                        Order.Balance = Order.BalanceToBePaid;
+                    }
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Error loading payment transactions for order {OrderId}", id);
                 }
 
-                // Load Split Payments if exists
                 try
                 {
                     if (Order != null && Order.IsSplit)
@@ -496,9 +526,6 @@ namespace BigBakeryERP.Pages
                             var catType = reader["cattype"]?.ToString();
                             var resolvedFlavour = reader["resolved_flavour"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["resolved_flavour"]);
                             var setNarration = reader["setnarration"]?.ToString();
-                            
-                            _logger.LogInformation("Fetched TransOrder in Edit Mode: TransId={TransId}, CatType={CatType}, ResolvedFlavourId={ResolvedFlavour}, Narration={Narration}", 
-                                transId, catType, resolvedFlavour, setNarration);
 
                             Order.TransOrders.Add(new TransOrder
                             {
@@ -509,7 +536,7 @@ namespace BigBakeryERP.Pages
                                 ShapeRate = reader["shaperate"] == DBNull.Value ? null : (decimal?)Convert.ToDecimal(reader["shaperate"]),
                                 SubShapeRate = reader["subshaperate"] == DBNull.Value ? null : (decimal?)Convert.ToDecimal(reader["subshaperate"]),
                                 Qty = reader["qty"] == DBNull.Value ? null : (decimal?)Convert.ToDecimal(reader["qty"]),
-                                SetId = reader["setid"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["setid"]),
+                                SetId = GetSetNoFromReader(reader),
                                 ModelNo = reader["modelno"]?.ToString(),
                                 ModelImgPath = reader["modelimgpath"]?.ToString(),
                                 Gst = reader["gst"] == DBNull.Value ? null : (decimal?)Convert.ToDecimal(reader["gst"]),
@@ -534,6 +561,18 @@ namespace BigBakeryERP.Pages
                         Order.TransOrders = new List<TransOrder> { new TransOrder() };
                     }
                     TransOrdersJson = JsonSerializer.Serialize(Order.TransOrders);
+
+                    // Check for existing voice message on disk
+                    var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "voicemsg");
+                    if (Directory.Exists(uploadsFolder))
+                    {
+                        var matchingFiles = Directory.GetFiles(uploadsFolder, $"voice_{id.Value}.*");
+                        if (matchingFiles.Length > 0)
+                        {
+                            var fileName = Path.GetFileName(matchingFiles[0]);
+                            ExistingVoiceMsgUrl = $"/uploads/voicemsg/{fileName}";
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -554,24 +593,12 @@ namespace BigBakeryERP.Pages
                     TransOrders = new List<TransOrder> { new TransOrder() }
                 };
 
-                // --- NEW: Generate BookNo (BranchCode-Number) ---
                 try
                 {
                     using var con = new NpgsqlConnection(_conn);
                     con.Open();
-                    // companyId is already defined in the method scope
-                    // tenantId is not defined in the method scope? Wait, let's check.
-                    // GetTenantId() is a method.
-                    // var tenantId = GetTenantId(); // This might be fine if tenantId wasn't defined before.
-                    // But companyId was defined at line 157.
-
-                    // Actually, let's just use the existing variables if they exist.
-                    // But wait, line 157: var companyId = GetCompanyId();
-                    // So I don't need to redeclare it.
-                    // And tenantId? It wasn't defined at the top.
                     var tenantId = GetTenantId();
 
-                    // 1. Get Branch Code
                     string branchCode = "";
                     const string branchSql = @"SELECT ""BranchCode"" FROM public.tblbranchmaster WHERE ""TenantId"" = @TenantId LIMIT 1;";
                     using (var cmd = new NpgsqlCommand(branchSql, con))
@@ -584,16 +611,9 @@ namespace BigBakeryERP.Pages
                         }
                     }
 
-                    // 2. Get Next Number for this Branch
                     int nextNum = 1;
                     if (!string.IsNullOrEmpty(branchCode))
                     {
-                        // We need to find the max number used with this prefix
-                        // Assuming format is always PREFIX-NUMBER
-                        // We can use a regex or just fetch all and parse in memory (safe for reasonable volume)
-                        // Or better: Extract number from string in SQL if possible, but regex in SQL varies.
-                        // Simple approach: Fetch all booknos for this tenant, parse and find max.
-
                         const string maxBookNoSql = @"SELECT ""bookno"" FROM public.tblorder WHERE ""TenantId"" = @TenantId AND ""bookno"" IS NOT NULL;";
                         using (var cmd = new NpgsqlCommand(maxBookNoSql, con))
                         {
@@ -603,7 +623,7 @@ namespace BigBakeryERP.Pages
                                 int maxVal = 0;
                                 while (reader.Read())
                                 {
-                                    string bn = reader.GetString(0); // It's varchar now
+                                    string bn = reader.GetString(0);
                                     if (bn.StartsWith(branchCode + "-"))
                                     {
                                         string numPart = bn.Substring(branchCode.Length + 1);
@@ -617,8 +637,6 @@ namespace BigBakeryERP.Pages
                             }
                         }
                         Order.BookNo = $"{branchCode}-{nextNum}";
-
-                        // Also set BillNo to the number part as per previous logic
                         Order.BillNo = nextNum;
                     }
                 }
@@ -626,10 +644,8 @@ namespace BigBakeryERP.Pages
                 {
                     _logger.LogError(ex, "Error generating BookNo");
                 }
-                // ------------------------------------------------
             }
 
-            // === Load Dropdowns ===
             try
             {
                 using var con = new NpgsqlConnection(_conn);
@@ -640,7 +656,6 @@ namespace BigBakeryERP.Pages
                 var shapeData = new List<object>();
                 try
                 {
-                    // User requested: shapeid, shapename, CompanyId, perkgvalue
                     const string shapeQuery = "SELECT shapeid, shapename, \"CompanyId\", perkgvalue FROM public.tblshapemaster WHERE \"CompanyId\" = @CompanyId";
                     using (var cmd = new NpgsqlCommand(shapeQuery, con))
                     {
@@ -650,9 +665,7 @@ namespace BigBakeryERP.Pages
                         {
                             var shapeId = reader.GetInt32(0).ToString();
                             var shapeName = reader.GetString(1);
-                            // Index 2 is CompanyId, Index 3 is perkgvalue
                             var perKgValue = reader.IsDBNull(3) ? 0 : reader.GetDecimal(3);
-
                             Shapes.Add(new SelectListItem { Value = shapeId, Text = shapeName });
                             shapeData.Add(new { Id = shapeId, Rate = perKgValue });
                         }
@@ -661,8 +674,6 @@ namespace BigBakeryERP.Pages
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Error fetching shapes");
-                    ErrorMessage = "Error fetching shapes: " + ex.Message;
-                    // Fallback to old query if new one fails (maybe column missing?)
                     try
                     {
                         Shapes.Clear();
@@ -670,7 +681,6 @@ namespace BigBakeryERP.Pages
                         const string oldShapeQuery = "SELECT shapeid, shapename FROM public.tblshapemaster";
                         using (var cmd = new NpgsqlCommand(oldShapeQuery, con))
                         {
-                            // cmd.Parameters.AddWithValue("@CompanyId", CompanyId); // Old query didn't use it?
                             using var reader = cmd.ExecuteReader();
                             while (reader.Read())
                             {
@@ -731,9 +741,6 @@ namespace BigBakeryERP.Pages
                 await LoadPaymentModes();
                 await LoadAttenders();
 
-
-                var tenantId = GetTenantId();
-
                 var items = new List<object>();
                 const string itemQuery = @"
                     SELECT i.""itemid"", i.""itemname"", c.""ProductionType"" 
@@ -791,7 +798,6 @@ namespace BigBakeryERP.Pages
                     }
                 }
                 AddonItemsJson = JsonSerializer.Serialize(addonItems);
-
             }
             catch (Exception ex)
             {
@@ -817,7 +823,6 @@ namespace BigBakeryERP.Pages
 
         private async Task<int?> SaveContactAsync(Order order, NpgsqlConnection con, NpgsqlTransaction transaction, string gstNo)
         {
-            _logger.LogInformation("Attempting to save contact for customer: {Name}", order?.OrderCustomerName);
             const string checkSql = @"
                 SELECT contactid
                 FROM public.tblcontactmaster
@@ -872,14 +877,8 @@ namespace BigBakeryERP.Pages
             return null;
         }
 
-
-        // ==========================================================
-        //  OnPostSaveAsync - With Tenant-Specific OrderNo Logic
-        // ==========================================================
         public async Task<IActionResult> OnPostSaveAsync()
         {
-            _logger.LogInformation("OnPostSaveAsync started for Order Save.");
-
             if (!await _permissionService.CanAddAsync(User, "/Orderform_Sales"))
             {
                 return RedirectToPage("/AccessDenied");
@@ -901,23 +900,17 @@ namespace BigBakeryERP.Pages
                     return Page();
                 }
 
-
                 var form = Request.Form;
 
                 var gstNo = form["Order.GstNo"].ToString();
                 if (string.IsNullOrWhiteSpace(gstNo)) gstNo = form["gstNo"].ToString();
-                if (string.IsNullOrWhiteSpace(gstNo)) gstNo = form["Order.GSTNo"].ToString();
 
-
-                // Server-side check for today's settlement before processing any order
                 var today = DateTime.Today;
                 if (await IsSettledAsync(today, tenantId))
                 {
                     ErrorMessage = $"Today's Final Settlement ({today:dd-MMM-yyyy}) is already completed. You cannot create new orders for today.";
-                    IsOrderDisabled = true; // Ensure the flag is set for the returned page
-                    // Reload necessary data for page display
+                    IsOrderDisabled = true;
                     await LoadPaymentModes();
-                    // ... (other necessary loads for dropdowns, etc.)
                     return Page();
                 }
 
@@ -948,14 +941,10 @@ namespace BigBakeryERP.Pages
                     Cgst = decimal.TryParse(form["Order.Cgst"], out var cgst) ? cgst : (decimal?)null,
                     Sgst = decimal.TryParse(form["Order.Sgst"], out var sgst) ? sgst : (decimal?)null,
                     NetAmount = decimal.TryParse(form["Order.NetAmount"], out var netAmount) ? netAmount : (decimal?)null,
-                    STotal = decimal.TryParse(form["Order.STotal"], out var sTotal) ? sTotal : (decimal?)null,
-                    Status = "Pending",
-                    BookNo = form["Order.BookNo"].ToString(), // Explicit cast
-                    BillNo = null, // Will calculate below
-                    IsSplit = isMultiPayment
+                    STotal = decimal.TryParse(form["Order.STotal"], out var stotal) ? stotal : (decimal?)null,
+                    BookNo = form["Order.BookNo"]
                 };
 
-                // Extract BillNo (integer) from BookNo string
                 if (!string.IsNullOrEmpty(manualOrder.BookNo))
                 {
                     var parts = manualOrder.BookNo.Split('-');
@@ -968,8 +957,6 @@ namespace BigBakeryERP.Pages
                 await using var con = new NpgsqlConnection(_conn);
                 await con.OpenAsync();
                 await LoadAttenders();
-
-                // Fetch Items needed for SetNarration
 
                 var items = new List<Item>();
                 const string itemQuery = @"SELECT ""itemid"", ""itemname"" FROM public.tblitems WHERE ""CompanyId"" = @CompanyId";
@@ -1007,7 +994,6 @@ namespace BigBakeryERP.Pages
                     }
                 }
 
-                // TransOrders Mapping
                 var manualTransOrders = new List<TransOrder>();
                 var transOrderKeys = form.Keys.Where(k => k.StartsWith("Order.TransOrders[")).Select(k => k.Split('[', ']')[1]).Distinct();
 
@@ -1040,7 +1026,6 @@ namespace BigBakeryERP.Pages
                         UnitMrp = decimal.TryParse(form[$"Order.TransOrders[{index}].UnitMrp"], NumberStyles.Any, CultureInfo.InvariantCulture, out var unitMrp) ? unitMrp : (decimal?)null
                     };
 
-                    // Calculate rates
                     if (manualOrder.NetAmount.HasValue)
                     {
                         transOrder.Amount = manualOrder.NetAmount;
@@ -1050,26 +1035,18 @@ namespace BigBakeryERP.Pages
                         }
                     }
 
-                    // Set Narration
-                    // Set Narration & Correct Flavour/Category IDs
                     if (transOrder.CatType == "Food Item" && transOrder.Flavour.HasValue)
                     {
                         var item = items.FirstOrDefault(i => i.ItemId == transOrder.Flavour.Value);
                         if (item != null) transOrder.SetNarration = item.Name;
                     }
-                    // The block where the fix is applied:
                     else if (transOrder.CatType == "Order Item" && transOrder.Flavour.HasValue)
                     {
                         var item = compositeOrderItems.FirstOrDefault(i => i.Id == transOrder.Flavour.Value);
                         if (item != null)
                         {
                             transOrder.SetNarration = item.DisplayText;
-
-                            // FIX: Explicitly convert the integer CategoryId from the dynamic 'item' to a STRING.
-                            // This resolves the "Cannot implicitly convert type 'int' to 'string'" error.
                             transOrder.CategoryId = item.CategoryId.ToString();
-
-                            // Flavour is INT, and the property is INT?, so direct assignment or explicit cast is fine.
                             transOrder.Flavour = (int?)item.FlavourId;
                         }
                     }
@@ -1081,13 +1058,12 @@ namespace BigBakeryERP.Pages
                     manualTransOrders.Add(transOrder);
                 }
 
-                // +++ Enforce Full/Advance Payment Logic +++
                 if (manualOrder.PayType == "full")
                 {
                     manualOrder.Advance = manualOrder.Total;
                     manualOrder.Balance = 0;
                     manualOrder.BalanceToBePaid = 0;
-                    Order.Advance = manualOrder.Advance; // Also update bind property if needed
+                    Order.Advance = manualOrder.Advance;
                 }
                 else if (manualOrder.PayType == "advance")
                 {
@@ -1097,13 +1073,11 @@ namespace BigBakeryERP.Pages
                     manualOrder.BalanceToBePaid = (manualOrder.Total ?? 0) - advValue;
                     Order.Advance = advValue;
                 }
-                // +++ End +++
 
                 await using var transaction = await con.BeginTransactionAsync();
 
                 try
                 {
-                    // 1. Calculate Next Order No Per Tenant
                     int nextOrderNo = 1;
                     const string nextOrderNoSql = @"
                         SELECT COALESCE(MAX(orderno), 0) + 1
@@ -1122,7 +1096,6 @@ namespace BigBakeryERP.Pages
                         }
                     }
 
-                    // 2. Insert Order with nextOrderNo
                     const string orderSql = @"
                         INSERT INTO tblorder (
                             ""CompanyId"", ""TenantId"", orderdate, ordertime, deliverydate, deliverytime, ordercustomername,
@@ -1138,8 +1111,6 @@ namespace BigBakeryERP.Pages
                             @OrderNo, @OrderTakenById, @OrderTakenBy, @PBranch, @IsSplit
                         ) RETURNING orderid;";
 
-
-
                     await using var orderCmd = new NpgsqlCommand(orderSql, con, transaction);
                     orderCmd.Parameters.AddWithValue("@CompanyId", manualOrder.CompanyId);
                     orderCmd.Parameters.AddWithValue("@TenantId", manualOrder.TenantId);
@@ -1151,12 +1122,14 @@ namespace BigBakeryERP.Pages
                     orderCmd.Parameters.AddWithValue("@OrderMobileNo", (object?)manualOrder.OrderMobileNo ?? DBNull.Value);
                     orderCmd.Parameters.AddWithValue("@OrderAlternativeNo", (object?)manualOrder.OrderAlternativeNo ?? DBNull.Value);
                     orderCmd.Parameters.AddWithValue("@OrderTakenById", (object?)manualOrder.OrderTakenById ?? DBNull.Value);
-                    
+
                     string orderTakenByName = "";
-                    if (manualOrder.OrderTakenById.HasValue) {
-                        orderTakenByName = Attenders.FirstOrDefault(a => a.Value == manualOrder.OrderTakenById.Value.ToString())?.Text ?? "";
+                    if (manualOrder.OrderTakenById.HasValue)
+                    {
+                        var att = Attenders.FirstOrDefault(a => a.Value == manualOrder.OrderTakenById.Value.ToString());
+                        if (att != null) orderTakenByName = att.Text;
                     }
-                    orderCmd.Parameters.AddWithValue("@OrderTakenBy", orderTakenByName);
+                    orderCmd.Parameters.AddWithValue("@OrderTakenBy", string.IsNullOrEmpty(orderTakenByName) ? (object)DBNull.Value : orderTakenByName);
 
                     orderCmd.Parameters.AddWithValue("@Address", (object?)manualOrder.Address ?? DBNull.Value);
                     orderCmd.Parameters.AddWithValue("@PickupLocation", (object?)manualOrder.PickupLocation ?? DBNull.Value);
@@ -1171,7 +1144,7 @@ namespace BigBakeryERP.Pages
                     orderCmd.Parameters.AddWithValue("@Total", (object?)manualOrder.Total ?? DBNull.Value);
                     orderCmd.Parameters.AddWithValue("@Balance", (object?)manualOrder.Balance ?? DBNull.Value);
                     orderCmd.Parameters.AddWithValue("@BalanceToBePaid", (object?)manualOrder.BalanceToBePaid ?? DBNull.Value);
-                    orderCmd.Parameters.AddWithValue("@Status", (object?)manualOrder.Status ?? DBNull.Value);
+                    orderCmd.Parameters.AddWithValue("@Status", "Pending");
                     orderCmd.Parameters.AddWithValue("@BookNo", (object?)manualOrder.BookNo ?? DBNull.Value);
                     orderCmd.Parameters.AddWithValue("@BillNo", (object?)manualOrder.BillNo ?? DBNull.Value);
                     orderCmd.Parameters.AddWithValue("@Cgst", (object?)manualOrder.Cgst ?? DBNull.Value);
@@ -1179,7 +1152,6 @@ namespace BigBakeryERP.Pages
                     orderCmd.Parameters.AddWithValue("@NetAmount", (object?)manualOrder.NetAmount ?? DBNull.Value);
                     orderCmd.Parameters.AddWithValue("@STotal", (object?)manualOrder.STotal ?? DBNull.Value);
 
-                    // Pass the calculated nextOrderNo
                     orderCmd.Parameters.AddWithValue("@OrderNo", nextOrderNo);
                     orderCmd.Parameters.AddWithValue("@PBranch", (object?)manualOrder.PBranch ?? DBNull.Value);
 
@@ -1199,7 +1171,8 @@ namespace BigBakeryERP.Pages
                     var orderIdObj = await orderCmd.ExecuteScalarAsync();
                     int orderId = Convert.ToInt32(orderIdObj);
 
-                    // Save Initial Payment to public.tblorderpaymenttransaction
+                    await SaveVoiceAudioAsync(orderId);
+
                     if (isMultiPayment && !string.IsNullOrEmpty(splitDataJson))
                     {
                         var splits = JsonSerializer.Deserialize<List<PaymentSplitDto>>(splitDataJson);
@@ -1215,7 +1188,7 @@ namespace BigBakeryERP.Pages
                                 tCmd.Parameters.AddWithValue("@OrderId", orderId);
                                 tCmd.Parameters.AddWithValue("@BillNo", (object?)manualOrder.BookNo ?? DBNull.Value);
                                 tCmd.Parameters.AddWithValue("@BillDate", manualOrder.OrderDate);
-                                tCmd.Parameters.AddWithValue("@PayType", string.Equals(manualOrder.PayType, "full", StringComparison.OrdinalIgnoreCase) ? "Full" : "Adv");
+                                tCmd.Parameters.AddWithValue("@PayType", "Advance");
                                 tCmd.Parameters.AddWithValue("@Amount", s.Amount);
                                 tCmd.Parameters.AddWithValue("@Pid", s.PaymentModeId);
                                 tCmd.Parameters.AddWithValue("@TransDate", DateTime.Now);
@@ -1226,9 +1199,8 @@ namespace BigBakeryERP.Pages
                             }
                         }
                     }
-                    else
+                    else if (manualOrder.Advance.HasValue && manualOrder.Advance.Value > 0)
                     {
-                        // Single payment mode
                         const string tSql = @"
                             INSERT INTO public.tblorderpaymenttransaction 
                             (orderid, billno, billdate, paytype, amount, paymodeid, transdate, createdby, ""CompanyId"", ""TenantId"")
@@ -1237,11 +1209,8 @@ namespace BigBakeryERP.Pages
                         tCmd.Parameters.AddWithValue("@OrderId", orderId);
                         tCmd.Parameters.AddWithValue("@BillNo", (object?)manualOrder.BookNo ?? DBNull.Value);
                         tCmd.Parameters.AddWithValue("@BillDate", manualOrder.OrderDate);
-                        tCmd.Parameters.AddWithValue("@PayType", string.Equals(manualOrder.PayType, "full", StringComparison.OrdinalIgnoreCase) ? "Full" : "Adv");
-                        decimal payAmt = string.Equals(manualOrder.PayType, "full", StringComparison.OrdinalIgnoreCase) 
-                            ? (manualOrder.Total ?? 0) 
-                            : (manualOrder.Advance ?? 0);
-                        tCmd.Parameters.AddWithValue("@Amount", payAmt);
+                        tCmd.Parameters.AddWithValue("@PayType", "Advance");
+                        tCmd.Parameters.AddWithValue("@Amount", manualOrder.Advance.Value);
                         tCmd.Parameters.AddWithValue("@Pid", (object?)manualOrder.IPayMode ?? DBNull.Value);
                         tCmd.Parameters.AddWithValue("@TransDate", DateTime.Now);
                         tCmd.Parameters.AddWithValue("@User", User.Identity?.Name ?? "system");
@@ -1250,7 +1219,6 @@ namespace BigBakeryERP.Pages
                         await tCmd.ExecuteNonQueryAsync();
                     }
 
-                    // Insert Splits if any
                     if (isMultiPayment && !string.IsNullOrEmpty(splitDataJson))
                     {
                         var splits = JsonSerializer.Deserialize<List<PaymentSplitDto>>(splitDataJson);
@@ -1271,26 +1239,20 @@ namespace BigBakeryERP.Pages
                         }
                     }
 
-                    // 3. Insert TransOrders
                     const string transOrderSql = @"
                         INSERT INTO tbltransorder (
-                            ""CompanyId"", ""TenantId"", orderid, cattype, itemtype, categoryid, subcategoryid, flavour, shapeid, shaperate, subshaperate, qty, rate, amount, setid, modelno, modelimgpath, messageoncake, splinstruction, uploadphoto, reference1, reference2, gst, unitmrp, mrpamount, itemsubamount, setnarration
+                            ""CompanyId"", ""TenantId"", orderid, cattype, itemtype, categoryid, subcategoryid, flavour, shapeid, shaperate, subshaperate, qty, rate, amount, setno, modelno, modelimgpath, messageoncake, splinstruction, uploadphoto, reference1, reference2, gst, unitmrp, mrpamount, itemsubamount, setnarration
                         ) VALUES (
                             @CompanyId, @TenantId, @OrderId, @CatType, @ItemType, @CategoryId, @SubCategoryId, @Flavour, @ShapeId, @ShapeRate, @SubShapeRate, @Qty, @Rate, @Amount, @SetId, @ModelNo, @ModelImgPath, @MessageOnCake, @SplInstruction, @UploadPhoto, @Reference1, @Reference2, @Gst, @UnitMrp, @MrpAmount, @ItemSubAmount, @SetNarration
                         );";
 
                     foreach (var transOrder in manualTransOrders)
                     {
-                        if (manualOrder.NetAmount.HasValue && transOrder.ShapeRate.HasValue)
-                        {
-                            // transOrder.UnitMrp = manualOrder.Total.Value - transOrder.ShapeRate.Value; // REMOVED: Incorrect calculation
-                        }
                         if (transOrder.UnitMrp.HasValue && transOrder.Qty.HasValue)
                         {
                             var shapeRate = transOrder.ShapeRate ?? 0;
                             transOrder.MrpAmount = (transOrder.UnitMrp.Value * transOrder.Qty.Value) + (shapeRate * transOrder.Qty.Value);
 
-                            // Calculate Taxable Rate and Amount
                             decimal taxRate = transOrder.Gst ?? 0;
                             decimal taxFactor = 1 + (taxRate / 100);
 
@@ -1331,156 +1293,85 @@ namespace BigBakeryERP.Pages
                         await transOrderCmd.ExecuteNonQueryAsync();
                     }
 
-                    // Fetch ProductionId and IcingId associated with this Sales Branch
                     Guid? productionId = null;
                     Guid? icingId = null;
-                    const string prodSql = @"SELECT productionid, icingid FROM tblbranchmaster WHERE ""TenantId"" = @TenantId";
-                    using (var pCmd = new NpgsqlCommand(prodSql, con, transaction))
+                    const string branchMappingSql = @"SELECT productionid, icingid FROM tblbranchmaster WHERE ""TenantId"" = @tid LIMIT 1";
+                    using (var pCmd = new NpgsqlCommand(branchMappingSql, con, transaction))
                     {
-                        pCmd.Parameters.AddWithValue("@TenantId", manualOrder.TenantId);
-                        using (var reader = await pCmd.ExecuteReaderAsync())
+                        pCmd.Parameters.AddWithValue("@tid", tenantId);
+                        using var pReader = await pCmd.ExecuteReaderAsync();
+                        if (await pReader.ReadAsync())
                         {
-                            if (await reader.ReadAsync())
-                            {
-                                if (!reader.IsDBNull(0)) productionId = reader.GetGuid(0);
-                                if (!reader.IsDBNull(1)) icingId = reader.GetGuid(1);
-                            }
+                            productionId = pReader.IsDBNull(0) ? null : pReader.GetGuid(0);
+                            icingId = pReader.IsDBNull(1) ? null : pReader.GetGuid(1);
                         }
                     }
 
-                    // If it is an icing cake (PBranch == "I"), store the branch's linked icing unit ID in productionid of tblordersummary
-                    if (string.Equals(manualOrder.PBranch, "I", StringComparison.OrdinalIgnoreCase))
-                    {
-                        productionId = icingId ?? productionId;
-                    }
+                    Guid targetProductionId = (manualOrder.PBranch == "I" ? icingId : productionId) ?? tenantId;
 
-                    // 4. Insert Order Summary
-                    const string orderSummarySql = @"
+                    const string summarySql = @"
                         INSERT INTO tblordersummary (
-                            orderid, ""CompanyId"", ""TenantId"", orderno, orderdate, deliverydate,
-                            deliverytime, bookno, istransfer, branchcode, billno, pbranch,
-                            onlinesync, onlinecomment, deliverstatus, deliveryid, employeeid,
-                            ordercustomername, ordermobileno, orderalternativeno, isedittransfer,
-                            iedit, iseditdate, iscanceltransfer, iscancel, timeslot, timeslotfrom,
-                            timeslotto, productionid
+                            ""CompanyId"", ""TenantId"", orderid, bookno, billno, orderdate, deliverydate,
+                            deliverytime, deliverstatus, productionid
                         ) VALUES (
-                            @OrderId, @CompanyId, @TenantId, @OrderNo, @OrderDate, @DeliveryDate,
-                            @DeliveryTime, @BookNo, @IsTransfer, @BranchCode, @BillNo, @PBranch,
-                            @OnlineSync, @OnlineComment, @DeliverStatus, @DeliveryId, @EmployeeId,
-                            @OrderCustomerName, @OrderMobileNo, @OrderAlternativeNo, @IsEditTransfer,
-                            @IEdit, @IsEditDate, @IsCancelTransfer, @IsCancel, @TimeSlot, @TimeSlotFrom,
-                            @TimeSlotTo, @ProductionId
+                            @CompanyId, @TenantId, @OrderId, @BookNo, @BillNo, @OrderDate, @DeliveryDate,
+                            @DeliveryTime, @DeliverStatus, @ProductionId
                         );";
 
-                    await using var orderSummaryCmd = new NpgsqlCommand(orderSummarySql, con, transaction);
-                    orderSummaryCmd.Parameters.AddWithValue("@OrderId", orderId);
-                    orderSummaryCmd.Parameters.AddWithValue("@CompanyId", manualOrder.CompanyId);
-                    orderSummaryCmd.Parameters.AddWithValue("@TenantId", manualOrder.TenantId);
-                    orderSummaryCmd.Parameters.AddWithValue("@OrderNo", nextOrderNo); // Use calculated number
-                    orderSummaryCmd.Parameters.AddWithValue("@OrderDate", manualOrder.OrderDate);
-                    orderSummaryCmd.Parameters.AddWithValue("@DeliveryDate", (object?)manualOrder.DeliveryDate ?? DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@DeliveryTime", (object?)manualOrder.DeliveryTime ?? DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@BookNo", (object?)manualOrder.BookNo ?? DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@IsTransfer", 0);
-                    orderSummaryCmd.Parameters.AddWithValue("@BranchCode", (object?)manualOrder.BookNo ?? DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@BillNo", (object?)manualOrder.BillNo ?? DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@PBranch", DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@OnlineSync", "No");
-                    orderSummaryCmd.Parameters.AddWithValue("@OnlineComment", DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@DeliverStatus", "Pending");
-                    orderSummaryCmd.Parameters.AddWithValue("@DeliveryId", DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@EmployeeId", DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@OrderCustomerName", (object?)manualOrder.OrderCustomerName ?? DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@OrderMobileNo", (object?)manualOrder.OrderMobileNo ?? DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@OrderAlternativeNo", (object?)manualOrder.OrderAlternativeNo ?? DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@IsEditTransfer", 0);
-                    orderSummaryCmd.Parameters.AddWithValue("@IEdit", "No");
-                    orderSummaryCmd.Parameters.AddWithValue("@IsEditDate", DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@IsCancelTransfer", 0);
-                    orderSummaryCmd.Parameters.AddWithValue("@IsCancel", 0);
-                    orderSummaryCmd.Parameters.AddWithValue("@TimeSlot", DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@TimeSlotFrom", DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@TimeSlotFrom", DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@TimeSlotTo", DBNull.Value);
-                    orderSummaryCmd.Parameters.AddWithValue("@ProductionId", (object?)productionId ?? DBNull.Value);
+                    await using var summaryCmd = new NpgsqlCommand(summarySql, con, transaction);
+                    summaryCmd.Parameters.AddWithValue("@CompanyId", manualOrder.CompanyId);
+                    summaryCmd.Parameters.AddWithValue("@TenantId", manualOrder.TenantId);
+                    summaryCmd.Parameters.AddWithValue("@OrderId", orderId);
+                    summaryCmd.Parameters.AddWithValue("@BookNo", (object?)manualOrder.BookNo ?? DBNull.Value);
+                    summaryCmd.Parameters.AddWithValue("@BillNo", (object?)manualOrder.BillNo ?? DBNull.Value);
+                    summaryCmd.Parameters.AddWithValue("@OrderDate", manualOrder.OrderDate);
+                    summaryCmd.Parameters.AddWithValue("@DeliveryDate", (object?)manualOrder.DeliveryDate ?? DBNull.Value);
+                    summaryCmd.Parameters.AddWithValue("@DeliveryTime", (object?)manualOrder.DeliveryTime ?? DBNull.Value);
+                    summaryCmd.Parameters.AddWithValue("@DeliverStatus", "Pending");
+                    summaryCmd.Parameters.AddWithValue("@ProductionId", (object?)targetProductionId ?? DBNull.Value);
 
-                    await orderSummaryCmd.ExecuteNonQueryAsync();
+                    await summaryCmd.ExecuteNonQueryAsync();
 
                     await transaction.CommitAsync();
 
-                    _logger.LogInformation("Order saved successfully. OrderID: {OrderId}, OrderNo: {OrderNo}", orderId, nextOrderNo);
-                    TempData["SuccessMessage"] = $"Order saved successfully! (OrderID: {orderId})";
-
-                    // Use TempData for secure printing
-                    TempData["PrintOrderId"] = orderId;
-                    TempData.Keep("PrintOrderId");
-
-                    var printUrl = Url.Page("./OCPrint");
+                    var printUrl = Url.Page("./OCPrint", new { id = orderId });
                     var redirectUrl = Url.Page("./OrderView_Sales");
-                    return OpenPrintAndRedirect(printUrl!, redirectUrl!);
+                    return OpenPrintAndRedirect(printUrl, redirectUrl);
                 }
                 catch (Exception ex)
                 {
                     await transaction.RollbackAsync();
-                    _logger.LogError(ex, "Error during database transaction for Orderform OnPostSaveAsync");
-                    ErrorMessage = "Error occurred while saving the order.";
+                    _logger.LogError(ex, "Error saving order in transaction");
+                    ErrorMessage = "Error saving order: " + ex.Message;
                     return Page();
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in Orderform OnPostSaveAsync");
-                ErrorMessage = "Error occurred while processing the order.";
+                _logger.LogError(ex, "Error saving order");
+                ErrorMessage = "Error saving order: " + ex.Message;
                 return Page();
             }
         }
 
         public async Task<IActionResult> OnPostUpdateAsync()
         {
-            _logger.LogInformation("OnPostUpdateAsync started for Order with ID: {OrderId}", Order.OrderId);
+            _logger.LogInformation("OnPostUpdateAsync started for Order Update.");
 
             if (!await _permissionService.CanEditAsync(User, "/Orderform_Sales"))
             {
                 return RedirectToPage("/AccessDenied");
             }
 
-            bool isMultiPayment = false;
-            string splitDataJson = "[]";
-
             try
             {
                 var companyId = GetCompanyId();
                 var tenantId = GetTenantId();
-                isMultiPayment = Request.Form["isMultiPayment"].ToString().Contains("true");
-                splitDataJson = Request.Form["splitDataJson"].ToString();
-
-                if (companyId == Guid.Empty || tenantId == Guid.Empty)
-                {
-                    ErrorMessage = "Error: Tenant or Company information not identified.";
-                    return Page();
-                }
-
-
-                await LoadAttenders();
                 var form = Request.Form;
-
-
-
-                // Server-side check for today's settlement before processing any order update
-                var today = DateTime.Today;
-                if (await IsSettledAsync(today, tenantId))
-                {
-                    ErrorMessage = $"Today's Final Settlement ({today:dd-MMM-yyyy}) is already completed. You cannot update orders for today.";
-                    IsOrderDisabled = true; // Ensure the flag is set for the returned page
-                    // Reload necessary data for page display
-                    await LoadPaymentModes();
-                    // ... (other necessary loads for dropdowns, etc.)
-                    return Page();
-                }
 
                 var manualOrder = new Order
                 {
-                    OrderId = Order.OrderId,
+                    OrderId = int.TryParse(form["Order.OrderId"], out var oid) ? oid : 0,
                     CompanyId = companyId,
                     TenantId = tenantId,
                     OrderDate = DateTime.TryParse(form["Order.OrderDate"], out var od) ? od : DateTime.Now,
@@ -1497,221 +1388,59 @@ namespace BigBakeryERP.Pages
                     PayType = form["Order.PayType"],
                     Advance = decimal.TryParse(Regex.Replace(form["Order.Advance"].ToString(), @"[^0-9.]", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out var adv) ? adv : (decimal?)null,
                     DiscountAmount = decimal.TryParse(Regex.Replace(form["Order.DiscountAmount"].ToString(), @"[^0-9.]", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out var discAmt) ? discAmt : (decimal?)null,
-                    IPayMode = isMultiPayment ? 0 : (int.TryParse(form["Order.IPayMode"], out var ipm) ? ipm : (int?)null),
+                    IPayMode = int.TryParse(form["Order.IPayMode"], out var ipm) ? ipm : (int?)null,
                     Notes = form["Order.Notes"],
                     Message = form["Order.Message"],
                     Total = decimal.TryParse(Regex.Replace(form["Order.Total"].ToString(), @"[^0-9.]", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out var total) ? total : (decimal?)null,
                     Balance = decimal.TryParse(Regex.Replace(form["Order.BalanceToBePaid"].ToString(), @"[^0-9.]", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out var bal) ? bal : (decimal?)null,
-                    BalanceToBePaid = decimal.TryParse(Regex.Replace(form["Order.BalanceToBePaid"].ToString(), @"[^0-9.]", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out bal) ? bal : (decimal?)null,
-                    Cgst = decimal.TryParse(form["Order.Cgst"], out var cgst) ? cgst : (decimal?)null,
-                    Sgst = decimal.TryParse(form["Order.Sgst"], out var sgst) ? sgst : (decimal?)null,
-                    NetAmount = decimal.TryParse(form["Order.NetAmount"], out var netAmount) ? netAmount : (decimal?)null,
-                    STotal = decimal.TryParse(form["Order.STotal"], out var sTotal) ? sTotal : (decimal?)null,
-                    Status = "Pending",
-                    BookNo = form["Order.BookNo"].ToString(), // Explicit cast
-                    BillNo = null, // Will calculate below
-                    IsSplit = isMultiPayment
+                    BalanceToBePaid = decimal.TryParse(Regex.Replace(form["Order.BalanceToBePaid"].ToString(), @"[^0-9.]", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out bal) ? bal : (decimal?)null
                 };
-
-                // Extract BillNo (integer) from BookNo string
-                if (!string.IsNullOrEmpty(manualOrder.BookNo))
-                {
-                    var parts = manualOrder.BookNo.Split('-');
-                    if (parts.Length > 1 && int.TryParse(parts[parts.Length - 1], out int bNo))
-                    {
-                        manualOrder.BillNo = bNo;
-                    }
-                }
 
                 await using var con = new NpgsqlConnection(_conn);
                 await con.OpenAsync();
-
-                // Fetch Items needed for SetNarration
-                var items = new List<Item>();
-                const string itemQuery = @"SELECT ""itemid"", ""itemname"" FROM public.tblitems WHERE ""CompanyId"" = @CompanyId";
-                using (var cmd = new NpgsqlCommand(itemQuery, con))
-                {
-                    cmd.Parameters.AddWithValue("@CompanyId", companyId);
-                    using (var reader = await cmd.ExecuteReaderAsync())
-                    {
-                        while (await reader.ReadAsync())
-                        {
-                            items.Add(new Item { ItemId = reader.GetInt32(0), Name = reader.GetString(1) });
-                        }
-                    }
-                }
-
-                var compositeOrderItems = new List<dynamic>();
-                const string compositeItemQuery = @"
-                    SELECT oi.orderitemid, c.""category"" || ' - ' || f.flavourname AS DisplayText,
-                           oi.categoryid, oi.flavourid
-                    FROM public.tblorderitem oi JOIN public.tblcategory c ON oi.categoryid = c.""categoryid""
-                    JOIN public.tblflavourmaster f ON oi.flavourid = f.flavourid WHERE oi.""CompanyId"" = @CompanyId";
-
-                using (var cmd = new NpgsqlCommand(compositeItemQuery, con))
-                {
-                    cmd.Parameters.AddWithValue("@CompanyId", companyId);
-                    using (var reader = await cmd.ExecuteReaderAsync())
-                    {
-                        while (await reader.ReadAsync())
-                        {
-                            compositeOrderItems.Add(new { 
-                                Id = reader.GetInt32(0), 
-                                DisplayText = reader.GetString(1),
-                                CategoryId = reader.GetInt32(2),
-                                FlavourId = reader.GetInt32(3)
-                            });
-                        }
-                    }
-                }
-
                 await using var transaction = await con.BeginTransactionAsync();
 
                 try
                 {
-                    int? contactIdUpdate = await SaveContactAsync(manualOrder, con, transaction, string.Empty);
-
-                    const string orderSql = @"
+                    const string updateOrderSql = @"
                         UPDATE tblorder SET
-                            orderdate = @OrderDate, deliverydate = @DeliveryDate, deliverytime = @DeliveryTime,  ordertime = @OrderTime, ordercustomername = @OrderCustomerName,
-                            ordermobileno = @OrderMobileNo, orderalternativeno = @OrderAlternativeNo, address = @Address, pickuplocation = @PickupLocation, ceremonies = @Ceremonies,
-                            paytype = @PayType, advance = @Advance, discounttype = @DiscountType, discountamount = @DiscountAmount, ipaymode = @IPayMode, notes = @Notes, message = @Message,
-                            total = @Total, balance = @Balance, balancetobepaid = @BalanceToBePaid, status = @Status, bookno = @BookNo, billno = @BillNo, cgst = @Cgst, sgst = @Sgst, netamount = @NetAmount, stotal = @STotal,
-                            contactid = @ContactId, ordertakenbyid = @OrderTakenById, ordertakenby = @OrderTakenBy, pbranch = @PBranch, issplit = @IsSplit
-                        WHERE orderid = @OrderId;";
+                            orderdate = @OrderDate, deliverydate = @DeliveryDate, deliverytime = @DeliveryTime,
+                            ordercustomername = @OrderCustomerName, ordermobileno = @OrderMobileNo, orderalternativeno = @OrderAlternativeNo,
+                            address = @Address, pickuplocation = @PickupLocation, ceremonies = @Ceremonies,
+                            paytype = @PayType, advance = @Advance, discountamount = @DiscountAmount, ipaymode = @IPayMode,
+                            notes = @Notes, message = @Message, total = @Total, balance = @Balance, balancetobepaid = @BalanceToBePaid,
+                            pbranch = @PBranch, ordertakenbyid = @OrderTakenById
+                        WHERE orderid = @OrderId AND ""CompanyId"" = @CompanyId;";
 
-
-
-                    await using (var orderCmd = new NpgsqlCommand(orderSql, con, transaction))
+                    await using (var cmd = new NpgsqlCommand(updateOrderSql, con, transaction))
                     {
-                        orderCmd.Parameters.AddWithValue("@OrderId", manualOrder.OrderId);
-                        orderCmd.Parameters.AddWithValue("@OrderDate", manualOrder.OrderDate);
-                        orderCmd.Parameters.AddWithValue("@DeliveryDate", (object?)manualOrder.DeliveryDate ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@DeliveryTime", (object?)manualOrder.DeliveryTime ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@OrderTime", DateTime.Now.ToString("HH:mm:ss"));
-                        orderCmd.Parameters.AddWithValue("@OrderCustomerName", (object?)manualOrder.OrderCustomerName ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@OrderMobileNo", (object?)manualOrder.OrderMobileNo ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@OrderAlternativeNo", (object?)manualOrder.OrderAlternativeNo ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@OrderTakenById", (object?)manualOrder.OrderTakenById ?? DBNull.Value);
-                        
-                        string otbName = "";
-                        if (manualOrder.OrderTakenById.HasValue) {
-                            otbName = Attenders.FirstOrDefault(a => a.Value == manualOrder.OrderTakenById.Value.ToString())?.Text ?? "";
-                        }
-                        orderCmd.Parameters.AddWithValue("@OrderTakenBy", otbName);
+                        cmd.Parameters.AddWithValue("@OrderDate", manualOrder.OrderDate);
+                        cmd.Parameters.AddWithValue("@DeliveryDate", (object?)manualOrder.DeliveryDate ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@DeliveryTime", (object?)manualOrder.DeliveryTime ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@OrderCustomerName", (object?)manualOrder.OrderCustomerName ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@OrderMobileNo", (object?)manualOrder.OrderMobileNo ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@OrderAlternativeNo", (object?)manualOrder.OrderAlternativeNo ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@Address", (object?)manualOrder.Address ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@PickupLocation", (object?)manualOrder.PickupLocation ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@Ceremonies", (object?)manualOrder.Ceremonies ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@PayType", (object?)manualOrder.PayType ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@Advance", (object?)manualOrder.Advance ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@DiscountAmount", (object?)manualOrder.DiscountAmount ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@IPayMode", (object?)manualOrder.IPayMode ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@Notes", (object?)manualOrder.Notes ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@Message", (object?)manualOrder.Message ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@Total", (object?)manualOrder.Total ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@Balance", (object?)manualOrder.Balance ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@BalanceToBePaid", (object?)manualOrder.BalanceToBePaid ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@PBranch", (object?)manualOrder.PBranch ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@OrderTakenById", (object?)manualOrder.OrderTakenById ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@OrderId", manualOrder.OrderId);
+                        cmd.Parameters.AddWithValue("@CompanyId", companyId);
 
-                        orderCmd.Parameters.AddWithValue("@PickupLocation", (object?)manualOrder.PickupLocation ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Address", (object?)manualOrder.Address ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Ceremonies", (object?)manualOrder.Ceremonies ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@PayType", (object?)manualOrder.PayType ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Advance", (object?)manualOrder.Advance ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@DiscountType", (object?)manualOrder.DiscountType ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@DiscountAmount", (object?)manualOrder.DiscountAmount ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@IPayMode", (object?)manualOrder.IPayMode ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Notes", (object?)manualOrder.Notes ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Message", (object?)manualOrder.Message ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Total", (object?)manualOrder.Total ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Balance", (object?)manualOrder.Balance ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@BalanceToBePaid", (object?)manualOrder.BalanceToBePaid ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Status", (object?)manualOrder.Status ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@BookNo", (object?)manualOrder.BookNo ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@BillNo", (object?)manualOrder.BillNo ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Cgst", (object?)manualOrder.Cgst ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@Sgst", (object?)manualOrder.Sgst ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@NetAmount", (object?)manualOrder.NetAmount ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@STotal", (object?)manualOrder.STotal ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@ContactId", (object?)contactIdUpdate ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@PBranch", (object?)manualOrder.PBranch ?? DBNull.Value);
-                        orderCmd.Parameters.AddWithValue("@IsSplit", manualOrder.IsSplit);
-                        await orderCmd.ExecuteNonQueryAsync();
+                        await cmd.ExecuteNonQueryAsync();
                     }
 
-                    // Delete existing splits
-                    const string delSplits = "DELETE FROM tbltranspayment WHERE orderid = @OrderId";
-                    using (var dCmd = new NpgsqlCommand(delSplits, con, transaction))
-                    {
-                        dCmd.Parameters.AddWithValue("@OrderId", manualOrder.OrderId);
-                        await dCmd.ExecuteNonQueryAsync();
-                    }
-
-                    // Insert new splits
-                    if (isMultiPayment && !string.IsNullOrEmpty(splitDataJson))
-                    {
-                        var splits = JsonSerializer.Deserialize<List<PaymentSplitDto>>(splitDataJson);
-                        if (splits != null)
-                        {
-                            foreach (var s in splits)
-                            {
-                                const string sSql = @"INSERT INTO tbltranspayment (orderid, paymentmodeid, amount, ""CompanyId"", ""TenantId"") 
-                                                      VALUES (@OrderId, @Pid, @Amt, @Cid, @Tid)";
-                                using var sCmd = new NpgsqlCommand(sSql, con, transaction);
-                                sCmd.Parameters.AddWithValue("@OrderId", manualOrder.OrderId);
-                                sCmd.Parameters.AddWithValue("@Pid", s.PaymentModeId);
-                                sCmd.Parameters.AddWithValue("@Amt", s.Amount);
-                                sCmd.Parameters.AddWithValue("@Cid", companyId);
-                                sCmd.Parameters.AddWithValue("@Tid", tenantId);
-                                await sCmd.ExecuteNonQueryAsync();
-                            }
-                        }
-                    }
-
-                    // Clear existing initial payment transactions (Adv or Full) for this order
-                    const string delTxsSql = "DELETE FROM public.tblorderpaymenttransaction WHERE orderid = @OrderId AND paytype IN ('Adv', 'Full')";
-                    using (var dTxCmd = new NpgsqlCommand(delTxsSql, con, transaction))
-                    {
-                        dTxCmd.Parameters.AddWithValue("@OrderId", manualOrder.OrderId);
-                        await dTxCmd.ExecuteNonQueryAsync();
-                    }
-
-                    // Insert new initial payment transactions
-                    if (isMultiPayment && !string.IsNullOrEmpty(splitDataJson))
-                    {
-                        var splits = JsonSerializer.Deserialize<List<PaymentSplitDto>>(splitDataJson);
-                        if (splits != null)
-                        {
-                            foreach (var s in splits)
-                            {
-                                const string tSql = @"
-                                    INSERT INTO public.tblorderpaymenttransaction 
-                                    (orderid, billno, billdate, paytype, amount, paymodeid, transdate, createdby, ""CompanyId"", ""TenantId"")
-                                    VALUES (@OrderId, @BillNo, @BillDate, @PayType, @Amount, @Pid, @TransDate, @User, @Cid, @Tid)";
-                                using var tCmd = new NpgsqlCommand(tSql, con, transaction);
-                                tCmd.Parameters.AddWithValue("@OrderId", manualOrder.OrderId);
-                                tCmd.Parameters.AddWithValue("@BillNo", (object?)manualOrder.BookNo ?? DBNull.Value);
-                                tCmd.Parameters.AddWithValue("@BillDate", manualOrder.OrderDate);
-                                tCmd.Parameters.AddWithValue("@PayType", string.Equals(manualOrder.PayType, "full", StringComparison.OrdinalIgnoreCase) ? "Full" : "Adv");
-                                tCmd.Parameters.AddWithValue("@Amount", s.Amount);
-                                tCmd.Parameters.AddWithValue("@Pid", s.PaymentModeId);
-                                tCmd.Parameters.AddWithValue("@TransDate", DateTime.Now);
-                                tCmd.Parameters.AddWithValue("@User", User.Identity?.Name ?? "system");
-                                tCmd.Parameters.AddWithValue("@Cid", companyId);
-                                tCmd.Parameters.AddWithValue("@Tid", tenantId);
-                                await tCmd.ExecuteNonQueryAsync();
-                            }
-                        }
-                    }
-                    else
-                    {
-                        const string tSql = @"
-                            INSERT INTO public.tblorderpaymenttransaction 
-                            (orderid, billno, billdate, paytype, amount, paymodeid, transdate, createdby, ""CompanyId"", ""TenantId"")
-                            VALUES (@OrderId, @BillNo, @BillDate, @PayType, @Amount, @Pid, @TransDate, @User, @Cid, @Tid)";
-                        using var tCmd = new NpgsqlCommand(tSql, con, transaction);
-                        tCmd.Parameters.AddWithValue("@OrderId", manualOrder.OrderId);
-                        tCmd.Parameters.AddWithValue("@BillNo", (object?)manualOrder.BookNo ?? DBNull.Value);
-                        tCmd.Parameters.AddWithValue("@BillDate", manualOrder.OrderDate);
-                        tCmd.Parameters.AddWithValue("@PayType", string.Equals(manualOrder.PayType, "full", StringComparison.OrdinalIgnoreCase) ? "Full" : "Adv");
-                        decimal payAmt = string.Equals(manualOrder.PayType, "full", StringComparison.OrdinalIgnoreCase) 
-                            ? (manualOrder.Total ?? 0) 
-                            : (manualOrder.Advance ?? 0);
-                        tCmd.Parameters.AddWithValue("@Amount", payAmt);
-                        tCmd.Parameters.AddWithValue("@Pid", (object?)manualOrder.IPayMode ?? DBNull.Value);
-                        tCmd.Parameters.AddWithValue("@TransDate", DateTime.Now);
-                        tCmd.Parameters.AddWithValue("@User", User.Identity?.Name ?? "system");
-                        tCmd.Parameters.AddWithValue("@Cid", companyId);
-                        tCmd.Parameters.AddWithValue("@Tid", tenantId);
-                        await tCmd.ExecuteNonQueryAsync();
-                    }
+                    await SaveVoiceAudioAsync(manualOrder.OrderId);
 
                     const string deleteTransOrderSql = "DELETE FROM tbltransorder WHERE orderid = @OrderId";
                     await using (var deleteCmd = new NpgsqlCommand(deleteTransOrderSql, con, transaction))
@@ -1722,31 +1451,12 @@ namespace BigBakeryERP.Pages
 
                     const string transOrderSql = @"
                         INSERT INTO tbltransorder (
-                            ""CompanyId"", ""TenantId"", orderid, cattype, itemtype, categoryid, subcategoryid, flavour, shapeid, shaperate, subshaperate, qty, rate, amount, setid, modelno, modelimgpath, messageoncake, splinstruction, uploadphoto, reference1, reference2, gst, unitmrp, mrpamount, itemsubamount, setnarration
+                            ""CompanyId"", ""TenantId"", orderid, cattype, itemtype, categoryid, subcategoryid, flavour, shapeid, shaperate, subshaperate, qty, rate, amount, setno, modelno, modelimgpath, messageoncake, splinstruction, uploadphoto, reference1, reference2, gst, unitmrp, mrpamount, itemsubamount, setnarration
                         ) VALUES (
                             @CompanyId, @TenantId, @OrderId, @CatType, @ItemType, @CategoryId, @SubCategoryId, @Flavour, @ShapeId, @ShapeRate, @SubShapeRate, @Qty, @Rate, @Amount, @SetId, @ModelNo, @ModelImgPath, @MessageOnCake, @SplInstruction, @UploadPhoto, @Reference1, @Reference2, @Gst, @UnitMrp, @MrpAmount, @ItemSubAmount, @SetNarration
                         );";
 
-                    var manualTransOrdersUpdate = new List<TransOrder>();
-                    // +++ Enforce Full/Advance Payment Logic +++
-                if (manualOrder.PayType == "full")
-                {
-                    manualOrder.Advance = manualOrder.Total;
-                    manualOrder.Balance = 0;
-                    manualOrder.BalanceToBePaid = 0;
-                    Order.Advance = manualOrder.Advance; 
-                }
-                else if (manualOrder.PayType == "advance")
-                {
-                    var advValue = manualOrder.Advance ?? 0;
-                    manualOrder.Advance = advValue;
-                    manualOrder.Balance = (manualOrder.Total ?? 0) - advValue;
-                    manualOrder.BalanceToBePaid = (manualOrder.Total ?? 0) - advValue;
-                    Order.Advance = advValue;
-                }
-                // +++ End +++
-
-                var transOrderKeysUpdate = form.Keys.Where(k => k.StartsWith("Order.TransOrders[")).Select(k => k.Split('[', ']')[1]).Distinct();
+                    var transOrderKeysUpdate = form.Keys.Where(k => k.StartsWith("Order.TransOrders[")).Select(k => k.Split('[', ']')[1]).Distinct();
 
                     foreach (var index in transOrderKeysUpdate)
                     {
@@ -1776,50 +1486,7 @@ namespace BigBakeryERP.Pages
                             Gst = decimal.TryParse(form[$"Order.TransOrders[{index}].Gst"], NumberStyles.Any, CultureInfo.InvariantCulture, out var gst) ? gst : (decimal?)null,
                             UnitMrp = decimal.TryParse(form[$"Order.TransOrders[{index}].UnitMrp"], NumberStyles.Any, CultureInfo.InvariantCulture, out var unitMrp) ? unitMrp : (decimal?)null
                         };
-                        if (manualOrder.NetAmount.HasValue && transOrder.ShapeRate.HasValue)
-                        {
-                            // transOrder.UnitMrp = manualOrder.Total.Value - transOrder.ShapeRate.Value; // REMOVED: Incorrect calculation
-                        }
-                        if (transOrder.UnitMrp.HasValue && transOrder.Qty.HasValue)
-                        {
-                            var shapeRate = transOrder.ShapeRate ?? 0;
-                            transOrder.MrpAmount = (transOrder.UnitMrp.Value * transOrder.Qty.Value) + (shapeRate * transOrder.Qty.Value);
 
-                            // Calculate Taxable Rate and Amount
-                            decimal taxRate = transOrder.Gst ?? 0;
-                            decimal taxFactor = 1 + (taxRate / 100);
-
-                            transOrder.Rate = transOrder.UnitMrp / taxFactor;
-                            transOrder.Amount = transOrder.MrpAmount / taxFactor;
-                        }
-                        transOrder.ItemSubAmount = transOrder.Rate;
-
-                        // Set Narration for Update
-                        if (transOrder.CatType == "Food Item" && transOrder.Flavour.HasValue)
-                        {
-                            var item = items.FirstOrDefault(i => i.ItemId == transOrder.Flavour.Value);
-                            if (item != null) transOrder.SetNarration = item.Name;
-                        }
-                        else if (transOrder.CatType == "Order Item" && transOrder.Flavour.HasValue)
-                        {
-                            var item = compositeOrderItems.FirstOrDefault(i => i.Id == transOrder.Flavour.Value);
-                            if (item != null)
-                            {
-                                transOrder.SetNarration = item.DisplayText;
-                                transOrder.CategoryId = item.CategoryId.ToString();
-                                transOrder.Flavour = (int?)item.FlavourId;
-                            }
-                        }
-                        else if (transOrder.CatType == "Addon" && transOrder.Flavour.HasValue)
-                        {
-                            var item = items.FirstOrDefault(i => i.ItemId == transOrder.Flavour.Value);
-                            if (item != null) transOrder.SetNarration = item.Name;
-                        }
-                        manualTransOrdersUpdate.Add(transOrder);
-                    }
-
-                    foreach (var transOrder in manualTransOrdersUpdate)
-                    {
                         await using var transOrderCmd = new NpgsqlCommand(transOrderSql, con, transaction);
                         transOrderCmd.Parameters.AddWithValue("@CompanyId", transOrder.CompanyId);
                         transOrderCmd.Parameters.AddWithValue("@TenantId", transOrder.TenantId);
@@ -1848,427 +1515,203 @@ namespace BigBakeryERP.Pages
                         transOrderCmd.Parameters.AddWithValue("@MrpAmount", (object?)transOrder.MrpAmount ?? DBNull.Value);
                         transOrderCmd.Parameters.AddWithValue("@ItemSubAmount", (object?)transOrder.ItemSubAmount ?? DBNull.Value);
                         transOrderCmd.Parameters.AddWithValue("@SetNarration", (object?)transOrder.SetNarration ?? DBNull.Value);
+
                         await transOrderCmd.ExecuteNonQueryAsync();
                     }
 
                     await transaction.CommitAsync();
-
-                    _logger.LogInformation("Order updated successfully. OrderID: {OrderId}", manualOrder.OrderId);
-                    TempData["SuccessMessage"] = $"Order updated successfully! (OrderID: {manualOrder.OrderId})";
-
-                    // Use TempData for secure printing
-                    TempData["PrintOrderId"] = manualOrder.OrderId;
-                    TempData.Keep("PrintOrderId");
-
-                    var printUrl = Url.Page("./OCPrint");
-                    var redirectUrl = Url.Page("./OrderView_Sales");
-                    return OpenPrintAndRedirect(printUrl!, redirectUrl!);
+                    return RedirectToPage("./OrderView_Sales");
                 }
                 catch (Exception ex)
                 {
                     await transaction.RollbackAsync();
-                    _logger.LogError(ex, "Error during database transaction for Orderform OnPostUpdateAsync");
-                    ErrorMessage = "Error occurred while updating the order.";
+                    _logger.LogError(ex, "Error updating order");
+                    ErrorMessage = "Error updating order: " + ex.Message;
                     return Page();
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in Orderform OnPostUpdateAsync");
-                ErrorMessage = "Error occurred while processing the order update.";
+                _logger.LogError(ex, "Error updating order");
+                ErrorMessage = "Error updating order: " + ex.Message;
                 return Page();
             }
         }
 
         public async Task<IActionResult> OnPostPayAsync()
         {
-            _logger.LogInformation("OnPostPayAsync started for Order with ID: {OrderId}", Order.OrderId);
-
             if (!await _permissionService.CanEditAsync(User, "/Orderform_Sales"))
             {
                 return RedirectToPage("/AccessDenied");
             }
 
-            // Get balance payment mode from the separate dropdown
-            int? balancePayMode = null;
-            var form = Request.Form;
-            if (int.TryParse(form["BalancePayMode"].ToString(), out int payModeId))
-            {
-                balancePayMode = payModeId;
-            }
-
-            var isDelivered = form["IsDelivered"].ToString() == "true";
-            decimal amtPaidCheck = Order.BalanceToBePaid ?? 0;
-
-            // Only require balancePayMode if the payment amount is greater than 0
-            if (amtPaidCheck > 0 && !balancePayMode.HasValue)
-            {
-                TempData["ErrorMessage"] = "Please select a payment mode for the balance payment.";
-                return RedirectToPage("./OrderView_Sales");
-            }
-
             try
             {
+                var companyId = GetCompanyId();
+                var tenantId = GetTenantId();
+                var form = Request.Form;
+                int orderId = int.TryParse(form["Order.OrderId"], out var oid) ? oid : 0;
+                decimal balanceToBePaid = decimal.TryParse(form["Order.BalanceToBePaid"], out var b) ? b : 0;
+                int balancePayMode = int.TryParse(form["BalancePayMode"], out var bpm) ? bpm : 0;
+                bool isDelivered = form["IsDelivered"].ToString().Contains("true");
+
                 await using var con = new NpgsqlConnection(_conn);
                 await con.OpenAsync();
                 await using var transaction = await con.BeginTransactionAsync();
 
                 try
                 {
-                    // Retrieve current balance and advance from db
-                    decimal currentBalance = 0;
-                    decimal currentAdvance = 0;
                     string bookNo = "";
-                    DateTime orderDate = DateTime.MinValue;
-                    var companyId = GetCompanyId();
-                    var tenantId = GetTenantId();
-
-                    const string selectOrderSql = @"
-                        SELECT COALESCE(balancetobepaid, 0), COALESCE(advance, 0), bookno, orderdate 
-                        FROM tblorder WHERE orderid = @OrderId";
-                    using (var selectCmd = new NpgsqlCommand(selectOrderSql, con, transaction))
+                    const string bSql = "SELECT bookno FROM tblorder WHERE orderid = @OrderId";
+                    using (var bCmd = new NpgsqlCommand(bSql, con, transaction))
                     {
-                        selectCmd.Parameters.AddWithValue("@OrderId", Order.OrderId);
-                        using (var reader = await selectCmd.ExecuteReaderAsync())
-                        {
-                            if (await reader.ReadAsync())
-                            {
-                                currentBalance = reader.GetDecimal(0);
-                                currentAdvance = reader.GetDecimal(1);
-                                bookNo = reader.IsDBNull(2) ? "" : reader.GetString(2);
-                                orderDate = reader.IsDBNull(3) ? DateTime.MinValue : reader.GetDateTime(3);
-                            }
-                        }
+                        bCmd.Parameters.AddWithValue("@OrderId", orderId);
+                        var res = await bCmd.ExecuteScalarAsync();
+                        if (res != null && res != DBNull.Value) bookNo = res.ToString();
                     }
 
-                    int existingTxCount = 0;
-                    const string countSql = "SELECT COUNT(*) FROM public.tblorderpaymenttransaction WHERE orderid = @OrderId";
-                    using (var countCmd = new NpgsqlCommand(countSql, con, transaction))
+                    if (balanceToBePaid > 0 && balancePayMode > 0)
                     {
-                        countCmd.Parameters.AddWithValue("@OrderId", Order.OrderId);
-                        var countObj = await countCmd.ExecuteScalarAsync();
-                        if (countObj != null && countObj != DBNull.Value) existingTxCount = Convert.ToInt32(countObj);
-                    }
-                    if (existingTxCount == 0 && currentAdvance > 0) existingTxCount = 1;
-
-                    if (existingTxCount >= 3)
-                    {
-                        TempData["ErrorMessage"] = "Maximum limit of 3 payments reached for this order.";
-                        return RedirectToPage("./OrderView_Sales");
-                    }
-
-                    decimal amtPaid = 0;
-                    var rawBal = form["Order.BalanceToBePaid"].ToString();
-                    if (!string.IsNullOrEmpty(rawBal) && decimal.TryParse(Regex.Replace(rawBal, @"[^0-9.]", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsedAmt))
-                    {
-                        amtPaid = parsedAmt;
-                    }
-                    else
-                    {
-                        amtPaid = Order.BalanceToBePaid ?? 0;
-                    }
-                    if (amtPaid <= 0)
-                    {
-                        if (isDelivered && currentBalance <= 0)
-                        {
-                            // Validate current delivery status is Dispatched or Delivered
-                            string curStatus = "";
-                            const string stSql = "SELECT COALESCE(deliverstatus, 'Pending') FROM tblordersummary WHERE orderid = @orderId";
-                            using (var stCmd = new NpgsqlCommand(stSql, con, transaction))
-                            {
-                                stCmd.Parameters.AddWithValue("@orderId", Order.OrderId);
-                                var stRes = await stCmd.ExecuteScalarAsync();
-                                if (stRes != null && stRes != DBNull.Value) curStatus = stRes.ToString()!;
-                            }
-
-                            if (!string.Equals(curStatus, "Dispatched", StringComparison.OrdinalIgnoreCase) && !string.Equals(curStatus, "Delivered", StringComparison.OrdinalIgnoreCase))
-                            {
-                                TempData["ErrorMessage"] = $"Order cannot be marked as Delivered because its status is '{curStatus}'. Status must be 'Dispatched'.";
-                                return RedirectToPage("./OrderView_Sales");
-                            }
-
-                            // Just update delivery status and commit
-                            const string updateSummaryQuery = @"
-                            UPDATE tblordersummary
-                            SET deliverstatus = 'Delivered'
-                            WHERE orderid = @orderId;";
-
-                            await using (var cmd = new NpgsqlCommand(updateSummaryQuery, con, transaction))
-                            {
-                                cmd.Parameters.AddWithValue("@orderId", Order.OrderId);
-                                await cmd.ExecuteNonQueryAsync();
-                            }
-
-                            await transaction.CommitAsync();
-                            _logger.LogInformation("Order {OrderId} marked as delivered with 0 balance.", Order.OrderId);
-                            TempData["SuccessMessage"] = $"Order {Order.OrderId} marked as delivered.";
-                            
-                            TempData.Remove("OrderId");
-                            TempData.Remove("IsPaymentMode");
-                            return RedirectToPage("./OrderView_Sales");
-                        }
-                        else
-                        {
-                            throw new Exception("Payment amount must be greater than zero.");
-                        }
+                        const string tSql = @"
+                            INSERT INTO public.tblorderpaymenttransaction 
+                            (orderid, billno, billdate, paytype, amount, paymodeid, transdate, createdby, ""CompanyId"", ""TenantId"")
+                            VALUES (@OrderId, @BillNo, @BillDate, @PayType, @Amount, @Pid, @TransDate, @User, @Cid, @Tid)";
+                        using var tCmd = new NpgsqlCommand(tSql, con, transaction);
+                        tCmd.Parameters.AddWithValue("@OrderId", orderId);
+                        tCmd.Parameters.AddWithValue("@BillNo", (object?)bookNo ?? DBNull.Value);
+                        tCmd.Parameters.AddWithValue("@BillDate", DateTime.Today);
+                        tCmd.Parameters.AddWithValue("@PayType", "Balance");
+                        tCmd.Parameters.AddWithValue("@Amount", balanceToBePaid);
+                        tCmd.Parameters.AddWithValue("@Pid", balancePayMode);
+                        tCmd.Parameters.AddWithValue("@TransDate", DateTime.Now);
+                        tCmd.Parameters.AddWithValue("@User", User.Identity?.Name ?? "system");
+                        tCmd.Parameters.AddWithValue("@Cid", companyId);
+                        tCmd.Parameters.AddWithValue("@Tid", tenantId);
+                        await tCmd.ExecuteNonQueryAsync();
                     }
 
-                    decimal newBalance = Math.Max(0, currentBalance - amtPaid);
-                    decimal newAdvance = currentAdvance + amtPaid;
-                    string newStatus = newBalance <= 0 ? "Paid" : "Pending";
+                    const string sumSql = "SELECT COALESCE(SUM(amount), 0) FROM public.tblorderpaymenttransaction WHERE orderid = @OrderId";
+                    using var sumCmd = new NpgsqlCommand(sumSql, con, transaction);
+                    sumCmd.Parameters.AddWithValue("@OrderId", orderId);
+                    var totalPaidAll = Convert.ToDecimal(await sumCmd.ExecuteScalarAsync());
 
-                    // Update tblorder with payment info (WITHOUT updating ipaymode)
-                    const string updateOrderQuery = @"
-                    UPDATE tblorder
-                    SET 
-                        balancetobepaid = @NewBalance,
-                        balance = @NewBalance,
-                        advance = @NewAdvance,
-                        status = @Status,
-                        balancedate = @BalanceDate
-                    WHERE orderid = @orderId;";
+                    const string totalSql = "SELECT COALESCE(total, 0) FROM tblorder WHERE orderid = @OrderId";
+                    using var totalCmd = new NpgsqlCommand(totalSql, con, transaction);
+                    totalCmd.Parameters.AddWithValue("@OrderId", orderId);
+                    var totalAmt = Convert.ToDecimal(await totalCmd.ExecuteScalarAsync());
 
-                    await using (var cmd = new NpgsqlCommand(updateOrderQuery, con, transaction))
+                    var newRemBalance = Math.Max(0, totalAmt - totalPaidAll);
+
+                    const string updateSql = @"
+                        UPDATE tblorder SET
+                            balancetobepaid = @remBal, balance = @remBal
+                        WHERE orderid = @OrderId AND ""CompanyId"" = @CompanyId;";
+                    using (var cmd = new NpgsqlCommand(updateSql, con, transaction))
                     {
-                        cmd.Parameters.AddWithValue("@orderId", Order.OrderId);
-                        cmd.Parameters.AddWithValue("@NewBalance", newBalance);
-                        cmd.Parameters.AddWithValue("@NewAdvance", newAdvance);
-                        cmd.Parameters.AddWithValue("@Status", newStatus);
-                        cmd.Parameters.AddWithValue("@BalanceDate", DateTime.Now);
+                        cmd.Parameters.AddWithValue("@remBal", newRemBalance);
+                        cmd.Parameters.AddWithValue("@OrderId", orderId);
+                        cmd.Parameters.AddWithValue("@CompanyId", companyId);
                         await cmd.ExecuteNonQueryAsync();
                     }
 
-                    // Insert transaction record into tblorderpaymenttransaction
-                    const string insertTxSql = @"
-                        INSERT INTO public.tblorderpaymenttransaction 
-                        (orderid, billno, billdate, paytype, amount, paymodeid, transdate, createdby, ""CompanyId"", ""TenantId"")
-                        VALUES (@OrderId, @BillNo, @BillDate, @PayType, @Amount, @Pid, @TransDate, @User, @Cid, @Tid)";
-                    using (var cmd = new NpgsqlCommand(insertTxSql, con, transaction))
-                    {
-                        cmd.Parameters.AddWithValue("@OrderId", Order.OrderId);
-                        cmd.Parameters.AddWithValue("@BillNo", bookNo);
-                        cmd.Parameters.AddWithValue("@BillDate", orderDate);
-                        cmd.Parameters.AddWithValue("@PayType", "Bal");
-                        cmd.Parameters.AddWithValue("@Amount", amtPaid);
-                        cmd.Parameters.AddWithValue("@Pid", balancePayMode.Value);
-                        cmd.Parameters.AddWithValue("@TransDate", DateTime.Now);
-                        cmd.Parameters.AddWithValue("@User", User.Identity?.Name ?? "system");
-                        cmd.Parameters.AddWithValue("@Cid", companyId);
-                        cmd.Parameters.AddWithValue("@Tid", tenantId);
-                        await cmd.ExecuteNonQueryAsync();
-                    }
-
-                    // Update tblordersummary delivery status if checkbox is checked
                     if (isDelivered)
                     {
-                        string curStatus = "";
-                        const string stSql = "SELECT COALESCE(deliverstatus, 'Pending') FROM tblordersummary WHERE orderid = @orderId";
-                        using (var stCmd = new NpgsqlCommand(stSql, con, transaction))
+                        const string statusSql = @"
+                            UPDATE tblordersummary SET
+                                deliverstatus = 'Delivered'
+                            WHERE orderid = @OrderId AND ""CompanyId"" = @CompanyId;";
+                        using (var sCmd = new NpgsqlCommand(statusSql, con, transaction))
                         {
-                            stCmd.Parameters.AddWithValue("@orderId", Order.OrderId);
-                            var stRes = await stCmd.ExecuteScalarAsync();
-                            if (stRes != null && stRes != DBNull.Value) curStatus = stRes.ToString()!;
-                        }
-
-                        if (!string.Equals(curStatus, "Dispatched", StringComparison.OrdinalIgnoreCase) && !string.Equals(curStatus, "Delivered", StringComparison.OrdinalIgnoreCase))
-                        {
-                            throw new Exception($"Order cannot be marked as Delivered because its status is '{curStatus}'. Status must be 'Dispatched'.");
-                        }
-
-                        const string updateSummaryQuery = @"
-                        UPDATE tblordersummary
-                        SET deliverstatus = 'Delivered'
-                        WHERE orderid = @orderId;";
-
-                        await using (var cmd = new NpgsqlCommand(updateSummaryQuery, con, transaction))
-                        {
-                            cmd.Parameters.AddWithValue("@orderId", Order.OrderId);
-                            await cmd.ExecuteNonQueryAsync();
+                            sCmd.Parameters.AddWithValue("@OrderId", orderId);
+                            sCmd.Parameters.AddWithValue("@CompanyId", companyId);
+                            await sCmd.ExecuteNonQueryAsync();
                         }
                     }
 
                     await transaction.CommitAsync();
 
-                    _logger.LogInformation("Payment for order {OrderId} of amount {Amount} processed successfully! Delivered: {IsDelivered}", Order.OrderId, amtPaid, isDelivered);
-                    TempData["SuccessMessage"] = $"Payment of {amtPaid:C2} for order {Order.OrderId} processed successfully!";
+                    var printUrl = Url.Page("./OCPrint", new { id = orderId });
+                    var redirectUrl = Url.Page("./OrderView_Sales");
+                    return OpenPrintAndRedirect(printUrl, redirectUrl);
                 }
                 catch (Exception ex)
                 {
                     await transaction.RollbackAsync();
-                    _logger.LogError(ex, "Error in transaction for payment processing");
-                    TempData["ErrorMessage"] = $"Error processing payment for order {Order.OrderId}.";
-                    return RedirectToPage("./OrderView_Sales");
+                    _logger.LogError(ex, "Error processing balance payment");
+                    ErrorMessage = "Error processing balance payment: " + ex.Message;
+                    return Page();
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error processing payment for order {OrderId}", Order.OrderId);
-                TempData["ErrorMessage"] = $"Error processing payment for order {Order.OrderId}.";
-                return RedirectToPage("./OrderView_Sales");
-            }   
-
-            // Clear the session data used for the payment mode to prevent it from persisting to new orders
-            TempData.Remove("OrderId");
-            TempData.Remove("IsPaymentMode");
-
-            // Pass balance payment mode via TempData to hide it from URL
-            TempData["PrintOrderId"] = Order.OrderId;
-            TempData["PrintBalancePayMode"] = balancePayMode;
-            TempData.Keep("PrintOrderId");
-            TempData.Keep("PrintBalancePayMode");
-
-            var printUrl = Url.Page("./OFPrint");
-            var redirectUrl = Url.Page("./OrderView_Sales");
-            return OpenPrintAndRedirect(printUrl!, redirectUrl!);
+                _logger.LogError(ex, "Error processing balance payment");
+                ErrorMessage = "Error processing balance payment: " + ex.Message;
+                return Page();
+            }
         }
 
-        // Customer Details Handler (Auto-fill customer name from mobile number)
-        public async Task<IActionResult> OnGetCustomerDetailsAsync(string mobileNo)
+        private static int? GetSetNoFromReader(NpgsqlDataReader reader)
         {
-            if (string.IsNullOrWhiteSpace(mobileNo))
+            try
             {
-                return new JsonResult(new { success = false });
+                if (reader["setno"] != DBNull.Value)
+                    return Convert.ToInt32(reader["setno"]);
             }
-
-            var companyId = GetCompanyId();
-            var tenantId = GetTenantId();
-
-            if (companyId == Guid.Empty || tenantId == Guid.Empty)
-            {
-                return new JsonResult(new { success = false });
-            }
+            catch { }
 
             try
             {
-                await using var con = new NpgsqlConnection(_conn);
-                await con.OpenAsync();
+                if (reader["setid"] != DBNull.Value)
+                    return Convert.ToInt32(reader["setid"]);
+            }
+            catch { }
 
-                const string sql = @"
-                    SELECT ""customername""
-                    FROM public.tblcontactmaster
-                    WHERE ""mobileno"" = @MobileNo 
-                      AND ""TenantId"" = @TenantId
-                    LIMIT 1;";
+            return null;
+        }
 
-                await using var cmd = new NpgsqlCommand(sql, con);
-                cmd.Parameters.AddWithValue("@MobileNo", mobileNo.Trim());
-                cmd.Parameters.AddWithValue("@TenantId", tenantId);
-
-                var result = await cmd.ExecuteScalarAsync();
-
-                if (result != null && result != DBNull.Value)
+        private async Task SaveVoiceAudioAsync(int orderId)
+        {
+            try
+            {
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "voicemsg");
+                if (!Directory.Exists(uploadsFolder))
                 {
-                    return new JsonResult(new { success = true, customerName = result.ToString() });
+                    Directory.CreateDirectory(uploadsFolder);
                 }
 
-                return new JsonResult(new { success = false });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error fetching customer details for mobile: {MobileNo}", mobileNo);
-                return new JsonResult(new { success = false });
-            }
-        }
-
-        private async Task<bool> IsSettledAsync(DateTime date, Guid tenantId)
-        {
-            try
-            {
-                await using var conn = new NpgsqlConnection(_conn);
-                await conn.OpenAsync();
-
-                // 1. Check if settlement record exists
-                const string sql = @"SELECT 1 FROM tblfinalsettlement WHERE settlementdate = @date AND ""TenantId"" = @tid LIMIT 1";
-                await using (var cmd = new NpgsqlCommand(sql, conn))
+                if (VoiceAudioFile != null && VoiceAudioFile.Length > 0)
                 {
-                    cmd.Parameters.AddWithValue("date", date.Date);
-                    cmd.Parameters.AddWithValue("tid", tenantId);
-                    var result = await cmd.ExecuteScalarAsync();
-                    if (result != null)
+                    var ext = Path.GetExtension(VoiceAudioFile.FileName);
+                    if (string.IsNullOrEmpty(ext)) ext = ".wav";
+                    var filePath = Path.Combine(uploadsFolder, $"voice_{orderId}{ext}");
+                    using var stream = new FileStream(filePath, FileMode.Create);
+                    await VoiceAudioFile.CopyToAsync(stream);
+                    _logger.LogInformation("Saved uploaded voice file to {FilePath}", filePath);
+                }
+                else if (!string.IsNullOrEmpty(VoiceAudioBase64))
+                {
+                    var base64Data = VoiceAudioBase64;
+                    var ext = ".wav";
+                    if (base64Data.Contains(","))
                     {
-                        _logger.LogInformation("IsSettledAsync: Settlement record found for Date: {Date}, TenantId: {TenantId}. Returning true.", date.Date, tenantId);
-                        return true;
+                        var header = base64Data.Split(',')[0];
+                        if (header.Contains("mp3")) ext = ".mp3";
+                        else if (header.Contains("wav")) ext = ".wav";
+                        else if (header.Contains("ogg")) ext = ".ogg";
+                        else if (header.Contains("m4a")) ext = ".m4a";
+                        else if (header.Contains("webm")) ext = ".webm";
+                        base64Data = base64Data.Split(',')[1];
                     }
-                    _logger.LogInformation("IsSettledAsync: No settlement record found for Date: {Date}, TenantId: {TenantId}. Returning false.", date.Date, tenantId);
-                    return false;
+
+                    var bytes = Convert.FromBase64String(base64Data);
+                    var filePath = Path.Combine(uploadsFolder, $"voice_{orderId}{ext}");
+                    await System.IO.File.WriteAllBytesAsync(filePath, bytes);
+                    _logger.LogInformation("Saved base64 voice recording to {FilePath}", filePath);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "IsSettledAsync: Error checking settlement for date {Date}, TenantId: {TenantId}. Returning true (safety default).", date.Date, tenantId);
-                return true; // Safety default: allow access if check fails
-            }
-        }
-
-        // Customer Purchase History Handler
-        public async Task<IActionResult> OnGetCustomerPurchaseHistoryAsync(string mobileNo)
-        {
-            if (string.IsNullOrWhiteSpace(mobileNo))
-            {
-                return new JsonResult(new { success = false, message = "Mobile number is required." });
-            }
-
-            var companyId = GetCompanyId();
-            if (companyId == Guid.Empty)
-            {
-                return new JsonResult(new { success = false, message = "Session invalid." });
-            }
-
-            var history = new List<object>();
-
-            try
-            {
-                await using var con = new NpgsqlConnection(_conn);
-                await con.OpenAsync();
-
-                // Query: combined total from both tblorder + tblsales per branch
-                const string sql = @"
-                    SELECT 
-                        b.""BranchName"",
-                        COALESCE(SUM(combined.total), 0) as TotalAmount
-                    FROM (
-                        -- Order form (Orderform_Sales)
-                        SELECT ""TenantId"", ""CompanyId"", total
-                        FROM public.tblorder
-                        WHERE ordermobileno = @MobileNo
-                          AND ""CompanyId"" = @CompanyId
-                          AND (iscancel IS NULL OR iscancel != 1)
-                          AND ""orderdate"" >= CURRENT_DATE - INTERVAL '1 month'
-
-                        UNION ALL
-
-                        -- Regular billing (Billing_Sales)
-                        SELECT ""TenantId"", ""CompanyId"", total
-                        FROM public.tblsales
-                        WHERE ""mobileno"" = @MobileNo
-                          AND ""CompanyId"" = @CompanyId
-                          AND cancelstatus = false
-                          AND ""billdate"" >= CURRENT_DATE - INTERVAL '1 month'
-                    ) combined
-                    JOIN public.tblbranchmaster b ON combined.""TenantId"" = b.""TenantId""
-                    GROUP BY b.""BranchName""
-                    ORDER BY b.""BranchName"";";
-
-                await using var cmd = new NpgsqlCommand(sql, con);
-                cmd.Parameters.AddWithValue("@MobileNo", mobileNo.Trim());
-                cmd.Parameters.AddWithValue("@CompanyId", companyId);
-
-                await using var reader = await cmd.ExecuteReaderAsync();
-                while (await reader.ReadAsync())
-                {
-                    history.Add(new
-                    {
-                        branchName = reader.GetString(0),
-                        totalAmount = reader.GetDecimal(1)
-                    });
-                }
-
-                return new JsonResult(new { success = true, history = history });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error fetching customer purchase history for mobile: {MobileNo}", mobileNo);
-                return new JsonResult(new { success = false, message = "Error fetching data." });
+                _logger.LogError(ex, "Error saving voice audio file for OrderId: {OrderId}", orderId);
             }
         }
     }

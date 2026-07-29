@@ -88,6 +88,40 @@
             display: inline-block;
             margin-right: 1rem;
         }
+
+        .checklist-box {
+            border: 1px solid #c2cad8;
+            border-radius: 4px;
+            padding: 8px 12px;
+            max-height: 120px;
+            overflow-y: auto;
+            background-color: #fff;
+            text-align: left;
+        }
+
+            .checklist-box .form-check {
+                margin-bottom: 4px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding-left: 0;
+                min-height: auto;
+            }
+
+                .checklist-box .form-check input[type="checkbox"] {
+                    margin: 0;
+                    cursor: pointer;
+                    width: auto;
+                    height: auto;
+                }
+
+                .checklist-box .form-check label {
+                    margin: 0;
+                    cursor: pointer;
+                    font-size: 13px;
+                    color: #555;
+                    font-weight: normal;
+                }
         /* --- End of Bootstrap Essentials --- */
 
         /* --- Portlet Theme Styles --- */
@@ -196,12 +230,10 @@
                 padding: 0 !important;
                 min-width: 100% !important;
             }
-
             /* Hide layout elements */
             .page-sidebar-wrapper, .page-header, .page-footer, .page-logo, .page-top, .no-print, .page-sidebar {
                 display: none !important;
             }
-
             /* Force wrappers to take full width */
             .page-container {
                 margin: 0 !important;
@@ -216,13 +248,13 @@
                 float: none !important;
             }
 
-            .page-content-wrapper .page-content, .page-content {
-                margin: 0 !important;
-                margin-left: 0 !important;
-                padding: 0 !important;
-                width: 100% !important;
-                min-height: auto !important;
-            }
+                .page-content-wrapper .page-content, .page-content {
+                    margin: 0 !important;
+                    margin-left: 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
+                    min-height: auto !important;
+                }
 
             .print-only {
                 display: block !important;
@@ -290,24 +322,55 @@
                     <div class="caption bold uppercase"><i class="fa fa-tasks"></i> ORDER WISE PRODUCTION REPORT</div>
                 </div>
                 <div class="portlet-body p-3">
-                    <div class="row g-3 align-items-end">
+                    <div class="row g-3">
 
                         <div class="col-md-3">
                             <label class="form-label">Filter By Branch</label>
-                            <select id="filter-branch" name="branchTenantId" class="form-control form-control-sm" asp-items="Model.Branches">
-                            </select>
+                            <div class="checklist-box">
+                                <div class="form-check">
+                                    <input type="checkbox" id="chk-branch-all" checked>
+                                    <label for="chk-branch-all"><strong>Select All</strong></label>
+                                </div>
+                                @foreach (var branch in Model.Branches)
+                                {
+                                    if (string.IsNullOrEmpty(branch.Value)) continue;
+                                    var isChecked = Model.IsAdmin ? "checked" : (branch.Selected ? "checked" : "");
+                                    <div class="form-check">
+                                        <input type="checkbox" class="branch-checkbox" name="branchTenantIds" value="@branch.Value" id="branch_@branch.Value" @isChecked>
+                                        <label for="branch_@branch.Value">@branch.Text</label>
+                                    </div>
+                                }
+                            </div>
                         </div>
 
                         <div class="col-md-3">
                             <label class="form-label">Delivery Status</label>
-                            <select id="filter-status" name="status" class="form-control form-control-sm">
-                                <option value="All">All</option>
-                                <option value="Pending">Pending</option>
-                                <option value="Accept & Assign">Accept & Assign</option>
-                                <option value="Completed">Completed</option>
-                                <option value="Transit">Transit</option>
-                                <option value="Dispatched">Dispatched</option>
-                            </select>
+                            <div class="checklist-box">
+                                <div class="form-check">
+                                    <input type="checkbox" id="chk-status-all" checked>
+                                    <label for="chk-status-all"><strong>Select All</strong></label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="status-checkbox" name="statuses" value="Pending" id="status_Pending" checked>
+                                    <label for="status_Pending">Pending</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="status-checkbox" name="statuses" value="Accept & Assign" id="status_AcceptAssign" checked>
+                                    <label for="status_AcceptAssign">Accept & Assign</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="status-checkbox" name="statuses" value="Completed" id="status_Completed" checked>
+                                    <label for="status_Completed">Completed</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="status-checkbox" name="statuses" value="Transit" id="status_Transit" checked>
+                                    <label for="status_Transit">Transit</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="checkbox" class="status-checkbox" name="statuses" value="Dispatched" id="status_Dispatched" checked>
+                                    <label for="status_Dispatched">Dispatched</label>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="col-md-3">
@@ -321,15 +384,36 @@
                         </div>
 
                         <div class="col-md-12 mt-3">
-                            <label class="form-label d-block fw-bold">Filter Date By</label>
-                            <div class="d-flex flex-wrap">
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="dateType" id="dateDelivery" value="DeliveryDate" checked>
-                                    <label class="form-check-label" for="dateDelivery">Delivery Date</label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label d-block fw-bold">Filter Date By</label>
+                                    <div class="d-flex flex-wrap">
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="dateType" id="dateDelivery" value="DeliveryDate" checked>
+                                            <label class="form-check-label" for="dateDelivery">Delivery Date</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="dateType" id="dateOrder" value="OrderDate">
+                                            <label class="form-check-label" for="dateOrder">Order Date</label>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="dateType" id="dateOrder" value="OrderDate">
-                                    <label class="form-check-label" for="dateOrder">Order Date</label>
+                                <div class="col-md-6">
+                                    <label class="form-label d-block fw-bold">Report Type</label>
+                                    <div class="d-flex flex-wrap">
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="reportType" id="reportOrderWise" value="OrderWise" checked>
+                                            <label class="form-check-label" for="reportOrderWise">Order Wise</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="reportType" id="reportSummaryWise" value="SummaryWise">
+                                            <label class="form-check-label" for="reportSummaryWise">Summary Wise</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="reportType" id="reportDetailedWise" value="DetailedWise">
+                                            <label class="form-check-label" for="reportDetailedWise">Detailed Wise</label>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -405,11 +489,61 @@
 
             var token = $('input[name="__RequestVerificationToken"]').val();
 
+            // Branch Select All Logic
+            $('#chk-branch-all').on('change', function() {
+                $('.branch-checkbox').prop('checked', $(this).is(':checked'));
+            });
+            $('.branch-checkbox').on('change', function() {
+                var total = $('.branch-checkbox').length;
+                var checked = $('.branch-checkbox:checked').length;
+                $('#chk-branch-all').prop('checked', total === checked);
+            });
+
+            // Status Select All Logic
+            $('#chk-status-all').on('change', function() {
+                $('.status-checkbox').prop('checked', $(this).is(':checked'));
+            });
+            $('.status-checkbox').on('change', function() {
+                var total = $('.status-checkbox').length;
+                var checked = $('.status-checkbox:checked').length;
+                $('#chk-status-all').prop('checked', total === checked);
+            });
+
+            // Initialize Checkbox select all states
+            var totalB = $('.branch-checkbox').length;
+            var checkedB = $('.branch-checkbox:checked').length;
+            $('#chk-branch-all').prop('checked', totalB === checkedB);
+
+            var totalS = $('.status-checkbox').length;
+            var checkedS = $('.status-checkbox:checked').length;
+            $('#chk-status-all').prop('checked', totalS === checkedS);
+
+            function formatStatusDate(dateStr, label) {
+                if (!dateStr) return '';
+                var date = new Date(dateStr);
+                if (isNaN(date.getTime())) return '';
+
+                var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                var month = months[date.getMonth()];
+                var day = date.getDate();
+                var year = date.getFullYear();
+
+                var hours = date.getHours();
+                var minutes = date.getMinutes();
+                var ampm = hours >= 12 ? 'PM' : 'AM';
+                hours = hours % 12;
+                hours = hours ? hours : 12;
+                minutes = minutes < 10 ? '0' + minutes : minutes;
+
+                var timeStr = hours + ':' + minutes + ampm;
+                return month + ' ' + day + ' ' + year + '<br>' + timeStr + '<br>- ' + label;
+            }
+
             function buildItemDetailsTable(itemDetails) {
                 if (!itemDetails || itemDetails.length === 0) {
                     return '<div class="text-muted text-center" style="padding: 8px;">No items found</div>';
                 }
-                
+
                 var html = '<table style="width: 100%; border-collapse: collapse; margin: 0; border: none; font-size: 0.95rem;">';
                 html += '<thead>';
                 html += '  <tr>';
@@ -418,7 +552,7 @@
                 html += '  </tr>';
                 html += '</thead>';
                 html += '<tbody>';
-                
+
                 $.each(itemDetails, function(i, item) {
                     var itemName = item.itemName || item.ItemName || '';
                     var qty = parseFloat(item.qty || item.Qty || 0).toFixed(4);
@@ -427,41 +561,185 @@
                     html += '    <td style="border: 1px solid #dee2e6; padding: 8px; text-align: right; background-color: #fff;">' + qty + '</td>';
                     html += '  </tr>';
                 });
-                
+
                 html += '</tbody>';
                 html += '</table>';
                 return html;
             }
 
-            function buildTable(rows) {
-                var $tableBody = $('#report-table-body');
-                $tableBody.empty();
-                if (!rows || rows.length === 0) {
-                    $tableBody.html('<tr><td colspan="9" class="text-center">No production orders found.</td></tr>');
-                    return;
-                }
-                $.each(rows, function(index, row) {
-                    var htmlRow = `
+            function buildTable(rows, reportType) {
+                var $table = $('#report-table');
+                var $thead = $table.find('thead');
+                var $tbody = $('#report-table-body');
+                $thead.empty();
+                $tbody.empty();
+
+                if (reportType === 'SummaryWise') {
+                    $thead.html(`
                         <tr>
-                            <td class="text-center align-middle">${index + 1}</td>
-                            <td class="align-middle">${row.orderNo}</td>
-                            <td style="padding: 0; vertical-align: top;">${buildItemDetailsTable(row.itemDetails)}</td>
-                            <td class="align-middle excel-text">${row.bookNo}</td>
-                            <td class="align-middle">${row.branch}</td>
-                            <td class="align-middle">${row.orderDate}</td>
-                            <td class="align-middle">${row.deliveryDate}</td>
-                            <td class="align-middle">${row.deliveryTime}</td>
-                            <td class="align-middle">${row.deliveryStatus}</td>
+                            <th>OrderNo</th>
+                            <th>Category</th>
+                            <th>Item Name</th>
+                            <th class="text-end">Request</th>
+                            <th>Produced</th>
+                            <th>Received</th>
+                            <th>Signature</th>
                         </tr>
-                    `;
-                    $tableBody.append(htmlRow);
-                });
+                    `);
+
+                    if (!rows || rows.length === 0) {
+                        $tbody.html('<tr><td colspan="7" class="text-center">No production orders found.</td></tr>');
+                        return;
+                    }
+
+                    var categories = {};
+                    $.each(rows, function(i, row) {
+                        var catName = row.category || 'Uncategorized';
+                        if (!categories[catName]) {
+                            categories[catName] = [];
+                        }
+                        categories[catName].push(row);
+                    });
+
+                    $.each(categories, function(catName, catRows) {
+                        $tbody.append(`
+                            <tr style="background-color: #f5f5f5; font-weight: bold;">
+                                <td colspan="7" style="padding: 8px; border: 1px solid #dee2e6;">Category Name : ${catName}</td>
+                            </tr>
+                        `);
+
+                        var catTotal = 0;
+                        $.each(catRows, function(index, row) {
+                            var requestQty = parseFloat(row.requestQty || 0);
+                            catTotal += requestQty;
+
+                            $tbody.append(`
+                                <tr>
+                                    <td>${row.orderNo || 'PROD'}</td>
+                                    <td>${row.category}</td>
+                                    <td>${row.itemName}</td>
+                                    <td class="text-end">${requestQty.toFixed(2)}</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                            `);
+                        });
+
+                        $tbody.append(`
+                            <tr style="font-weight: bold;">
+                                <td colspan="3" class="text-end">Total:-</td>
+                                <td class="text-end">${catTotal.toFixed(2)}</td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td colspan="7" style="border: none; padding: 2px; border-bottom: 1px dashed #ccc;"></td>
+                            </tr>
+                        `);
+                    });
+                }
+                else if (reportType === 'DetailedWise') {
+                    $thead.html(`
+                        <tr>
+                            <th style="width: 50px;">S.No</th>
+                            <th>Status Name</th>
+                            <th>Bill No</th>
+                            <th>Book No</th>
+                            <th>Set No</th>
+                            <th>Delivery date</th>
+                            <th>Branch Name</th>
+                            <th>Category</th>
+                            <th>Item Name</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Rate</th>
+                            <th class="text-end">Total</th>
+                            <th>Branch Code</th>
+                            <th>Ordered Date</th>
+                            <th>Accepted Date</th>
+                            <th>Completed Date</th>
+                            <th>Transit Date</th>
+                        </tr>
+                    `);
+
+                    if (!rows || rows.length === 0) {
+                        $tbody.html('<tr><td colspan="17" class="text-center">No production orders found.</td></tr>');
+                        return;
+                    }
+
+                    $.each(rows, function(index, row) {
+                        var qty = parseFloat(row.qty || 0);
+                        var rate = parseFloat(row.rate || 0);
+                        var total = parseFloat(row.total || 0);
+
+                        $tbody.append(`
+                            <tr>
+                                <td class="text-center align-middle">${index + 1}</td>
+                                <td class="align-middle">${row.statusName || 'Pending'}</td>
+                                <td class="align-middle">${row.billNo}</td>
+                                <td class="align-middle excel-text">${row.bookNo}</td>
+                                <td class="text-center align-middle">${row.setNo}</td>
+                                <td class="align-middle">${row.deliveryDate}</td>
+                                <td class="align-middle">${row.branchName}</td>
+                                <td class="align-middle">${row.category}</td>
+                                <td class="align-middle">${row.itemName}</td>
+                                <td class="text-end align-middle">${qty.toFixed(2)}</td>
+                                <td class="text-end align-middle">${rate.toFixed(2)}</td>
+                                <td class="text-end align-middle">${total.toFixed(2)}</td>
+                                <td class="align-middle">${row.branchCode}</td>
+                                <td class="align-middle">${formatStatusDate(row.orderedDate, 'Cake Ordered')}</td>
+                                <td class="align-middle">${formatStatusDate(row.acceptedDate, 'Accept & Assign')}</td>
+                                <td class="align-middle">${formatStatusDate(row.completedDate, 'Completed')}</td>
+                                <td class="align-middle">${formatStatusDate(row.transitDate, 'Cake In Transit')}</td>
+                            </tr>
+                        `);
+                    });
+                }
+                else {
+                    $thead.html(`
+                        <tr>
+                            <th style="width: 60px;">S.No</th>
+                            <th>OrderNo</th>
+                            <th style="background-color: #337ab7; color: white; font-weight: bold; vertical-align: middle;">Item Details</th>
+                            <th>BookNo</th>
+                            <th>Branch</th>
+                            <th>OrderDate</th>
+                            <th>Delivery Date</th>
+                            <th>Delivery Time</th>
+                            <th>Delivery Status</th>
+                        </tr>
+                    `);
+
+                    if (!rows || rows.length === 0) {
+                        $tbody.html('<tr><td colspan="9" class="text-center">No production orders found.</td></tr>');
+                        return;
+                    }
+
+                    $.each(rows, function(index, row) {
+                        var htmlRow = `
+                            <tr>
+                                <td class="text-center align-middle">${index + 1}</td>
+                                <td class="align-middle">${row.orderNo}</td>
+                                <td style="padding: 0; vertical-align: top;">${buildItemDetailsTable(row.itemDetails)}</td>
+                                <td class="align-middle excel-text">${row.bookNo}</td>
+                                <td class="align-middle">${row.branch}</td>
+                                <td class="align-middle">${row.orderDate}</td>
+                                <td class="align-middle">${row.deliveryDate}</td>
+                                <td class="align-middle">${row.deliveryTime}</td>
+                                <td class="align-middle">${row.deliveryStatus}</td>
+                            </tr>
+                        `;
+                        $tbody.append(htmlRow);
+                    });
+                }
             }
 
             $('#btnGenerate').on('click', function() {
                 var $btn = $(this);
                 $btn.prop('disabled', true).text('Generating...');
                 var formData = $('#report-filters-form').serialize();
+                var reportType = $('input[name="reportType"]:checked').val();
 
                 $.ajax({
                     type: 'POST',
@@ -470,7 +748,7 @@
                     headers: { "RequestVerificationToken": token },
                     success: function(response) {
                         if (response.success) {
-                            buildTable(response.rows);
+                            buildTable(response.rows, reportType);
                             $('#report-data-section').show();
                         } else {
                             alert('Error: ' + response.message);
@@ -486,13 +764,35 @@
             });
 
             $('#btnPrint').on('click', function() {
-                var branchText = $('#filter-branch option:selected').text();
+                var branchText = "";
+                var selectedBranches = [];
+                $('.branch-checkbox:checked').each(function() {
+                    selectedBranches.push($(this).parent().find('label').text().trim());
+                });
+                if ($('#chk-branch-all').is(':checked') || selectedBranches.length === $('.branch-checkbox').length) {
+                    branchText = "All Branches";
+                } else if (selectedBranches.length > 0) {
+                    branchText = selectedBranches.join(', ');
+                } else {
+                    branchText = "None";
+                }
+
                 var now = new Date();
                 var dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
                 var timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                
-                $('#print-branch-display').text("Branch: " + (branchText || "All Branches"));
+
+                $('#print-branch-display').text("Branch: " + branchText);
                 $('#print-date-display').text("Generated on: " + dateStr + " " + timeStr);
+
+                // Set printing header title dynamically
+                var reportType = $('input[name="reportType"]:checked').val();
+                var reportTitle = "Order Wise Production Report";
+                if (reportType === "SummaryWise") {
+                    reportTitle = "Order Summary Wise Report";
+                } else if (reportType === "DetailedWise") {
+                    reportTitle = "Order Detailed Item Wise Report";
+                }
+                $('.print-only h4').text(reportTitle);
 
                 window.print();
             });
@@ -500,8 +800,15 @@
             $('#btnExportExcel').on('click', function() {
                 var fromDate = $('#filter-from-date').val();
                 var toDate = $('#filter-to-date').val();
+                var reportType = $('input[name="reportType"]:checked').val();
+                var fileNamePrefix = "OrderWiseProduction";
+                if (reportType === "SummaryWise") {
+                    fileNamePrefix = "OrderSummaryWiseProduction";
+                } else if (reportType === "DetailedWise") {
+                    fileNamePrefix = "OrderDetailedWiseProduction";
+                }
                 var table2excel = new Table2Excel();
-                table2excel.export(document.querySelectorAll("#report-table"), `OrderWiseProduction_${fromDate}_to_${toDate}`);
+                table2excel.export(document.querySelectorAll("#report-table"), `${fileNamePrefix}_${fromDate}_to_${toDate}`);
             });
         });
     </script>

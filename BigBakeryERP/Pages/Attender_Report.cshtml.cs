@@ -20,6 +20,8 @@ namespace BigBakeryERP.Pages
         public string Code { get; set; }
         public string Name { get; set; }
         public string BranchName { get; set; }
+        public string CategoryName { get; set; }
+        public string ItemName { get; set; }
         public int BillsCount { get; set; }
         public decimal BillsAmount { get; set; }
         public int OrdersCount { get; set; }
@@ -43,6 +45,8 @@ namespace BigBakeryERP.Pages
 
         public List<SelectListItem> Branches { get; set; } = new();
         public List<AttenderLookupItem> Attenders { get; set; } = new();
+        public List<SelectListItem> Categories { get; set; } = new();
+        public List<SelectListItem> Items { get; set; } = new();
         public bool IsAdmin { get; set; }
 
         public AttenderReportModel(IConfiguration configuration, ILogger<AttenderReportModel> logger, ITenantAccessor tenantAccessor, IPermissionService permissionService)
@@ -73,8 +77,12 @@ namespace BigBakeryERP.Pages
             var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
             IsAdmin = role == "Admin";
 
-            await LoadBranchesAsync();
-            await LoadAttendersAsync();
+            await Task.WhenAll(
+                LoadBranchesAsync(),
+                LoadAttendersAsync(),
+                LoadCategoriesAsync(),
+                LoadItemsAsync()
+            );
 
             return Page();
         }
@@ -144,7 +152,6 @@ namespace BigBakeryERP.Pages
                 await using var con = new NpgsqlConnection(_conn);
                 await con.OpenAsync();
 
-                // Select distinct codes, aggregate names and TenantIds
                 const string sql = @"
                     SELECT 
                         a.code, 
@@ -179,7 +186,121 @@ namespace BigBakeryERP.Pages
             }
         }
 
-        public async Task<JsonResult> OnGetReportDataAsync(string branchTenantId, string attCode, string fromDate, string toDate, bool branchBreakdown)
+        private async Task LoadCategoriesAsync()
+        {
+            Categories.Clear();
+            Categories.Add(new SelectListItem { Value = "", Text = "All Categories" });
+            var companyId = GetCompanyId();
+            if (companyId == Guid.Empty) return;
+
+            try
+            {
+                await using var con = new NpgsqlConnection(_conn);
+                await con.OpenAsync();
+
+                const string sql = @"SELECT categoryid, category FROM tblcategory WHERE ""CompanyId"" = @CompanyId ORDER BY category;";
+                await using var cmd = new NpgsqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@CompanyId", companyId);
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    Categories.Add(new SelectListItem
+                    {
+                        Value = reader.GetInt32(0).ToString(),
+                        Text = reader.GetString(1)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading categories for Attender Report");
+            }
+        }
+
+        private async Task LoadItemsAsync()
+        {
+            Items.Clear();
+            Items.Add(new SelectListItem { Value = "", Text = "All Items" });
+            var companyId = GetCompanyId();
+            if (companyId == Guid.Empty) return;
+
+            try
+            {
+                await using var con = new NpgsqlConnection(_conn);
+                await con.OpenAsync();
+
+                const string sql = @"SELECT itemid, itemname FROM tblitems WHERE ""CompanyId"" = @CompanyId ORDER BY itemname;";
+                await using var cmd = new NpgsqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@CompanyId", companyId);
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    Items.Add(new SelectListItem
+                    {
+                        Value = reader.GetInt32(0).ToString(),
+                        Text = reader.GetString(1)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading items for Attender Report");
+            }
+        }
+
+        public async Task<JsonResult> OnGetLoadItemsByCategoryAsync(int? categoryId)
+        {
+            var companyId = GetCompanyId();
+            var resultItems = new List<object>();
+            if (companyId == Guid.Empty) return new JsonResult(resultItems);
+
+            try
+            {
+                await using var con = new NpgsqlConnection(_conn);
+                await con.OpenAsync();
+
+                string sql = @"SELECT itemid, itemname FROM tblitems WHERE ""CompanyId"" = @CompanyId";
+                if (categoryId.HasValue && categoryId.Value > 0)
+                {
+                    sql += " AND categoryid = @CategoryId";
+                }
+                sql += " ORDER BY itemname;";
+
+                await using var cmd = new NpgsqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@CompanyId", companyId);
+                if (categoryId.HasValue && categoryId.Value > 0)
+                {
+                    cmd.Parameters.AddWithValue("@CategoryId", categoryId.Value);
+                }
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    resultItems.Add(new
+                    {
+                        id = reader.GetInt32(0),
+                        name = reader.GetString(1)
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading items by category");
+            }
+
+            return new JsonResult(resultItems);
+        }
+
+        public async Task<JsonResult> OnGetReportDataAsync(
+            string branchTenantId,
+            string attCode,
+            string fromDate,
+            string toDate,
+            bool branchBreakdown,
+            int? categoryId,
+            int? itemId)
         {
             var companyId = GetCompanyId();
             if (companyId == Guid.Empty)
@@ -207,6 +328,11 @@ namespace BigBakeryERP.Pages
 
             var reportRows = new List<AttenderReportRow>();
             string selectedBranchName = allBranches ? "All Branches" : "All Branches";
+            string selectedCategoryName = "All Categories";
+            string selectedItemName = "All Items";
+
+            int? parsedCatId = (categoryId.HasValue && categoryId.Value > 0) ? categoryId.Value : null;
+            int? parsedItemId = (itemId.HasValue && itemId.Value > 0) ? itemId.Value : null;
 
             try
             {
@@ -217,8 +343,7 @@ namespace BigBakeryERP.Pages
                 if (!allBranches && !string.IsNullOrEmpty(branchTenantId) && Guid.TryParse(branchTenantId, out var tenantId))
                 {
                     parsedBranchId = tenantId;
-                    
-                    // Fetch actual branch name
+
                     const string branchNameSql = @"SELECT ""BranchName"" FROM tblbranchmaster WHERE ""TenantId"" = @TenantId AND ""CompanyId"" = @CompanyId";
                     await using (var branchCmd = new NpgsqlCommand(branchNameSql, con))
                     {
@@ -233,11 +358,115 @@ namespace BigBakeryERP.Pages
                     selectedBranchName = "All Branches";
                 }
 
-                // Dynamic SQL pieces
-                string branchFilterSales = parsedBranchId.HasValue ? @"AND ""TenantId"" = @TenantId" : "";
-                string branchFilterOrder = parsedBranchId.HasValue ? @"AND ""TenantId"" = @TenantId" : "";
+                if (parsedCatId.HasValue)
+                {
+                    const string catNameSql = @"SELECT category FROM tblcategory WHERE categoryid = @CatId AND ""CompanyId"" = @CompanyId LIMIT 1";
+                    await using var cCmd = new NpgsqlCommand(catNameSql, con);
+                    cCmd.Parameters.AddWithValue("@CatId", parsedCatId.Value);
+                    cCmd.Parameters.AddWithValue("@CompanyId", companyId);
+                    var cName = await cCmd.ExecuteScalarAsync();
+                    if (cName != null) selectedCategoryName = cName.ToString();
+                }
+
+                if (parsedItemId.HasValue)
+                {
+                    const string itemNameSql = @"SELECT itemname FROM tblitems WHERE itemid = @ItemId AND ""CompanyId"" = @CompanyId LIMIT 1";
+                    await using var iCmd = new NpgsqlCommand(itemNameSql, con);
+                    iCmd.Parameters.AddWithValue("@ItemId", parsedItemId.Value);
+                    iCmd.Parameters.AddWithValue("@CompanyId", companyId);
+                    var iName = await iCmd.ExecuteScalarAsync();
+                    if (iName != null) selectedItemName = iName.ToString();
+                }
+
+                // Dynamic SQL filters
+                string branchFilterSales = parsedBranchId.HasValue ? @"AND s.""TenantId"" = @TenantId" : "";
+                string branchFilterOrder = parsedBranchId.HasValue ? @"AND o.""TenantId"" = @TenantId" : "";
                 string branchFilterAttender = parsedBranchId.HasValue ? @"AND m.""TenantId"" = @TenantId" : "";
                 string attenderFilter = !string.IsNullOrEmpty(attCode) ? "AND a.code = @AttCode" : "";
+
+                // Construct Sales Subquery
+                string salesSubquery = "";
+                if (parsedCatId.HasValue || parsedItemId.HasValue)
+                {
+                    string catFilterTs = parsedCatId.HasValue ? "AND (i.categoryid = @CategoryId OR ts.categoryid = @CategoryId)" : "";
+                    string itemFilterTs = parsedItemId.HasValue ? "AND ts.itemid = @ItemId" : "";
+
+                    salesSubquery = $@"
+                        SELECT 
+                            s.attid, 
+                            COUNT(DISTINCT s.salesid) AS bills_count, 
+                            SUM(COALESCE(ts.amount, 0) + COALESCE(ts.tax, 0)) AS bills_amount
+                        FROM public.tblsales s
+                        JOIN public.tbltranssales ts ON s.salesid = ts.salesid
+                        LEFT JOIN public.tblitems i ON ts.itemid = i.itemid
+                        WHERE s.""CompanyId"" = @CompanyId 
+                          AND s.billdate BETWEEN @FromDate AND @ToDate
+                          AND (s.cancelstatus = false OR s.cancelstatus IS NULL)
+                          {branchFilterSales}
+                          {catFilterTs}
+                          {itemFilterTs}
+                        GROUP BY s.attid
+                    ";
+                }
+                else
+                {
+                    salesSubquery = $@"
+                        SELECT 
+                            attid, 
+                            COUNT(salesid) AS bills_count, 
+                            SUM(total) AS bills_amount
+                        FROM public.tblsales s
+                        WHERE s.""CompanyId"" = @CompanyId 
+                          AND s.billdate BETWEEN @FromDate AND @ToDate
+                          AND (s.cancelstatus = false OR s.cancelstatus IS NULL)
+                          {branchFilterSales}
+                        GROUP BY attid
+                    ";
+                }
+
+                // Construct Order Subquery
+                string orderSubquery = "";
+                if (parsedCatId.HasValue || parsedItemId.HasValue)
+                {
+                    string catFilterTo = parsedCatId.HasValue ? "AND (c1.categoryid = @CategoryId OR i.categoryid = @CategoryId OR oi.categoryid = @CategoryId)" : "";
+                    string itemFilterTo = parsedItemId.HasValue ? "AND (i.itemid = @ItemId OR t.flavour = @ItemId)" : "";
+
+                    orderSubquery = $@"
+                        SELECT 
+                            o.ordertakenbyid, 
+                            COUNT(DISTINCT o.orderid) AS orders_count, 
+                            SUM(COALESCE(t.mrpamount, t.amount, 0)) AS orders_amount
+                        FROM public.tblorder o
+                        JOIN public.tbltransorder t ON o.orderid = t.orderid
+                        LEFT JOIN public.tblcategory c1 ON (CASE WHEN t.categoryid ~ '^[0-9]+$' THEN CAST(t.categoryid AS INTEGER) ELSE NULL END) = c1.categoryid
+                        LEFT JOIN public.tblitems i ON ((t.flavour IS NOT NULL AND i.itemid = t.flavour) OR LOWER(TRIM(i.itemname)) = LOWER(TRIM(t.setnarration))) AND i.""CompanyId"" = o.""CompanyId""
+                        LEFT JOIN public.tblorderitem oi ON t.flavour IS NOT NULL AND oi.flavourid = t.flavour AND oi.""CompanyId"" = o.""CompanyId""
+                        WHERE o.""CompanyId"" = @CompanyId 
+                          AND o.orderdate BETWEEN @FromDate AND @ToDate
+                          AND LOWER(COALESCE(o.status, '')) NOT IN ('cancelled', 'canceled')
+                          AND (o.iscancel IS NULL OR o.iscancel != 1)
+                          {branchFilterOrder}
+                          {catFilterTo}
+                          {itemFilterTo}
+                        GROUP BY o.ordertakenbyid
+                    ";
+                }
+                else
+                {
+                    orderSubquery = $@"
+                        SELECT 
+                            ordertakenbyid, 
+                            COUNT(orderid) AS orders_count, 
+                            SUM(total) AS orders_amount
+                        FROM public.tblorder o
+                        WHERE o.""CompanyId"" = @CompanyId 
+                          AND o.orderdate BETWEEN @FromDate AND @ToDate
+                          AND LOWER(COALESCE(o.status, '')) NOT IN ('cancelled', 'canceled')
+                          AND (o.iscancel IS NULL OR o.iscancel != 1)
+                          {branchFilterOrder}
+                        GROUP BY ordertakenbyid
+                    ";
+                }
 
                 string query = "";
                 if (branchBreakdown)
@@ -256,30 +485,8 @@ namespace BigBakeryERP.Pages
                         FROM public.tblattender a
                         JOIN public.tblattenderbranchmapping m ON a.attid = m.""AttId""
                         JOIN public.tblbranchmaster b ON m.""TenantId"" = b.""TenantId""
-                        LEFT JOIN (
-                            SELECT 
-                                attid, 
-                                COUNT(salesid) AS bills_count, 
-                                SUM(total) AS bills_amount
-                            FROM public.tblsales
-                            WHERE ""CompanyId"" = @CompanyId 
-                              AND billdate BETWEEN @FromDate AND @ToDate
-                              AND (cancelstatus = false OR cancelstatus IS NULL)
-                              {branchFilterSales}
-                            GROUP BY attid
-                        ) s ON a.attid = s.attid
-                        LEFT JOIN (
-                            SELECT 
-                                ordertakenbyid, 
-                                COUNT(orderid) AS orders_count, 
-                                SUM(total) AS orders_amount
-                            FROM public.tblorder
-                            WHERE ""CompanyId"" = @CompanyId 
-                              AND orderdate BETWEEN @FromDate AND @ToDate
-                              AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'canceled')
-                              {branchFilterOrder}
-                            GROUP BY ordertakenbyid
-                        ) o ON a.attid = o.ordertakenbyid
+                        LEFT JOIN ({salesSubquery}) s ON a.attid = s.attid
+                        LEFT JOIN ({orderSubquery}) o ON a.attid = o.ordertakenbyid
                         WHERE a.""CompanyId"" = @CompanyId
                           AND a.code IS NOT NULL AND a.code != ''
                           {branchFilterAttender}
@@ -303,30 +510,8 @@ namespace BigBakeryERP.Pages
                         FROM public.tblattender a
                         JOIN public.tblattenderbranchmapping m ON a.attid = m.""AttId""
                         JOIN public.tblbranchmaster b ON m.""TenantId"" = b.""TenantId""
-                        LEFT JOIN (
-                            SELECT 
-                                attid, 
-                                COUNT(salesid) AS bills_count, 
-                                SUM(total) AS bills_amount
-                            FROM public.tblsales
-                            WHERE ""CompanyId"" = @CompanyId 
-                              AND billdate BETWEEN @FromDate AND @ToDate
-                              AND (cancelstatus = false OR cancelstatus IS NULL)
-                              {branchFilterSales}
-                            GROUP BY attid
-                        ) s ON a.attid = s.attid
-                        LEFT JOIN (
-                            SELECT 
-                                ordertakenbyid, 
-                                COUNT(orderid) AS orders_count, 
-                                SUM(total) AS orders_amount
-                            FROM public.tblorder
-                            WHERE ""CompanyId"" = @CompanyId 
-                              AND orderdate BETWEEN @FromDate AND @ToDate
-                              AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'canceled')
-                              {branchFilterOrder}
-                            GROUP BY ordertakenbyid
-                        ) o ON a.attid = o.ordertakenbyid
+                        LEFT JOIN ({salesSubquery}) s ON a.attid = s.attid
+                        LEFT JOIN ({orderSubquery}) o ON a.attid = o.ordertakenbyid
                         WHERE a.""CompanyId"" = @CompanyId
                           AND a.code IS NOT NULL AND a.code != ''
                           {branchFilterAttender}
@@ -350,6 +535,16 @@ namespace BigBakeryERP.Pages
                     cmd.Parameters.AddWithValue("@AttCode", attCode);
                 }
 
+                if (parsedCatId.HasValue)
+                {
+                    cmd.Parameters.AddWithValue("@CategoryId", parsedCatId.Value);
+                }
+
+                if (parsedItemId.HasValue)
+                {
+                    cmd.Parameters.AddWithValue("@ItemId", parsedItemId.Value);
+                }
+
                 await using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
                 {
@@ -359,6 +554,8 @@ namespace BigBakeryERP.Pages
                         Code = reader.GetString(1),
                         Name = reader.GetString(2),
                         BranchName = reader.GetString(3),
+                        CategoryName = selectedCategoryName,
+                        ItemName = selectedItemName,
                         BillsCount = reader.GetInt32(4),
                         BillsAmount = Math.Round(reader.GetDecimal(5), 2),
                         OrdersCount = reader.GetInt32(6),
@@ -367,11 +564,15 @@ namespace BigBakeryERP.Pages
                     });
                 }
 
+                string filterText = "";
+                if (parsedCatId.HasValue) filterText += $" | Category: {selectedCategoryName}";
+                if (parsedItemId.HasValue) filterText += $" | Item: {selectedItemName}";
+
                 return new JsonResult(new
                 {
                     success = true,
                     rows = reportRows,
-                    storeInfo = $"Store : {selectedBranchName} - Attender Report from {start:dd/MM/yyyy} to {end:dd/MM/yyyy}"
+                    storeInfo = $"Store : {selectedBranchName}{filterText} - Attender Report from {start:dd/MM/yyyy} to {end:dd/MM/yyyy}"
                 });
             }
             catch (Exception ex)

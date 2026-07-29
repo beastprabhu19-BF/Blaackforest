@@ -163,42 +163,37 @@
                                         <td>@order.EditStatus</td>
                                         <td>@order.DeliveryStatus</td>
                                         <td>
-                                            <div class="d-flex align-items-center justify-content-center gap-2">
+                                            <div class="d-flex align-items-center justify-content-center gap-1 flex-wrap">
                                                 <span class="badge @(order.IPayMode == 0 ? "bg-info" : "bg-secondary")" style="font-size: 11px;">
                                                     @(order.IPayMode == 0 ? "Multi-Payment" : order.PaymentModeName)
                                                 </span>
                                                 @if (Model.CanEdit)
                                                 {
-                                                    <button type="button" class="btn btn-xs btn-link p-0" onclick="openEditPaymentModal(@order.OrderId, @order.IPayMode)" title="Edit Payment Mode">
-                                                        <i class="fa fa-pencil text-warning"></i>
+                                                    <button type="button" class="btn btn-xs btn-outline-warning text-dark py-0 px-1" onclick="openEditPaymentModal(@order.OrderId, @order.IPayMode)" title="Edit Payment Mode & Split Breakdown">
+                                                        <i class="fa fa-pencil me-1"></i>Edit Mode
                                                     </button>
                                                 }
                                             </div>
                                         </td>
 
-                                        <!-- ✅ All icons aligned on the same row -->
+                                        <!-- ✅ Actions Column -->
                                         <td style="white-space: nowrap; text-align: center; width: 250px;">
                                             <div class="d-flex justify-content-center align-items-center flex-nowrap" style="gap: 6px;">
 
-                                                <!-- Print -->
-                                                <button type="button" class="btn btn-light border p-1" style="width:40px; height:30px;" title="Print" onclick="printOrder('@order.OrderId')">
+                                                <!-- Print Invoice -->
+                                                <button type="button" class="btn btn-light border p-1" style="width:40px; height:30px;" title="Print Invoice" onclick="printOrder('@order.OrderId')">
                                                     <i class="fa fa-print" style="font-size:13px;"></i>
                                                 </button>
 
-                                                <!-- Edit -->
+                                                <!-- Edit Order Details -->
                                                 @if (Model.CanEdit)
                                                 {
-                                                    <a href="/OrderForm_Sales?id=@order.OrderId" class="btn btn-light border p-1" style="width:40px; height:30px; display: inline-flex; align-items: center; justify-content: center;" title="Edit Order">
+                                                    <a href="/OrderForm_Sales?id=@order.OrderId" class="btn btn-light border p-1" style="width:40px; height:30px; display: inline-flex; align-items: center; justify-content: center;" title="Edit Order Details">
                                                         <i class="fa fa-pencil text-warning" style="font-size:13px;"></i>
                                                     </a>
                                                 }
 
-                                                <!-- KOT Print -->
-                                                <!--       <button class="btn btn-light border p-1" style="width:40px; height:30px;" title="KOT Print" onclick="kotPrint('@order.OrderNo')">
-                                                    <i class="fa fa-cutlery" style="font-size:13px;"></i>
-                                                </button>  -->
-
-                                                <!-- Cancel -->
+                                                <!-- Cancel Order -->
                                                 @if (Model.CanEdit)
                                                 {
                                                     <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Are you sure you want to cancel this order?');"
@@ -210,16 +205,16 @@
                                                     </form>
                                                 }
 
-                                                <!-- Payment -->
-                                                 @if (Model.CanEdit)
-                                                 {
-                                                     <form method="post" asp-page-handler="Payment" style="display:inline;" onsubmit="return checkPaymentBalance(@order.Balance, '@order.DeliveryStatus', @order.PaymentCount)">
-                                                         <input type="hidden" name="orderId" value="@order.OrderId" />
-                                                         <button type="submit" class="btn btn-success p-1" style="width:50px; height:30px;" title="Payment">
-                                                             <i class="fa fa-credit-card" style="font-size:13px;"></i>
-                                                         </button>
-                                                     </form>
-                                                 }
+                                                <!-- Process Balance Payment -->
+                                                @if (Model.CanEdit)
+                                                {
+                                                    <form method="post" asp-page-handler="Payment" style="display:inline;" onsubmit="return checkPaymentBalance(@order.Balance, '@order.DeliveryStatus', @order.PaymentCount)">
+                                                        <input type="hidden" name="orderId" value="@order.OrderId" />
+                                                        <button type="submit" class="btn btn-success p-1 px-2" style="height:30px; font-size:12px; font-weight:600;" title="Process Balance Payment">
+                                                            <i class="fa fa-credit-card me-1" style="font-size:11px;"></i>Pay
+                                                        </button>
+                                                    </form>
+                                                }
 
                                             </div>
                                         </td>

@@ -204,8 +204,20 @@
                             </div>
                         </div>
                         
+                        <!-- Item Dropdown -->
+                        <div class="col-md-3">
+                            <label class="form-label">Item</label>
+                            <select id="itemId" class="form-control form-select-sm">
+                                <option value="0">-- All Items --</option>
+                                @foreach (var item in Model.ItemList)
+                                {
+                                    <option value="@item.Value">@item.Text</option>
+                                }
+                            </select>
+                        </div>
+                        
                         <!-- Buttons -->
-                        <div class="col-md-6 d-flex align-items-end">
+                        <div class="col-md-3 d-flex align-items-end">
                             <div style="margin-bottom: 5px;">
                                 <button type="button" class="btn btn-primary btn-sm me-1" id="btnSearch">Search</button>
                                 <button type="button" class="btn btn-secondary btn-sm me-1" id="btnPrint">Print</button>
@@ -231,6 +243,7 @@
                                 <th>Group</th>
                                 <th>Item</th>
                                 <th class="text-end">STOCK</th>
+                                <th class="text-end">TAX %</th>
                                 <th class="text-end">TAXABLE</th>
                                 <th class="text-end">TAX</th>
                                 <th class="text-end">MRP</th>
@@ -269,17 +282,49 @@
             });
 
 
-            // Checkbox Logic
+            // Checkbox Logic & Dynamic Item Filter Update
+            function updateItemsDropdown() {
+                var selectedCats = [];
+                if ($('#cat_all').is(':checked')) {
+                    selectedCats.push(0);
+                } else {
+                    $('.cat-item-checkbox:checked').each(function() {
+                        selectedCats.push($(this).val());
+                    });
+                }
+                if (selectedCats.length === 0) selectedCats.push(0);
+
+                $.ajax({
+                    url: '?handler=ItemsByCategory',
+                    type: 'GET',
+                    data: { categoryIds: selectedCats.join(',') },
+                    success: function(items) {
+                        var $itemSelect = $('#itemId');
+                        $itemSelect.empty().append('<option value="0">-- All Items --</option>');
+                        if (items && items.length > 0) {
+                            $.each(items, function(i, item) {
+                                $itemSelect.append($('<option>', {
+                                    value: item.value,
+                                    text: item.text
+                                }));
+                            });
+                        }
+                    }
+                });
+            }
+
             $('#cat_all').change(function() {
                 if($(this).is(':checked')) {
                     $('.cat-item-checkbox').prop('checked', false);
                 }
+                updateItemsDropdown();
             });
 
             $('.cat-item-checkbox').change(function() {
                 if($(this).is(':checked')) {
                      $('#cat_all').prop('checked', false);
                 }
+                updateItemsDropdown();
             });
 
             function loadReportData() {
@@ -299,6 +344,7 @@
 
                 var filterData = {
                     categoryIds: selectedCats.join(','),
+                    itemId: $('#itemId').val() || 0,
                     storeId: $('#storeId').val()
                 };
 
@@ -331,23 +377,18 @@
                 $tbody.empty();
 
                 if (!rows || rows.length === 0) {
-                    $tbody.html('<tr><td colspan="6" class="text-center">No records found.</td></tr>');
+                    $tbody.html('<tr><td colspan="7" class="text-center">No records found.</td></tr>');
                     return;
                 }
 
                 // Calculate Totals if needed, but for now just rows
                 $.each(rows, function(i, row) {
-                    // Start Row (Main Row)
-                    // The design in image shows:
-                    // Bag    Brown Bag 1 Kg    3080.00   0.00 ...
-                    //                          29260     0 ... (Second line in row? Value?)
-                    // For now, I'll do single line or simple multiline if value is available
-                    
                     var html = `
                         <tr>
                             <td>${row.group || ''}</td>
                             <td>${row.item || ''}</td>
                             <td class="text-end fw-bold">${formatNum(row.closingStock)}</td>
+                            <td class="text-end fw-bold">${formatNum(row.taxPercent)}%</td>
                             <td class="text-end fw-bold">${formatNum(row.taxable)}</td>
                             <td class="text-end fw-bold">${formatNum(row.tax)}</td>
                             <td class="text-end fw-bold">${formatNum(row.mrp)}</td>

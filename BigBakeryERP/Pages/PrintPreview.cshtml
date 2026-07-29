@@ -280,19 +280,29 @@
             <tr><td colspan="2" class="dotted-border"></td></tr>
             <tr>
                 <td colspan="2" class="text-left">
-                    <span class="font-bold" style="font-size: 19px;">@NumberToWordsHelper.NumberToWords(Model.Bill.Total ?? 0)</span>
+                    <span class="font-bold" style="font-size: 19px;">In Words : @NumberToWordsHelper.NumberToWords(Model.Bill.Total ?? 0)</span>
                 </td>
             </tr>
             <tr><td colspan="2" class="dotted-border"></td></tr>
             <tr>
                 <td colspan="2" class="text-center">
-                    <span style="font-size: 32px; font-weight: bold;">Kindly Refrigerate Our Fresh Cream products</span><br />
+                    <div style="border: 2px solid #000; padding: 8px; margin: 8px 0; text-align: center; border-radius: 4px;">
+                        <div style="background-color: #000; color: #fff; font-weight: bold; font-size: 24px; padding: 4px 12px; display: inline-block; margin-bottom: 6px;">
+                            FOOD SAFETY GUIDE
+                        </div>
+                        <div style="font-size: 22px; font-weight: bold; line-height: 1.3;">
+                            " Please consume our foods immediately or refrigerate and consume with in 4 hours. Cakes are not advisable to keep outside refrigerator for more than 1 hour "
+                        </div>
+                    </div>
                     <span style="font-size: 36px; font-weight: bold;">@Model.SubCompany?.Website</span>
                 </td>
             </tr>
             <tr>
                 <td colspan="2" class="text-center" style="padding-top: 15px;">
                     <img src="~/assets/pages/img/playstore.png" alt="Get it on Google Play" style="width: 220px; height: auto; display: inline-block; vertical-align: middle;" />
+                    <div style="margin-top: 5px;">
+                        <span style="font-size: 32px; font-weight: bold; font-family: 'Georgia', 'Times New Roman', serif; letter-spacing: 0.5px;">&ldquo;Blaackforest&rdquo;</span>
+                    </div>
                 </td>
             </tr>
       <!--      <tr><td colspan="2" class="dotted-border"></td></tr>

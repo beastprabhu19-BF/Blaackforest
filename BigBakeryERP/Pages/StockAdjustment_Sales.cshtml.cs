@@ -21,7 +21,7 @@ namespace BigBakeryERP.Pages
         public string Category { get; set; }
         public string ItemName { get; set; }
         public decimal SystemQty { get; set; }
-        public decimal PhysicalQty { get; set; }
+        public decimal? PhysicalQty { get; set; }
         public string Unit { get; set; }
         public bool IsInStock { get; set; }
     }
@@ -103,7 +103,7 @@ namespace BigBakeryERP.Pages
                         Category = reader.GetString(2),
                         ItemName = reader.GetString(3),
                         SystemQty = qty,
-                        PhysicalQty = 0, // Reset to 0 as requested, don't autofill
+                        PhysicalQty = null, // Leave null so fields load empty with placeholder
                         Unit = reader.IsDBNull(5) ? "Nos" : reader.GetString(5),
                         IsInStock = qty > 0
                     });
@@ -147,7 +147,7 @@ namespace BigBakeryERP.Pages
                     }
 
                     // 2. Process Items (Optimized chunked batch UPSERT and variance-only insertions)
-                    var itemsToAdjust = Items.Where(item => item.PhysicalQty != item.SystemQty).ToList();
+                    var itemsToAdjust = Items.Where(item => item.PhysicalQty.HasValue && item.PhysicalQty.Value != item.SystemQty).ToList();
                     
                     if (itemsToAdjust.Any())
                     {
@@ -165,7 +165,8 @@ namespace BigBakeryERP.Pages
                                 for (int i = 0; i < chunk.Count; i++)
                                 {
                                     var item = chunk[i];
-                                    decimal variance = item.PhysicalQty - item.SystemQty;
+                                    decimal physQty = item.PhysicalQty ?? 0m;
+                                    decimal variance = physQty - item.SystemQty;
                                     
                                     sqlBuilder.AppendLine($@"
                                         INSERT INTO public.tbltransstockadjustment (adjustmentid, itemid, categoryid, system_qty, physical_qty, variance, ""CompanyId"", ""TenantId"")
@@ -185,9 +186,9 @@ namespace BigBakeryERP.Pages
                                     cmd.Parameters.AddWithValue($"@ItemId_{i}", item.ItemId);
                                     cmd.Parameters.AddWithValue($"@CatId_{i}", item.CategoryId);
                                     cmd.Parameters.AddWithValue($"@Sys_{i}", item.SystemQty);
-                                    cmd.Parameters.AddWithValue($"@Phys_{i}", item.PhysicalQty);
+                                    cmd.Parameters.AddWithValue($"@Phys_{i}", physQty);
                                     cmd.Parameters.AddWithValue($"@Var_{i}", variance);
-                                    cmd.Parameters.AddWithValue($"@Qty_{i}", item.PhysicalQty.ToString());
+                                    cmd.Parameters.AddWithValue($"@Qty_{i}", physQty.ToString());
                                 }
                                 
                                 cmd.CommandText = sqlBuilder.ToString();

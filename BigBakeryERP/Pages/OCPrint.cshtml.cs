@@ -28,6 +28,7 @@ namespace BigBakeryERP.Pages
         public string DeliveryLocationName { get; set; }
         public List<TransOrder> TransOrders { get; set; }
         public List<PaymentHistoryDto> PaymentHistory { get; set; } = new List<PaymentHistoryDto>();
+        public string? CustomerGstNo { get; set; }
 
         public class PaymentHistoryDto
         {
@@ -87,8 +88,34 @@ namespace BigBakeryERP.Pages
             return null;
         }
 
-        public async Task<IActionResult> OnGetAsync(int? orderId)
+        private static int? GetSetNoFromReader(NpgsqlDataReader reader)
         {
+            try
+            {
+                int setNoOrdinal = reader.GetOrdinal("setno");
+                if (!reader.IsDBNull(setNoOrdinal))
+                    return reader.GetInt32(setNoOrdinal);
+            }
+            catch { }
+
+            try
+            {
+                int setIdOrdinal = reader.GetOrdinal("setid");
+                if (!reader.IsDBNull(setIdOrdinal))
+                    return reader.GetInt32(setIdOrdinal);
+            }
+            catch { }
+
+            return null;
+        }
+
+        public async Task<IActionResult> OnGetAsync(int? id, int? orderId)
+        {
+            if (orderId == null && id.HasValue)
+            {
+                orderId = id.Value;
+            }
+
             // Check TempData if parameters are missing
             if (orderId == null && TempData["PrintOrderId"] != null)
             {
@@ -97,6 +124,11 @@ namespace BigBakeryERP.Pages
                     orderId = tempId;
                     TempData.Keep("PrintOrderId");
                 }
+            }
+
+            if (orderId == null && OrderId > 0)
+            {
+                orderId = OrderId;
             }
 
             if (orderId == null)
@@ -145,7 +177,8 @@ namespace BigBakeryERP.Pages
 
                 // 2. Fetch Order Details
                 const string orderSql = @"
-                    SELECT * FROM tblorder o
+                    SELECT o.*, COALESCE(c.gstno, (SELECT gstno FROM public.tblcontactmaster WHERE mobileno = o.ordermobileno AND ""TenantId"" = o.""TenantId"" AND isdelete = 0 LIMIT 1)) AS customer_gstno
+                    FROM tblorder o
                     LEFT JOIN tblcontactmaster c ON o.contactid = c.contactid
                     WHERE o.orderid = @OrderId AND o.""TenantId"" = @TenantId";
 
@@ -157,6 +190,7 @@ namespace BigBakeryERP.Pages
                     await using var reader = await cmd.ExecuteReaderAsync();
                     if (await reader.ReadAsync())
                     {
+                        CustomerGstNo = reader.IsDBNull(reader.GetOrdinal("customer_gstno")) ? null : reader.GetString(reader.GetOrdinal("customer_gstno"));
                         Order = new Order
                         {
                             OrderId = reader.GetInt32(reader.GetOrdinal("orderid")),
@@ -195,51 +229,78 @@ namespace BigBakeryERP.Pages
                 }
 
                 // 2.5 Fetch Payment History (Multi-Payment Support)
-                if (Order != null && Order.IsSplit)
+                // --- Load Transaction History from tblorderpaymenttransaction ---
+                const string txHistorySql = @"
+                    SELECT t.transdate, t.amount, t.paytype, COALESCE(p.paymentmode, 'Split Payment') as mode
+                    FROM public.tblorderpaymenttransaction t
+                    LEFT JOIN public.tblpaymentmode p ON t.paymodeid = p.paymentid
+                    WHERE t.orderid = @OrderId
+                    ORDER BY t.transdate ASC, t.transid ASC";
+
+                await using (var txCmd = new NpgsqlCommand(txHistorySql, con))
                 {
-                    const string splitSql = @"
-                        SELECT tp.amount, pm.paymentmode, o.orderdate, o.paytype
-                        FROM tbltranspayment tp
-                        JOIN tblpaymentmode pm ON tp.paymentmodeid = pm.paymentid
-                        JOIN tblorder o ON tp.orderid = o.orderid
-                        WHERE tp.orderid = @OrderId";
-                    await using (var splitCmd = new NpgsqlCommand(splitSql, con))
+                    txCmd.Parameters.AddWithValue("@OrderId", OrderId);
+                    await using var txReader = await txCmd.ExecuteReaderAsync();
+                    while (await txReader.ReadAsync())
                     {
-                        splitCmd.Parameters.AddWithValue("@OrderId", OrderId);
-                        await using var splitReader = await splitCmd.ExecuteReaderAsync();
-                        while (await splitReader.ReadAsync())
+                        PaymentHistory.Add(new PaymentHistoryDto
                         {
-                            PaymentHistory.Add(new PaymentHistoryDto
-                            {
-                                Date = splitReader.GetDateTime(2),
-                                Amount = splitReader.GetDecimal(0),
-                                Mode = splitReader.GetString(1),
-                                Type = splitReader.IsDBNull(3) ? "N/A" : splitReader.GetString(3)
-                            });
-                        }
+                            Date = txReader.GetDateTime(0),
+                            Amount = txReader.GetDecimal(1),
+                            Type = txReader.IsDBNull(2) ? "N/A" : txReader.GetString(2),
+                            Mode = txReader.IsDBNull(3) ? "Cash" : txReader.GetString(3)
+                        });
                     }
                 }
-                else if (Order != null && Order.Advance.HasValue && Order.Advance > 0)
+
+                // Fallback for legacy orders if no tblorderpaymenttransaction found
+                if (!PaymentHistory.Any())
                 {
-                    // Fallback to single payment if not split
-                    string singleMode = "N/A";
-                    if (Order.IPayMode.HasValue)
+                    if (Order != null && Order.IsSplit)
                     {
-                        const string paymodeSql = @"SELECT paymentmode FROM tblpaymentmode WHERE paymentid = @PaymentId";
-                        await using (var paymodeCmd = new NpgsqlCommand(paymodeSql, con))
+                        const string splitSql = @"
+                            SELECT tp.amount, pm.paymentmode, o.orderdate, o.paytype
+                            FROM tbltranspayment tp
+                            JOIN tblpaymentmode pm ON tp.paymentmodeid = pm.paymentid
+                            JOIN tblorder o ON tp.orderid = o.orderid
+                            WHERE tp.orderid = @OrderId";
+                        await using (var splitCmd = new NpgsqlCommand(splitSql, con))
                         {
-                            paymodeCmd.Parameters.AddWithValue("@PaymentId", Order.IPayMode.Value);
-                            var res = await paymodeCmd.ExecuteScalarAsync();
-                            if (res != null) singleMode = res.ToString();
+                            splitCmd.Parameters.AddWithValue("@OrderId", OrderId);
+                            await using var splitReader = await splitCmd.ExecuteReaderAsync();
+                            while (await splitReader.ReadAsync())
+                            {
+                                PaymentHistory.Add(new PaymentHistoryDto
+                                {
+                                    Date = splitReader.GetDateTime(2),
+                                    Amount = splitReader.GetDecimal(0),
+                                    Mode = splitReader.GetString(1),
+                                    Type = splitReader.IsDBNull(3) ? "N/A" : splitReader.GetString(3)
+                                });
+                            }
                         }
                     }
-                    PaymentHistory.Add(new PaymentHistoryDto
+                    else if (Order != null && Order.Advance.HasValue && Order.Advance > 0)
                     {
-                        Date = Order.OrderDate,
-                        Amount = Order.Advance.Value,
-                        Mode = singleMode,
-                        Type = Order.PayType ?? "N/A"
-                    });
+                        string singleMode = "N/A";
+                        if (Order.IPayMode.HasValue)
+                        {
+                            const string paymodeSql = @"SELECT paymentmode FROM tblpaymentmode WHERE paymentid = @PaymentId";
+                            await using (var paymodeCmd = new NpgsqlCommand(paymodeSql, con))
+                            {
+                                paymodeCmd.Parameters.AddWithValue("@PaymentId", Order.IPayMode.Value);
+                                var res = await paymodeCmd.ExecuteScalarAsync();
+                                if (res != null) singleMode = res.ToString();
+                            }
+                        }
+                        PaymentHistory.Add(new PaymentHistoryDto
+                        {
+                            Date = Order.OrderDate,
+                            Amount = Order.Advance.Value,
+                            Mode = singleMode,
+                            Type = Order.PayType ?? "N/A"
+                        });
+                    }
                 }
 
                 DeliveryLocationName = Order?.PickupLocation;
@@ -271,7 +332,7 @@ namespace BigBakeryERP.Pages
                             CatType = reader.IsDBNull(reader.GetOrdinal("cattype")) ? null : reader.GetString(reader.GetOrdinal("cattype")),
                             Flavour = reader.IsDBNull(reader.GetOrdinal("flavour")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("flavour")),
                             ShapeId = reader.IsDBNull(reader.GetOrdinal("shapeid")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("shapeid")),
-                            SetId = reader.IsDBNull(reader.GetOrdinal("setid")) ? (int?)null : reader.GetInt32(reader.GetOrdinal("setid")),
+                            SetId = GetSetNoFromReader(reader),
                             ModelNo = reader.IsDBNull(reader.GetOrdinal("modelno")) ? null : reader.GetString(reader.GetOrdinal("modelno")),
                             ModelImgPath = reader.IsDBNull(reader.GetOrdinal("modelimgpath")) ? null : reader.GetString(reader.GetOrdinal("modelimgpath")),
                             MessageOnCake = reader.IsDBNull(reader.GetOrdinal("messageoncake")) ? null : reader.GetString(reader.GetOrdinal("messageoncake")),

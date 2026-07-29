@@ -1,0 +1,425 @@
+﻿@page
+@model BigBakeryERP.Pages.GRN_ReportModel
+@{
+    ViewData["Title"] = "GRN & Sales Qty Report";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <style>
+        /* --- Portlet Styles (Metronic theme matching) --- */
+        .portlet {
+            margin-bottom: 25px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+        }
+
+            .portlet.box {
+                border: 0;
+            }
+
+                .portlet.box.red {
+                    border: 1px solid #e7505a;
+                    border-top: 0;
+                }
+
+            .portlet > .portlet-title {
+                padding: 0 15px;
+                min-height: 40px;
+                display: flex;
+                align-items: center;
+                border-bottom: 1px solid #e7ecf1;
+                background-color: #f6f7f9;
+            }
+
+            .portlet.box.red > .portlet-title {
+                background-color: #e7505a;
+                color: #fff;
+            }
+
+            .portlet > .portlet-title > .caption {
+                font-size: 16px;
+                line-height: 16px;
+                padding: 10px 0;
+                font-weight: 700;
+            }
+
+                .portlet > .portlet-title > .caption i {
+                    margin-right: 6px;
+                }
+
+            .portlet > .portlet-body {
+                padding: 15px;
+                background-color: #fff;
+            }
+
+        /* --- Custom styling --- */
+        .filter-label {
+            font-weight: bold;
+            font-size: 13px;
+            color: #333;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .btn-custom {
+            margin-right: 5px;
+            margin-top: 10px;
+        }
+
+        .report-header-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #222;
+            margin: 15px 0;
+            padding-left: 5px;
+            border-left: 3px solid #e7505a;
+            padding-top: 2px;
+            padding-bottom: 2px;
+        }
+
+        .table-container {
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 0;
+            height: 480px;
+            overflow-y: auto;
+        }
+
+        .table {
+            font-size: 13px !important;
+            margin-bottom: 0 !important;
+        }
+
+            .table thead th {
+                position: sticky;
+                top: 0;
+                background-color: #f1f4f6 !important;
+                z-index: 10;
+                border-bottom: 2px solid #e0e0e0 !important;
+                font-weight: 700;
+                color: #444;
+                padding: 8px 10px !important;
+            }
+
+            .table tbody td {
+                vertical-align: middle !important;
+                padding: 8px 10px !important;
+            }
+
+        /* Printable wrappers */
+        @@media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .print-section {
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            .table-container {
+                height: auto !important;
+                overflow: visible !important;
+                border: none !important;
+                padding: 0 !important;
+            }
+
+            .table thead th {
+                position: static !important;
+                background-color: #f1f4f6 !important;
+            }
+
+            body {
+                background-color: #fff !important;
+            }
+        }
+    </style>
+}
+
+<div class="container-fluid print-section">
+    <!-- Top Filter Form (Metronic Red Box Portlet) -->
+    <div class="portlet box red no-print">
+        <div class="portlet-title">
+            <div class="caption uppercase">
+                <i class="fa fa-filter"></i> Search Filters
+            </div>
+        </div>
+        <div class="portlet-body">
+            <div class="row">
+                <!-- Left Filters: From Date / To Date & Search/Print GRN -->
+                <div class="col-md-6" style="border-right: 1px solid #eef1f5;">
+                    <div class="row">
+                        <div class="col-xs-6 col-sm-6 col-md-6">
+                            <label class="filter-label">From Date</label>
+                            <input type="date" id="txtFromDate" class="form-control input-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-xs-6 col-sm-6 col-md-6">
+                            <label class="filter-label">To Date</label>
+                            <input type="date" id="txtToDate" class="form-control input-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <button type="button" class="btn blue btn-sm btn-custom btnSearch" id="btnSearchGrn"><i class="fa fa-search"></i> Search</button>
+                            <button type="button" class="btn default btn-sm btn-custom" id="btnPrintGrn"><i class="fa fa-print"></i> Print GRN</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Filters: Category / Item & Search/Print/Excel -->
+                <div class="col-md-6">
+                    <div class="row">
+                        <div class="col-xs-6 col-sm-6 col-md-6">
+                            <label class="filter-label">Group</label>
+                            <select id="ddlCategory" class="form-control input-sm" asp-items="Model.Categories">
+                            </select>
+                        </div>
+                        <div class="col-xs-6 col-sm-6 col-md-6">
+                            <label class="filter-label">Item</label>
+                            <select id="ddlItem" class="form-control input-sm">
+                                <option value="0">Select Item</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <button type="button" class="btn blue btn-sm btn-custom btnSearch" id="btnSearchSales"><i class="fa fa-search"></i> Search</button>
+                            <button type="button" class="btn default btn-sm btn-custom" id="btnPrintSales"><i class="fa fa-print"></i> Print</button>
+                            <button type="button" class="btn green btn-sm btn-custom" id="btnExportExcel"><i class="fa fa-file-excel-o"></i> Export To Excel</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Store Name & Date Range Header Line -->
+    <div class="report-header-title">
+        Store : <span id="lblStoreName">Central Store</span> - BB Grn Report from <span id="lblHeaderFromDate">@DateTime.Today.ToString("MM/dd/yyyy")</span> to <span id="lblHeaderToDate">@DateTime.Today.ToString("MM/dd/yyyy")</span>
+    </div>
+
+    <!-- Side-by-Side Tables inside Metronic Red Boxes -->
+    <div class="row">
+        <!-- Left Table Block: Grn Qty -->
+        <div id="printAreaGrn" class="col-md-6 col-xs-12">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption uppercase">
+                        <i class="fa fa-sign-in"></i> Grn Qty
+                    </div>
+                </div>
+                <div class="portlet-body" style="padding: 0;">
+                    <div class="table-container">
+                        <table class="table table-bordered table-striped table-hover" id="tblGrnData">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Group</th>
+                                    <th>Item</th>
+                                    <th class="text-end" style="text-align: right;">GRN Qty</th>
+                                    <th>GRN By</th>
+                                    <th>Production Type</th>
+                                    <th>GRN Type</th>
+                                    <th>Branch Request No</th>
+                                    <th>Goods Received NO</th>
+                                </tr>
+                            </thead>
+                            <tbody id="grnTableBody">
+                                <tr>
+                                    <td colspan="9" class="text-center">No GRN records found for this period.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Table Block: Sales_Qty -->
+        <div id="printAreaSales" class="col-md-6 col-xs-12">
+            <div class="portlet box red">
+                <div class="portlet-title">
+                    <div class="caption uppercase">
+                        <i class="fa fa-line-chart"></i> Sales_Qty
+                    </div>
+                </div>
+                <div class="portlet-body" style="padding: 0;">
+                    <div class="table-container">
+                        <table class="table table-bordered table-striped table-hover" id="tblSalesData">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Group</th>
+                                    <th>Item</th>
+                                    <th class="text-end" style="text-align: right;">Sales Qty</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesTableBody">
+                                <tr>
+                                    <td colspan="4" class="text-center">Click Search to load Sales data.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/table2excel@1.0.4/dist/table2excel.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            // Load Items dropdown dynamically when Category changes
+            $('#ddlCategory').on('change', function() {
+                var catId = $(this).val();
+                var ddlItem = $('#ddlItem');
+                ddlItem.empty().append('<option value="0">Select Item</option>');
+
+                if (catId > 0) {
+                    $.ajax({
+                        url: '?handler=ItemsByCategory',
+                        data: { categoryId: catId },
+                        success: function(items) {
+                            $.each(items, function(i, item) {
+                                ddlItem.append($('<option>', {
+                                    value: item.value,
+                                    text: item.text
+                                }));
+                            });
+                        },
+                        error: function() {
+                            console.error('Failed to load items list.');
+                        }
+                    });
+                }
+            });
+
+            // AJAX search handler
+            function loadReportData() {
+                var fromDate = $('#txtFromDate').val();
+                var toDate = $('#txtToDate').val();
+                var catId = $('#ddlCategory').val();
+                var itemId = $('#ddlItem').val();
+
+                $('.btnSearch').prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Searching...');
+
+                $.ajax({
+                    url: '?handler=ReportData',
+                    data: {
+                        fromDate: fromDate,
+                        toDate: toDate,
+                        categoryId: catId,
+                        itemId: itemId
+                    },
+                    success: function(res) {
+                        if (res.success) {
+                            // Update header labels
+                            $('#lblStoreName').text(res.storeName);
+
+                            var dateFromParts = fromDate.split('-');
+                            var dateToParts = toDate.split('-');
+                            if (dateFromParts.length === 3 && dateToParts.length === 3) {
+                                $('#lblHeaderFromDate').text(dateFromParts[1] + '/' + dateFromParts[2] + '/' + dateFromParts[0]);
+                                $('#lblHeaderToDate').text(dateToParts[1] + '/' + dateToParts[2] + '/' + dateToParts[0]);
+                            }
+
+                            // 1. Populate GRN Qty Table
+                            var grnBody = $('#grnTableBody');
+                            grnBody.empty();
+                            if (res.grnRows.length > 0) {
+                                $.each(res.grnRows, function(i, row) {
+                                    grnBody.append(`
+                                        <tr>
+                                            <td>${row.date}</td>
+                                            <td>${row.group}</td>
+                                            <td>${row.item}</td>
+                                            <td class="text-end" style="text-align: right; font-weight: bold;">${parseFloat(row.qty).toFixed(3)}</td>
+                                            <td>${row.by}</td>
+                                            <td><span class="badge" style="${row.prodType === 'Icing' ? 'background-color:#9b59b6;' : row.prodType === 'Store' ? 'background-color:#f39c12;' : 'background-color:#27ae60;'} color:white; padding:3px 8px; border-radius:3px;">${row.prodType}</span></td>
+                                            <td>${row.type}</td>
+                                            <td>${row.reqNo}</td>
+                                            <td>${row.recNo}</td>
+                                        </tr>
+                                    `);
+                                });
+                            } else {
+                                grnBody.append('<tr><td colspan="8" class="text-center">No GRN records found for this period.</td></tr>');
+                            }
+
+                            // 2. Populate Sales Qty Table
+                            var salesBody = $('#salesTableBody');
+                            salesBody.empty();
+                            if (res.salesRows.length > 0) {
+                                $.each(res.salesRows, function(i, row) {
+                                    salesBody.append(`
+                                        <tr>
+                                            <td>${row.date}</td>
+                                            <td>${row.group}</td>
+                                            <td>${row.item}</td>
+                                            <td class="text-end" style="text-align: right; font-weight: bold;">${parseFloat(row.qty).toFixed(3)}</td>
+                                        </tr>
+                                    `);
+                                });
+                            } else {
+                                salesBody.append('<tr><td colspan="4" class="text-center">No sales records found for this period.</td></tr>');
+                            }
+                        } else {
+                            alert('Search failed: ' + res.message);
+                        }
+                    },
+                    error: function() {
+                        alert('An error occurred while fetching report data.');
+                    },
+                    complete: function() {
+                        $('.btnSearch').prop('disabled', false);
+                        $('#btnSearchGrn').html('<i class="fa fa-search"></i> Search');
+                        $('#btnSearchSales').html('<i class="fa fa-search"></i> Search');
+                    }
+                });
+            }
+
+            // Click triggers
+            $('.btnSearch').on('click', function() {
+                loadReportData();
+            });
+
+            // Initial load
+            loadReportData();
+
+            // Print GRN Table ONLY
+            $('#btnPrintGrn').on('click', function() {
+                $('#printAreaSales').addClass('no-print');
+                $('#printAreaGrn').removeClass('no-print').addClass('print-section');
+                window.print();
+                // Restore after print finishes
+                setTimeout(function() {
+                    $('#printAreaSales').removeClass('no-print');
+                    $('#printAreaGrn').removeClass('print-section');
+                }, 1000);
+            });
+
+            // Print Sales Table (or both side-by-side)
+            $('#btnPrintSales').on('click', function() {
+                $('#printAreaSales').removeClass('no-print');
+                $('#printAreaGrn').removeClass('no-print');
+                window.print();
+            });
+
+            // Export to Excel (exports both tables into excel sheets or a merged sheet)
+            $('#btnExportExcel').on('click', function() {
+                var fromDate = $('#txtFromDate').val();
+                var toDate = $('#txtToDate').val();
+                var table2excel = new Table2Excel();
+                table2excel.export(document.querySelectorAll("#tblGrnData, #tblSalesData"), `GRN_and_Sales_Report_${fromDate}_to_${toDate}`);
+            });
+        });
+    </script>
+}

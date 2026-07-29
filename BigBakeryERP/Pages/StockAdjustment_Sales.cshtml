@@ -49,6 +49,15 @@
         text-align: right;
         font-weight: bold;
     }
+    /* Hide number input spinners / step counters */
+    .table-input::-webkit-outer-spin-button,
+    .table-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    .table-input[type=number] {
+        -moz-appearance: textfield;
+    }
     .variance-text {
         font-weight: bold;
     }
@@ -155,9 +164,8 @@
                                         </td>
                                         <td class="item-name" style="font-weight: 600;">@Model.Items[i].ItemName</td>
                                         <td class="text-end">
-                                            <input type="number" class="table-input phys-qty" 
-                                                   asp-for="Items[i].PhysicalQty" 
-                                                   step="0.001" min="0" required placeholder="0.000" />
+                                            <input type="text" inputmode="decimal" class="table-input phys-qty" 
+                                                   asp-for="Items[i].PhysicalQty" placeholder="0.000" />
                                         </td>
                                         <td>@Model.Items[i].Unit</td>
                                     </tr>
@@ -195,9 +203,8 @@
                                         </td>
                                         <td class="item-name" style="font-weight: 600;">@Model.Items[i].ItemName</td>
                                         <td class="text-end">
-                                            <input type="number" class="table-input phys-qty" 
-                                                   asp-for="Items[i].PhysicalQty" 
-                                                   step="0.001" min="0" required placeholder="0.000" />
+                                            <input type="text" inputmode="decimal" class="table-input phys-qty" 
+                                                   asp-for="Items[i].PhysicalQty" placeholder="0.000" />
                                         </td>
                                         <td>@Model.Items[i].Unit</td>
                                     </tr>
@@ -231,6 +238,14 @@
                     $(this).toggle($(this).find('.item-name').text().toLowerCase().indexOf(value) > -1 || 
                                  $(this).find('td:first').text().toLowerCase().indexOf(value) > -1)
                 });
+            });
+
+            // Auto-clear zero and select all text on focus so typing '4' enters '4' cleanly
+            $('#adjTable, #adjTableAll').on('focus', '.phys-qty', function() {
+                if ($(this).val() === '0' || $(this).val() === '0.000' || $(this).val() === '0.00' || $(this).val() === '0.0') {
+                    $(this).val('');
+                }
+                this.select();
             });
         });
 

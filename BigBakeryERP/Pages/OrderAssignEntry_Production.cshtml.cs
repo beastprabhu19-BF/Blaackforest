@@ -312,7 +312,7 @@ namespace BigBakeryERP.Pages
                                 LEFT JOIN tblbranchmaster bm ON o.""TenantId"" = bm.""TenantId"" 
                                 LEFT JOIN tblemployee e ON os.employeeid = e.""EmployeeId"" 
                                 WHERE o.""CompanyId"" = @companyid 
-                                AND {dateColumn}::date = @selectedDate 
+                                AND ({dateColumn}::date = @selectedDate OR (o.deliverydate < @selectedDate AND COALESCE(os.deliverstatus, 'Pending') NOT IN ('Completed', 'Transit')))
                                 AND o.pbranch = 'P'";
 
                 if (productionId.HasValue) 

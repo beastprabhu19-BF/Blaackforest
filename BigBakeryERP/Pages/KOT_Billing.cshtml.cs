@@ -120,12 +120,14 @@ namespace BigBakeryERP.Pages
                 }
             }
 
-            // 2. Load Items
+            // 2. Load Items (Include items with stock > 0 OR maintenancestock = false)
             const string itemSql = @"
-                SELECT i.itemid, i.itemname, i.mrpprice, i.categoryid, COALESCE(CAST(s.quantity AS NUMERIC), 0)
+                SELECT i.itemid, i.itemname, i.mrpprice, i.categoryid, COALESCE(CAST(s.quantity AS NUMERIC), 0), COALESCE(i.maintenancestock, false)
                 FROM tblitems i
                 LEFT JOIN tblstock s ON i.itemid = s.itemid AND s.""TenantId"" = @TenantId
-                WHERE i.""CompanyId"" = @CompanyId";
+                WHERE i.""CompanyId"" = @CompanyId 
+                  AND (COALESCE(i.maintenancestock, false) = false OR COALESCE(CAST(s.quantity AS NUMERIC), 0) > 0)
+                ORDER BY i.itemname";
 
             using (var cmd = new NpgsqlCommand(itemSql, con))
             {
@@ -141,12 +143,17 @@ namespace BigBakeryERP.Pages
                             ItemName = reader.GetString(1),
                             Price = reader.IsDBNull(2) ? 0 : reader.GetDecimal(2),
                             CategoryId = reader.IsDBNull(3) ? 0 : reader.GetInt32(3),
-                            Stock = reader.IsDBNull(4) ? 0 : reader.GetDecimal(4)
+                            Stock = reader.IsDBNull(4) ? 0 : reader.GetDecimal(4),
+                            MaintenanceStock = !reader.IsDBNull(5) && reader.GetBoolean(5)
                         });
                     }
                 }
             }
             ItemsJson = System.Text.Json.JsonSerializer.Serialize(Items);
+
+            // Filter categories to only keep categories that have items in stock
+            var validCatIds = Items.Select(x => x.CategoryId).Distinct().ToHashSet();
+            Categories = Categories.Where(c => validCatIds.Contains(c.CategoryId)).ToList();
 
             // 3. Load Attenders (like Billing_Sales)
             const string attenderSql = @"SELECT a.""attid"", a.""name"" 
@@ -560,6 +567,7 @@ namespace BigBakeryERP.Pages
             public decimal Price { get; set; }
             public int CategoryId { get; set; }
             public decimal Stock { get; set; }
+            public bool MaintenanceStock { get; set; }
         }
     }
 }

@@ -24,8 +24,11 @@ namespace BigBakeryERP.Pages
 
         private readonly RedisCacheService _redisCache;
         private readonly IPermissionService _permissionService;
+        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IConfiguration _configuration;
+        private readonly ILoggerFactory _loggerFactory;
 
-        public BillingModel(IConfiguration configuration, ILogger<BillingModel> logger, ITenantAccessor tenantAccessor, RedisCacheService redisCache, IPermissionService permissionService)
+        public BillingModel(IConfiguration configuration, ILogger<BillingModel> logger, ITenantAccessor tenantAccessor, RedisCacheService redisCache, IPermissionService permissionService, IHttpClientFactory httpClientFactory, ILoggerFactory loggerFactory)
         {
             _conn = configuration.GetConnectionString("MainDb")
                 ?? throw new ArgumentNullException(nameof(configuration));
@@ -33,6 +36,9 @@ namespace BigBakeryERP.Pages
             _tenantAccessor = tenantAccessor;
             _redisCache = redisCache;
             _permissionService = permissionService;
+            _httpClientFactory = httpClientFactory;
+            _configuration = configuration;
+            _loggerFactory = loggerFactory;
         }
 
         public List<Categorymaster> Categories { get; set; } = new();
@@ -539,7 +545,8 @@ namespace BigBakeryERP.Pages
                         COALESCE(i.""taxrate"", 0) AS ""TaxRate"", 
                         COALESCE(c.""CatType"", '') AS ""CatType"",
                         COALESCE(CAST(s.quantity AS NUMERIC), 0) AS ""StockQty"",
-                        COALESCE(i.""maintenancestock"", false) AS ""MaintenanceStock""
+                        COALESCE(i.""maintenancestock"", false) AS ""MaintenanceStock"",
+                        COALESCE(i.""uom"", '') AS ""Uom""
                     FROM public.tblitems i
                     LEFT JOIN public.tblcategory c 
                       ON i.""categoryid"" = c.""categoryid"" AND i.""CompanyId"" = c.""CompanyId""
@@ -569,7 +576,8 @@ namespace BigBakeryERP.Pages
                         taxRate = reader["TaxRate"] != DBNull.Value ? Convert.ToDecimal(reader["TaxRate"]) : 0,
                         catType = reader["CatType"]?.ToString() ?? "",
                         stockQty = reader["StockQty"] != DBNull.Value ? Convert.ToDecimal(reader["StockQty"]) : 0,
-                        maintenanceStock = reader["MaintenanceStock"] != DBNull.Value && Convert.ToBoolean(reader["MaintenanceStock"])
+                        maintenanceStock = reader["MaintenanceStock"] != DBNull.Value && Convert.ToBoolean(reader["MaintenanceStock"]),
+                        uom = reader["Uom"]?.ToString() ?? ""
                     });
                 }
 
@@ -665,7 +673,8 @@ namespace BigBakeryERP.Pages
                         COALESCE(i.""taxrate"", 0) AS ""TaxRate"", 
                         COALESCE(c.""CatType"", '') AS ""CatType"",
                         COALESCE(CAST(s.quantity AS NUMERIC), 0) AS ""StockQty"",
-                        COALESCE(i.""maintenancestock"", false) AS ""MaintenanceStock""
+                        COALESCE(i.""maintenancestock"", false) AS ""MaintenanceStock"",
+                        COALESCE(i.""uom"", '') AS ""Uom""
                     FROM public.tblitems i
                     LEFT JOIN public.tblcategory c 
                       ON i.""categoryid"" = c.""categoryid"" AND i.""CompanyId"" = c.""CompanyId""
@@ -695,7 +704,8 @@ namespace BigBakeryERP.Pages
                         taxRate = reader["TaxRate"] != DBNull.Value ? Convert.ToDecimal(reader["TaxRate"]) : 0,
                         catType = reader["CatType"]?.ToString() ?? "",
                         stockQty = reader["StockQty"] != DBNull.Value ? Convert.ToDecimal(reader["StockQty"]) : 0,
-                        maintenanceStock = reader["MaintenanceStock"] != DBNull.Value && Convert.ToBoolean(reader["MaintenanceStock"])
+                        maintenanceStock = reader["MaintenanceStock"] != DBNull.Value && Convert.ToBoolean(reader["MaintenanceStock"]),
+                        uom = reader["Uom"]?.ToString() ?? ""
                     });
                 }
 
@@ -746,7 +756,8 @@ namespace BigBakeryERP.Pages
                         COALESCE(i.""taxrate"", 0) AS ""TaxRate"", 
                         COALESCE(c.""CatType"", '') AS ""CatType"",
                         COALESCE(CAST(s.quantity AS NUMERIC), 0) AS ""StockQty"",
-                        COALESCE(i.""maintenancestock"", false) AS ""MaintenanceStock""
+                        COALESCE(i.""maintenancestock"", false) AS ""MaintenanceStock"",
+                        COALESCE(i.""uom"", '') AS ""Uom""
                     FROM public.tblitems i
                     LEFT JOIN public.tblcategory c 
                       ON i.""categoryid"" = c.""categoryid"" AND i.""CompanyId"" = c.""CompanyId""
@@ -779,7 +790,8 @@ namespace BigBakeryERP.Pages
                         taxRate = reader["TaxRate"] != DBNull.Value ? Convert.ToDecimal(reader["TaxRate"]) : 0,
                         catType = reader["CatType"]?.ToString() ?? "",
                         stockQty = reader["StockQty"] != DBNull.Value ? Convert.ToDecimal(reader["StockQty"]) : 0,
-                        maintenanceStock = reader["MaintenanceStock"] != DBNull.Value && Convert.ToBoolean(reader["MaintenanceStock"])
+                        maintenanceStock = reader["MaintenanceStock"] != DBNull.Value && Convert.ToBoolean(reader["MaintenanceStock"]),
+                        uom = reader["Uom"]?.ToString() ?? ""
                     });
                 }
 
@@ -1218,6 +1230,37 @@ namespace BigBakeryERP.Pages
                     await transaction.CommitAsync();
                     _logger.LogInformation("Billing saved successfully. SalesID: {SalesId}", salesId);
 
+                    // Send WhatsApp Bill Invoice if customer mobile number is provided
+                    if (!string.IsNullOrWhiteSpace(manualBilling.MobileNo))
+                    {
+                        var customerMob = manualBilling.MobileNo.Trim();
+                        var customerName = manualBilling.CustomerName;
+                        var currentSalesId = salesId.ToString();
+
+                        _ = Task.Run(async () =>
+                        {
+                            try
+                            {
+                                var msgController = new BigBakeryERP.Controllers.MessageController(
+                                    _httpClientFactory, 
+                                    _configuration, 
+                                    _loggerFactory.CreateLogger<BigBakeryERP.Controllers.MessageController>()
+                                );
+                                await msgController.SendInvoiceMessage(new BigBakeryERP.Controllers.MessageController.SendInvoiceRequest
+                                {
+                                    Name = customerName,
+                                    MobNum = customerMob,
+                                    OrderId = currentSalesId,
+                                    FileName = $"Invoice_{currentSalesId}.pdf"
+                                });
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogError(ex, "Error sending background WhatsApp invoice for SalesID: {SalesId}", currentSalesId);
+                            }
+                        });
+                    }
+
                     if (submitAction == "SaveAndKOT")
                     {
                         TempData["PrintKOT"] = true;
@@ -1451,7 +1494,8 @@ namespace BigBakeryERP.Pages
                     COALESCE(i.""subcategoryid"", 0) AS ""subCategoryId"",
                     COALESCE(i.""taxrate"", 0) AS ""TaxRate"",
                     COALESCE(c.""CatType"", '') AS ""CatType"",
-                    COALESCE(i.""maintenancestock"", false) AS ""MaintenanceStock""
+                    COALESCE(i.""maintenancestock"", false) AS ""MaintenanceStock"",
+                    COALESCE(i.""uom"", '') AS ""Uom""
                 FROM public.tblitems i
                 LEFT JOIN public.tblcategory c
                   ON i.""categoryid"" = c.""categoryid"" AND i.""CompanyId"" = c.""CompanyId""
@@ -1478,7 +1522,8 @@ namespace BigBakeryERP.Pages
                     SubCategoryId = reader.IsDBNull(reader.GetOrdinal("subCategoryId")) ? 0 : reader.GetInt32(reader.GetOrdinal("subCategoryId")),
                     TaxRate = reader.IsDBNull(reader.GetOrdinal("TaxRate")) ? 0 : reader.GetDecimal(reader.GetOrdinal("TaxRate")),
                     CatType = reader.IsDBNull(reader.GetOrdinal("CatType")) ? "" : reader.GetString(reader.GetOrdinal("CatType")),
-                    MaintenanceStock = reader["MaintenanceStock"] != DBNull.Value && Convert.ToBoolean(reader["MaintenanceStock"])
+                    MaintenanceStock = reader["MaintenanceStock"] != DBNull.Value && Convert.ToBoolean(reader["MaintenanceStock"]),
+                    Uom = reader["Uom"]?.ToString() ?? ""
                 });
             }
         }
@@ -1605,6 +1650,19 @@ namespace BigBakeryERP.Pages
                 _logger.LogError(ex, "Error fetching customer details for mobile: {MobileNo}", mobileNo);
                 return new JsonResult(new { success = false });
             }
+        }
+
+        public class ItemData
+        {
+            public string ItemName { get; set; } = string.Empty;
+            public decimal Rate { get; set; }
+            public int CategoryId { get; set; }
+            public int ItemId { get; set; }
+            public int SubCategoryId { get; set; }
+            public decimal TaxRate { get; set; }
+            public string CatType { get; set; } = string.Empty;
+            public bool MaintenanceStock { get; set; } = false;
+            public string Uom { get; set; } = string.Empty;
         }
 
         public class PaymentSplitDto

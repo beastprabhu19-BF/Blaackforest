@@ -11,7 +11,10 @@
     <title>Customer Sales Report</title>
 
     <style>
-        .excel-text { mso-number-format: "\@@"; }
+        .excel-text {
+            mso-number-format: "\@@";
+        }
+
         @@media print {
             @@page {
                 size: landscape;
@@ -25,12 +28,10 @@
                 padding: 0 !important;
                 min-width: 100% !important;
             }
-
             /* Hide layout elements */
             .page-sidebar-wrapper, .page-header, .page-footer, .page-logo, .page-top, .no-print, .page-sidebar {
                 display: none !important;
             }
-
             /* Force metronic wrappers to take full width and remove side margins */
             .page-container {
                 margin: 0 !important;
@@ -45,13 +46,13 @@
                 float: none !important;
             }
 
-            .page-content-wrapper .page-content, .page-content {
-                margin: 0 !important;
-                margin-left: 0 !important;
-                padding: 0 !important;
-                width: 100% !important;
-                min-height: auto !important;
-            }
+                .page-content-wrapper .page-content, .page-content {
+                    margin: 0 !important;
+                    margin-left: 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
+                    min-height: auto !important;
+                }
 
             #report-data-section {
                 display: block !important;
@@ -172,6 +173,7 @@
             .print-only {
                 display: block !important;
             }
+
             .no-print {
                 display: none !important;
             }
@@ -247,9 +249,9 @@
                             <input id="filter-to-date" name="toDate" class="form-control form-control-sm" type="date" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <div><label class="form-label">Report Type</label></div>
-                            <div class="d-flex gap-3">
+                            <div class="d-flex flex-wrap gap-2">
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" name="reportType" id="reportTypeNormal" value="Normal" checked>
                                     <label class="form-check-label" for="reportTypeNormal">Normal</label>
@@ -262,11 +264,15 @@
                                     <input class="form-check-input" type="radio" name="reportType" id="reportTypeSummary" value="Summary">
                                     <label class="form-check-label" for="reportTypeSummary">Summary</label>
                                 </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="reportType" id="reportTypeCancel" value="Cancel">
+                                    <label class="form-check-label" for="reportTypeCancel">Cancel Report</label>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="col-md-3">
-                            <div class="form-check">
+                        <div class="col-md-2">
+                            <div class="form-check mt-4">
                                 <input class="form-check-input" type="checkbox" id="chkDiscountSales" name="discountOnly" value="true">
                                 <label class="form-check-label" for="chkDiscountSales">Discount Sales Only</label>
                             </div>
@@ -362,7 +368,7 @@
                         <h5 id="salesDetailModalLabel">Bill Details</h5>
                         <button type="button" id="simple-modal-close" class="btn-close">&times;</button>
                     </div>
-                 <div id="simple-modal-body">
+                    <div id="simple-modal-body">
 
                         <div class="mb-3 d-flex justify-content-between">
                             <div><strong>Payment Type:</strong> <span id="sales-detail-payment-type">Loading...</span></div>
@@ -382,7 +388,7 @@
                             </tbody>
                         </table>
                     </div>
-                    
+
                 </div>
 
             </div>
@@ -416,9 +422,9 @@
                 var $excelBody = $('#report-table-excel-body');
                 $body.empty();
                 $excelBody.empty();
-                
+
                 var headerHtml = '';
-                if (reportType === 'Normal') {
+                if (reportType === 'Normal' || reportType === 'Cancel') {
                     headerHtml = `
                         <th>Branch</th>
                         <th>Bill Date</th>
@@ -501,7 +507,7 @@
                             $excelBody.empty();
 
                             if (response.rows.length > 0) {
-                                if (reportType === 'Normal') {
+                                if (reportType === 'Normal' || reportType === 'Cancel') {
                                     // Group rows by unique bill identity (billNo + branch + billDate)
                                     var groups = [];
                                     var currentGroup = null;
@@ -601,16 +607,14 @@
                                     });
                                 }
                             } else {
-                                var colCount = 18;
-                                if (reportType === 'Detailed') colCount = 4;
-                                else if (reportType === 'Summary') colCount = 3;
-                                
+                                var colCount = (reportType === 'Normal' || reportType === 'Cancel') ? 19 : (reportType === 'Detailed' ? 4 : 3);
+
                                 var noDataRow = `<tr><td colspan="${colCount}" class="text-center">No sales data found for the selected filters.</td></tr>`;
                                 $tableBody.append(noDataRow);
                                 $excelBody.append(noDataRow);
                             }
-                            
-                            if (reportType === 'Normal') {
+
+                            if (reportType === 'Normal' || reportType === 'Cancel') {
                                 $('#total-net-amount').text(response.totals.totalNetAmount.toFixed(2));
                                 $('#total-disc-amount').text(response.totals.totalDiscountAmount.toFixed(2));
                                 $('#total-tax-amount').text((response.totals.totalTaxAmount || 0).toFixed(2));
@@ -638,10 +642,21 @@
                 var now = new Date();
                 var dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
                 var timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                
+
                 $('#print-branch-display').text("Branch: " + branchText);
                 $('#print-date-display').text("Generated on: " + dateStr + " " + timeStr);
-                
+
+                var reportType = $('input[name="reportType"]:checked').val();
+                var reportTitle = "Customer Sales Report";
+                if (reportType === "Cancel") {
+                    reportTitle = "Customer Cancelled Sales Report";
+                } else if (reportType === "Detailed") {
+                    reportTitle = "Customer Sales Detailed Report";
+                } else if (reportType === "Summary") {
+                    reportTitle = "Customer Sales Summary Report";
+                }
+                $('.print-only h4').text(reportTitle);
+
                 window.print();
             });
 

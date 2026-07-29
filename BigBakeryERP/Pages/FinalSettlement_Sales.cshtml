@@ -208,6 +208,73 @@
     }
     else
     {
+        @if (Model.HasPendingOrders)
+        {
+            <div class="row no-print">
+                <div class="col-md-12">
+                    <div class="alert alert-danger" style="border-left: 5px solid #e74c3c; background: #fdf2f2; margin-top: 15px; padding: 15px 20px;">
+                        <div class="row align-items-center">
+                            <div class="col-md-12">
+                                <h4 style="margin:0 0 5px 0; font-weight:bold; color:#c0392b;">
+                                    <i class="fa fa-ban"></i> Final Settlement Blocked: @Model.PendingOrders.Count Unpaid Pending Order(s)
+                                </h4>
+                                <p style="margin:0; color:#c0392b; font-size: 14px;">
+                                    Final settlement cannot be saved until all pending orders for <b>@Model.BusinessDate.ToString("dd-MM-yyyy")</b> are paid or settled.
+                                    Total Pending Balance: <b>₹ @Model.PendingOrders.Sum(p => p.BalanceAmount).ToString("N2")</b>
+                                </p>
+                            </div>
+                            @*
+                            <div class="col-md-3 text-end">
+                                <button type="button" class="btn btn-danger bold uppercase" data-toggle="modal" data-target="#pendingOrdersModal">
+                                    <i class="fa fa-list"></i> View Pending Orders (@Model.PendingOrders.Count)
+                                </button>
+                            </div>
+                            *@
+                        </div>
+                        <div class="table-responsive" style="margin-top: 15px; max-height: 220px; overflow-y: auto;">
+                            <table class="table table-bordered table-sm" style="background: #fff; margin-bottom: 0;">
+                                <thead>
+                                    <tr style="background: #f5b7b1; color: #78281f;">
+                                        <th>Book / Order No</th>
+                                        <th>Customer Name</th>
+                                        <th>Mobile No</th>
+                                        <th>Order Date</th>
+                                        <th>Delivery Date</th>
+                                        <th class="text-end">Total (₹)</th>
+                                        <th class="text-end">Advance (₹)</th>
+                                        <th class="text-end">Balance Due (₹)</th>
+                                        <th>Status</th>
+                                        <th class="text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var ord in Model.PendingOrders)
+                                    {
+                                        <tr>
+                                            <td class="bold">@ord.BookNo</td>
+                                            <td>@ord.CustomerName</td>
+                                            <td>@ord.MobileNo</td>
+                                            <td>@ord.OrderDate.ToString("dd-MMM-yyyy")</td>
+                                            <td>@(ord.DeliveryDate?.ToString("dd-MMM-yyyy") ?? "N/A")</td>
+                                            <td class="text-end">@ord.TotalAmount.ToString("N2")</td>
+                                            <td class="text-end">@ord.AdvancePaid.ToString("N2")</td>
+                                            <td class="text-end bold text-danger">@ord.BalanceAmount.ToString("N2")</td>
+                                            <td><span class="badge bg-danger" style="color:#fff;">@ord.Status</span></td>
+                                            <td class="text-center">
+                                                <a href="/Orderform_Sales?id=@ord.OrderId&IsPaymentMode=true" target="_blank" class="btn btn-xs btn-success bold">
+                                                    <i class="fa fa-credit-card"></i> Pay
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
         @if (!Model.IsStockAdjusted && !Model.IsSubmitted)
         {
             <div class="row no-print">
@@ -974,6 +1041,12 @@
         function revealResults() {
             if (isSubmitted) return;
 
+            let hasPendingOrders = @(Model.HasPendingOrders ? "true" : "false");
+            if (hasPendingOrders) {
+                alert("Validation Error: Final settlement is blocked because there are @Model.PendingOrders.Count unpaid pending order(s) for this date. All pending orders must be settled or paid before saving.");
+                return;
+            }
+
             let totalPhys = 0;
             let denoms = [];
             $('.denom-input-total').each(function() {
@@ -1051,6 +1124,11 @@
         }
 
         function saveSettlement() {
+            let hasPendingOrders = @(Model.HasPendingOrders ? "true" : "false");
+            if (hasPendingOrders) {
+                alert("Validation Error: Final settlement is blocked because there are @Model.PendingOrders.Count unpaid pending order(s) for this date. All pending orders must be settled or paid before saving.");
+                return;
+            }
             let denoms = [];
             let totalPhys = 0;
             $('.denom-input-total').each(function() {
@@ -1148,6 +1226,59 @@
             });
         }
     </script>
+
+    <!-- Pending Orders Modal -->
+    <div class="modal fade" id="pendingOrdersModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" style="border-radius: 8px;">
+                <div class="modal-header" style="background: #e74c3c; color: white; border-radius: 7px 7px 0 0;">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true" style="color:#fff; opacity:1;">&times;</button>
+                    <h4 class="modal-title bold"><i class="fa fa-exclamation-triangle"></i> Pending Unpaid Orders - Settlement Blocked</h4>
+                </div>
+                <div class="modal-body">
+                    <p style="font-size: 15px; font-weight: bold; color: #c0392b;">
+                        The following @Model.PendingOrders.Count order(s) are pending payment for settlement date @Model.BusinessDate.ToString("dd-MMM-yyyy"). Please collect payments or update order status before finalizing settlement.
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped">
+                            <thead>
+                                <tr style="background: #f8f9fa;">
+                                    <th>Book No</th>
+                                    <th>Customer Name</th>
+                                    <th>Mobile</th>
+                                    <th>Order Date</th>
+                                    <th>Delivery Date</th>
+                                    <th class="text-end">Balance Due</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var ord in Model.PendingOrders)
+                                {
+                                    <tr>
+                                        <td class="bold">@ord.BookNo</td>
+                                        <td>@ord.CustomerName</td>
+                                        <td>@ord.MobileNo</td>
+                                        <td>@ord.OrderDate.ToString("dd-MMM-yyyy")</td>
+                                        <td>@(ord.DeliveryDate?.ToString("dd-MMM-yyyy") ?? "N/A")</td>
+                                        <td class="text-end bold text-danger">₹ @ord.BalanceAmount.ToString("N2")</td>
+                                        <td class="text-center">
+                                            <a href="/Orderform_Sales?id=@ord.OrderId&IsPaymentMode=true" target="_blank" class="btn btn-xs btn-success bold">
+                                                <i class="fa fa-credit-card"></i> Pay Balance
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 }
 
 

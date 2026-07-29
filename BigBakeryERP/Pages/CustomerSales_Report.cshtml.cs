@@ -367,9 +367,10 @@ namespace BigBakeryERP.Pages
                 }
             }
 
-            if (reportType == "Normal")
+            if (reportType == "Normal" || reportType == "Cancel")
             {
-                var sqlBuilder = new StringBuilder(@"
+                string cancelCondition = (reportType == "Cancel") ? "AND s.cancelstatus = true" : "AND s.cancelstatus = false";
+                var sqlBuilder = new StringBuilder($@"
                     SELECT  
                         s.salesid,
                         b.""BranchName"" AS branchname,
@@ -420,7 +421,7 @@ namespace BigBakeryERP.Pages
                     WHERE  
                         s.""CompanyId"" = @CompanyId
                         AND s.billdate BETWEEN @FromDate AND @ToDate
-                        AND s.cancelstatus = false
+                        {cancelCondition}
                 ");
 
                 if (!string.IsNullOrEmpty(branchTenantId) && Guid.TryParse(branchTenantId, out var tenantIdVal))
@@ -531,6 +532,7 @@ namespace BigBakeryERP.Pages
                         totalTotal += row.totalAmount;
                     }
 
+                    string reportTitleText = (reportType == "Cancel") ? "Cancelled Customer Sales Report" : "Customer Sales Report";
                     return new JsonResult(new
                     {
                         success = true,
@@ -542,12 +544,12 @@ namespace BigBakeryERP.Pages
                             totalTaxAmount = totalTax,
                             totalAmount = totalTotal
                         },
-                        storeInfo = $"Store : {selectedBranchName} Customer Sales Report from {fromDate:dd/MM/yyyy} to {toDate:dd/MM/yyyy}"
+                        storeInfo = $"Store : {selectedBranchName} {reportTitleText} from {fromDate:dd/MM/yyyy} to {toDate:dd/MM/yyyy}"
                     });
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error generating customer sales report (Normal).");
+                    _logger.LogError(ex, "Error generating customer sales report (Normal/Cancel).");
                     return new JsonResult(new { success = false, message = "An error occurred while generating the report." });
                 }
             }

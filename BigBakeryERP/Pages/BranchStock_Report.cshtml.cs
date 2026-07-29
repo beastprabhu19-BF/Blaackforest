@@ -185,7 +185,7 @@ namespace BigBakeryERP.Pages
                 }
 
                 // Query joins tblstock, tblitems, and tblcategory
-                // We use the fetched TenantIds and CategoryId to filter
+                // Shows positive and negative stocks, excludes zero (0) quantity
                 var sql = @"
                     SELECT 
                         c.category,
@@ -197,7 +197,7 @@ namespace BigBakeryERP.Pages
                     JOIN public.tblitems i ON s.itemid = i.itemid
                     JOIN public.tblcategory c ON s.categoryid = c.categoryid
                     LEFT JOIN public.tbluom u ON (CASE WHEN i.uom ~ '^[0-9]+$' THEN CAST(i.uom AS INTEGER) ELSE NULL END) = u.""UnitId"" AND u.""CompanyId"" = i.""CompanyId""
-                    WHERE s.""TenantId"" = ANY(@TenantIds) AND CAST(s.quantity AS NUMERIC) > 0";
+                    WHERE s.""TenantId"" = ANY(@TenantIds) AND CAST(s.quantity AS NUMERIC) <> 0";
 
                 if (categoryId.HasValue && categoryId.Value > 0)
                 {

@@ -163,6 +163,8 @@
                             data-subcategoryid="@item.SubCategoryId"
                             data-cattype="@item.CatType"
                             data-tax="@item.TaxRate"
+                            data-stock="0"
+                            data-uom="@item.Uom"
                             data-maintenancestock="@item.MaintenanceStock.ToString().ToLower()">
                         @item.ItemName<br />₹ @item.Rate
                     </button>
@@ -368,7 +370,7 @@
                         <button type="button" onclick="holdCurrentBill()" style="background:#191970; color:#fff; border:none; padding:5px 10px;" @(Model.IsBillingDisabled ? "disabled" : null)><i class="fa fa-hand-stop-o"></i> Hold</button>
                         <button type="button" id="btnKOTPrint" style="background:#f0ad4e; color:#fff; border:none; padding:5px 10px;">Print KOT</button>
                         <button type="button" id="btnDiscount" onclick="applyManualDiscount()" style="background:#8e44ad; color:#fff; border:none; padding:5px 10px;" @(Model.IsBillingDisabled ? "disabled" : null)><i class="fa fa-percent"></i> Discount</button>
-                        <button type="button" id="btnCancelBill" onclick="showCancelBillDialog()" style="background:#e74c3c; color:#fff; border:none; padding:5px 10px;" @(Model.IsBillingDisabled ? "disabled" : null)><i class="fa fa-ban"></i> Cancel Bill</button>
+                    @*  <button type="button" id="btnCancelBill" onclick="showCancelBillDialog()" style="background:#e74c3c; color:#fff; border:none; padding:5px 10px;" @(Model.IsBillingDisabled ? "disabled" : null)><i class="fa fa-ban"></i> Cancel Bill</button> *@ 
                         <button type="button" onclick="if (confirm('Are you sure you want to cancel?')) { location.reload(); }" style="background:#d9534f; color:#fff; border:none; padding:5px 10px;">Cancel</button>
                     </div>
                 </div>
@@ -502,6 +504,7 @@
                                  data-cattype="${item.catType}"
                                  data-tax="${item.taxRate}"
                                  data-stock="${item.stockQty}"
+                                 data-uom="${item.uom || ''}"
                                  data-maintenancestock="${item.maintenanceStock}">
                                  <div style="display:flex; justify-content:space-between;">
                                      <span>${item.itemName}</span>
@@ -526,6 +529,8 @@
             var stock = $(this).data("stock");
             var maintenanceStock = $(this).data("maintenancestock");
 
+            var uom = $(this).data("uom") || "";
+
             $("#searchInput").val(selected);
             $("#rateInput").val(rate);
             $("#qtyInput").focus();
@@ -538,7 +543,17 @@
             $("#searchInput").data("cattype", catType);
             $("#searchInput").data("tax", tax);
             $("#searchInput").data("stock", stock);
+            $("#searchInput").data("uom", uom);
             $("#searchInput").data("maintenancestock", maintenanceStock);
+
+            // Configure qtyInput step and min based on UOM
+            if (isKgUom(uom)) {
+                $("#qtyInput").attr({ step: "0.001", min: "0.001" });
+            } else {
+                $("#qtyInput").attr({ step: "1", min: "1" });
+                var curQ = parseFloat($("#qtyInput").val()) || 1;
+                if (curQ % 1 !== 0) $("#qtyInput").val(Math.floor(curQ) || 1);
+            }
 
             // Auto Fill Qty if setting is Yes
             var autoQty = getAutoQty();
@@ -554,13 +569,39 @@
             }
         });
 
-        // --- ENTER KEY ---
-        $("#qtyInput").keypress(function (e) {
-            if (e.which == 13) { // Enter key
+        // Helper to check if UOM is Kg
+        function isKgUom(uom) {
+            if (!uom) return false;
+            var u = uom.toString().trim().toLowerCase();
+            return u === 'kg' || u === 'kgs' || u === 'k.g' || u === 'k.g.' || u === 'kilogram' || u === 'kilograms';
+        }
+
+        // --- QTY INPUT STEP/DECIMAL ENFORCEMENT ---
+        $(document).on("input change", "#qtyInput", function() {
+            var uom = $("#searchInput").data("uom") || "";
+            if (!isKgUom(uom)) {
+                var val = parseFloat($(this).val());
+                if (!isNaN(val) && val % 1 !== 0) {
+                    $(this).val(Math.floor(val) || 1);
+                }
+            }
+        });
+
+        // --- SEARCH INPUT & QTY INPUT ENTER KEY (SELECTS / ADDS ITEM TO ORDER GRID) ---
+        $(document).on("keydown keypress", "#searchInput, #qtyInput", function (e) {
+            if (e.keyCode === 13 || e.which === 13 || e.key === "Enter") {
                 e.preventDefault();
+                e.stopPropagation();
+
+                var $firstItem = $("#searchDropdown .dropdown-item:first");
+                if ($("#searchDropdown").is(":visible") && $firstItem.length > 0) {
+                    $firstItem.trigger("click");
+                    return false;
+                }
+
                 var itemName = $("#searchInput").val();
                 var rate = parseFloat($("#rateInput").val());
-                var qty = parseFloat($("#qtyInput").val());
+                var qty = parseFloat($("#qtyInput").val()) || 1;
                 var categoryId = $("#searchInput").data("categoryid");
                 var itemId = $("#searchInput").data("itemid");
                 var subCategoryId = $("#searchInput").data("subcategoryid");
@@ -568,7 +609,23 @@
                 var tax = $("#searchInput").data("tax");
                 var stock = $("#searchInput").data("stock");
                 var maintenanceStock = $("#searchInput").data("maintenancestock");
-                addItemToOrder(itemName, rate, qty, categoryId, itemId, subCategoryId, catType, tax, stock, maintenanceStock);
+                var uom = $("#searchInput").data("uom");
+
+                if (itemName && !isNaN(rate) && itemId) {
+                    addItemToOrder(itemName, rate, qty, categoryId, itemId, subCategoryId, catType, tax, stock, maintenanceStock, uom);
+                }
+                return false;
+            }
+        });
+
+        // --- DISABLE ENTER KEY ON BILLING SCREEN (EXCEPT SEARCH & QTY INPUTS) ---
+        $(document).on("keydown keypress", function (e) {
+            if (e.keyCode === 13 || e.which === 13 || e.key === "Enter") {
+                if ($(e.target).is("#searchInput, #qtyInput")) {
+                    return;
+                }
+                e.preventDefault();
+                return false;
             }
         });
 
@@ -586,31 +643,20 @@
         }
 
         // --- ADD ITEM FUNCTION (With Validation) ---
-        function addItemToOrder(itemName, rate, qty, categoryId, itemId, subCategoryId, catType, tax, stock, maintenanceStock) {
-            console.log("addItemToOrder called with parameters:", {
-                itemName: itemName,
-                rate: rate,
-                qty: qty,
-                categoryId: categoryId,
-                itemId: itemId,
-                subCategoryId: subCategoryId,
-                catType: catType,
-                tax: tax,
-                stock: stock,
-                maintenanceStock: maintenanceStock
-            });
-
+        function addItemToOrder(itemName, rate, qty, categoryId, itemId, subCategoryId, catType, tax, stock, maintenanceStock, uom) {
             itemName = (itemName !== undefined && itemName !== null && itemName !== "") ? itemName : $("#searchInput").val();
             rate = (rate !== undefined && rate !== null && !isNaN(parseFloat(rate))) ? parseFloat(rate) : parseFloat($("#rateInput").val());
             qty = (qty !== undefined && qty !== null && !isNaN(parseFloat(qty))) ? parseFloat(qty) : parseFloat($("#qtyInput").val());
             stock = stock !== undefined ? parseFloat(stock) : 0;
+            uom = uom !== undefined ? uom : ($("#searchInput").data("uom") || "");
 
-            console.log("addItemToOrder parsed/resolved parameters:", {
-                itemName: itemName,
-                rate: rate,
-                qty: qty,
-                stock: stock
-            });
+            var isKg = isKgUom(uom);
+
+            // Disallow decimal values for non-Kg items
+            if (!isKg && !isNaN(qty) && qty % 1 !== 0) {
+                qty = Math.floor(qty);
+                if (qty < 1) qty = 1;
+            }
 
             // maintenanceStock: true = stock-tracked, false = no stock check needed
             var trackStock = (maintenanceStock === true || maintenanceStock === 'true');
@@ -632,6 +678,10 @@
             if (existingRow) {
                 var currentQty = parseFloat(existingRow.find(".order-item-qty").val());
                 var newQty = currentQty + qty;
+
+                if (!isKg && newQty % 1 !== 0) {
+                    newQty = Math.floor(newQty);
+                }
 
                 // *** STOCK VALIDATION FOR UPDATE (only if stock-tracked) ***
                 if (trackStock && newQty > stock) {
@@ -670,13 +720,16 @@
             var amount = rate * qty;
             var rowCount = $("#orderTableBody tr").length + 1;
             var stockDisplay = trackStock ? stock : '-';
+            var stepVal = isKg ? "0.001" : "1";
+            var minVal = isKg ? "0.001" : "1";
 
-            // Added data-itemid and data-maintenancestock to the row
+            // Added data-itemid, data-maintenancestock and data-uom to the row
             var newRow = `
-                <tr style="height:35px; background:#ffffff;" data-index="${transSalesIndex}" data-stock="${stock}" data-itemid="${itemId}" data-maintenancestock="${trackStock}">
+                <tr style="height:35px; background:#ffffff;" data-index="${transSalesIndex}" data-stock="${stock}" data-itemid="${itemId}" data-maintenancestock="${trackStock}" data-uom="${uom}">
                     <td>${rowCount}</td>
                     <td>${itemName}</td>
-                    <td>${stockDisplay}</td> <td><input type="number" class="order-item-qty" value="${qty}" min="0.001" step="0.001" style="width:60px; text-align:center;" /></td>
+                    <td>${stockDisplay}</td>
+                    <td><input type="number" class="order-item-qty" value="${qty}" min="${minVal}" step="${stepVal}" style="width:60px; text-align:center;" /></td>
                     <td>${rate.toFixed(getRatePrecision())}</td>
                     <td>${amount.toFixed(getRatePrecision())}</td>
                     <td>
@@ -716,18 +769,6 @@
 
         // --- GRID BUTTON CLICK ---
         $(document).on("click", ".item-button", function () {
-            console.log("Grid item button clicked. Raw data attributes:", {
-                itemname: $(this).data("itemname"),
-                rate: $(this).data("rate"),
-                categoryid: $(this).data("categoryid"),
-                itemid: $(this).data("itemid"),
-                subcategoryid: $(this).data("subcategoryid"),
-                cattype: $(this).data("cattype"),
-                tax: $(this).data("tax"),
-                stock: $(this).data("stock"),
-                maintenancestock: $(this).data("maintenancestock")
-            });
-
             var itemName = $(this).data("itemname");
             var rate = parseFloat($(this).data("rate"));
             var categoryId = $(this).data("categoryid");
@@ -737,6 +778,7 @@
             var tax = parseFloat($(this).data("tax"));
             var stock = parseFloat($(this).data("stock")) || 0;
             var maintenanceStock = $(this).data("maintenancestock");
+            var uom = $(this).data("uom") || "";
 
             // Populate and synchronize the input fields before validation
             $("#searchInput").val(itemName);
@@ -750,22 +792,41 @@
             $("#searchInput").data("cattype", catType);
             $("#searchInput").data("tax", tax);
             $("#searchInput").data("stock", stock);
+            $("#searchInput").data("uom", uom);
             $("#searchInput").data("maintenancestock", maintenanceStock);
 
-            addItemToOrder(itemName, rate, 1, categoryId, itemId, subCategoryId, catType, tax, stock, maintenanceStock);
+            // Configure qtyInput step and min based on UOM
+            if (isKgUom(uom)) {
+                $("#qtyInput").attr({ step: "0.001", min: "0.001" });
+            } else {
+                $("#qtyInput").attr({ step: "1", min: "1" });
+                var curQ = parseFloat($("#qtyInput").val()) || 1;
+                if (curQ % 1 !== 0) $("#qtyInput").val(Math.floor(curQ) || 1);
+            }
+
+            addItemToOrder(itemName, rate, 1, categoryId, itemId, subCategoryId, catType, tax, stock, maintenanceStock, uom);
         });
 
         // --- QTY CHANGE VALIDATION ---
-        $(document).on("change", ".order-item-qty", function () {
+        $(document).on("input change", ".order-item-qty", function () {
             var $row = $(this).closest("tr");
             var newQty = parseFloat($(this).val());
             var stock = parseFloat($row.data("stock"));
             var trackStock = $row.data("maintenancestock") === true || $row.data("maintenancestock") === 'true';
+            var uom = $row.data("uom") || "";
+            var isKg = isKgUom(uom);
 
             if (isNaN(newQty) || newQty <= 0) {
                 alert("Quantity must be a positive number.");
                 $(this).val(1);
                 newQty = 1;
+            }
+
+            // Disallow decimal values for non-Kg items
+            if (!isKg && newQty % 1 !== 0) {
+                newQty = Math.floor(newQty);
+                if (newQty < 1) newQty = 1;
+                $(this).val(newQty);
             }
 
             // *** STOCK CHECK ON CHANGE (only if stock-tracked) ***
@@ -887,6 +948,7 @@
                         data-cattype="${item.catType}"
                         data-tax="${item.taxRate}"
                         data-stock="${item.stockQty}"
+                        data-uom="${item.uom || ''}"
                         data-maintenancestock="${item.maintenanceStock}"> ${item.itemName}<br/>₹ ${item.rate}
                         ${stockDisplay}
                     </button>`;

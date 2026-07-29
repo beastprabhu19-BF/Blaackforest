@@ -1,0 +1,252 @@
+@page
+@model BigBakeryERP.Pages.FinalSettlementPendingOrders_ReportModel
+@{
+    ViewData["Title"] = "Settlement Pending Orders Audit Report";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <style>
+        .portlet {
+            margin-bottom: 25px;
+            border: 1px solid #e7ecf1;
+            border-radius: 4px;
+            background-color: #fff;
+        }
+        .portlet.box.red {
+            border: 1px solid #e7505a;
+        }
+        .portlet.box.red > .portlet-title {
+            background-color: #e7505a;
+            color: #fff;
+        }
+        .portlet > .portlet-title {
+            padding: 0 15px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e7ecf1;
+        }
+        .portlet > .portlet-title > .caption {
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .portlet-body {
+            padding: 15px;
+        }
+        .card-stat {
+            border-radius: 4px;
+            padding: 12px 15px;
+            color: #fff;
+            margin-bottom: 15px;
+        }
+        .card-stat-red { background-color: #d9534f; }
+        .card-stat-blue { background-color: #337ab7; }
+        .audit-card {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            background: #fafafa;
+        }
+        .audit-header {
+            background: #f0f0f0;
+            padding: 10px 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #ddd;
+        }
+        .orders-table {
+            width: 100%;
+            margin: 0;
+            background: #fff;
+        }
+        .orders-table th {
+            background: #e9ecef;
+            font-size: 12px;
+        }
+        .orders-table td {
+            font-size: 12px;
+        }
+    </style>
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="portlet box red">
+            <div class="portlet-title">
+                <div class="caption">
+                    <i class="fa fa-exclamation-triangle"></i> Settlement Pending Orders Audit Report
+                </div>
+            </div>
+            <div class="portlet-body">
+                <!-- Filters -->
+                <form id="filterForm" class="row g-3 align-items-center mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">From Date</label>
+                        <input type="date" id="txtFromDate" class="form-control" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">To Date</label>
+                        <input type="date" id="txtToDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                    @if (Model.IsAdmin)
+                    {
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Branch</label>
+                            <select id="selBranch" class="form-control">
+                                <option value="">-- All Branches --</option>
+                                @foreach (var b in Model.Branches)
+                                {
+                                    <option value="@b.TenantId">@b.BranchName</option>
+                                }
+                            </select>
+                        </div>
+                    }
+                    <div class="col-md-3 d-flex align-items-end gap-2" style="padding-top: 24px;">
+                        <button type="button" id="btnSearch" class="btn btn-primary">
+                            <i class="fa fa-search"></i> Search
+                        </button>
+                        <button type="button" id="btnPrint" class="btn btn-secondary" onclick="window.print();">
+                            <i class="fa fa-print"></i> Print
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Statistics Cards -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="card-stat card-stat-blue">
+                            <div style="font-size: 13px;">Total Audit Logs Captured</div>
+                            <div style="font-size: 22px; font-weight: bold;" id="lblTotalLogs">0</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card-stat card-stat-red">
+                            <div style="font-size: 13px;">Total Unpaid Balance Tracked</div>
+                            <div style="font-size: 22px; font-weight: bold;" id="lblTotalUnpaid">₹0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audit Entries List -->
+                <div id="auditResultsContainer">
+                    <div class="text-center text-muted p-4">Select date range and click Search to view audit history.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            loadAuditData();
+
+            $('#btnSearch').click(function () {
+                loadAuditData();
+            });
+
+            function loadAuditData() {
+                var fromDate = $('#txtFromDate').val();
+                var toDate = $('#txtToDate').val();
+                var branchId = $('#selBranch').val() || '';
+
+                $('#auditResultsContainer').html('<div class="text-center p-4"><i class="fa fa-spinner fa-spin fa-2x"></i><br/>Loading audit logs...</div>');
+
+                $.ajax({
+                    url: '/FinalSettlementPendingOrders_Report?handler=ReportData',
+                    type: 'GET',
+                    data: {
+                        fromDate: fromDate,
+                        toDate: toDate,
+                        selectedBranchId: branchId
+                    },
+                    success: function (res) {
+                        if (res.success) {
+                            renderAuditLogs(res.logs);
+                        } else {
+                            $('#auditResultsContainer').html('<div class="alert alert-danger">' + res.message + '</div>');
+                        }
+                    },
+                    error: function () {
+                        $('#auditResultsContainer').html('<div class="alert alert-danger">Error fetching audit logs.</div>');
+                    }
+                });
+            }
+
+            function renderAuditLogs(logs) {
+                var container = $('#auditResultsContainer');
+                container.empty();
+
+                if (!logs || logs.length === 0) {
+                    container.html('<div class="alert alert-info text-center">No attender audit records found for this period.</div>');
+                    $('#lblTotalLogs').text('0');
+                    $('#lblTotalUnpaid').text('₹0.00');
+                    return;
+                }
+
+                $('#lblTotalLogs').text(logs.length);
+                var grandTotalUnpaid = 0;
+
+                logs.forEach(function (log) {
+                    grandTotalUnpaid += log.unpaidTotalBalance || 0;
+
+                    var ordersHtml = '';
+                    if (log.orders && log.orders.length > 0) {
+                        log.orders.forEach(function (o, idx) {
+                            var orderNoVal = o.orderNo || o.OrderNo || o.bookNo || o.BookNo || o.orderId || o.OrderId || 'N/A';
+                            var totalAmtVal = o.totalAmount !== undefined ? o.totalAmount : (o.TotalAmount !== undefined ? o.TotalAmount : 0);
+                            var balanceVal = o.balanceToBePaid !== undefined ? o.balanceToBePaid : (o.BalanceToBePaid !== undefined ? o.BalanceToBePaid : (o.balanceAmount !== undefined ? o.balanceAmount : (o.BalanceAmount !== undefined ? o.BalanceAmount : 0)));
+
+                            ordersHtml += `
+                                <tr>
+                                    <td class="text-center">${idx + 1}</td>
+                                    <td><strong>${orderNoVal}</strong></td>
+                                    <td class="text-end">₹${parseFloat(totalAmtVal || 0).toFixed(2)}</td>
+                                    <td class="text-end text-danger font-bold">₹${parseFloat(balanceVal || 0).toFixed(2)}</td>
+                                </tr>`;
+                        });
+                    } else {
+                        ordersHtml = '<tr><td colspan="4" class="text-center text-muted">No snapshot details recorded.</td></tr>';
+                    }
+
+                    var cardHtml = `
+                        <div class="audit-card mb-3">
+                            <div class="audit-header">
+                                <div>
+                                    <i class="fa fa-user-circle"></i> Attender: <span class="text-primary">${log.attemptedBy}</span> 
+                                    <span class="ms-3 text-muted"><i class="fa fa-clock-o"></i> ${log.attemptedAt}</span>
+                                </div>
+                                <div>
+                                    <span class="badge bg-secondary me-2">${log.branchName}</span>
+                                    <span class="badge bg-danger">Unpaid Orders: ${log.unpaidCount} (Total: ₹${parseFloat(log.unpaidTotalBalance || 0).toFixed(2)})</span>
+                                </div>
+                            </div>
+                            <div class="p-2">
+                                <table class="table table-bordered table-sm orders-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 40px;" class="text-center">#</th>
+                                            <th>Order No / Book No</th>
+                                            <th style="text-align: right; width: 150px;">Total Amount</th>
+                                            <th style="text-align: right; width: 180px;">Balance to be Paid</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${ordersHtml}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>`;
+                    container.append(cardHtml);
+                });
+
+                $('#lblTotalUnpaid').text('₹' + grandTotalUnpaid.toFixed(2));
+            }
+        });
+    </script>
+}

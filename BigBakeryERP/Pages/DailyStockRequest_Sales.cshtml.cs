@@ -223,6 +223,7 @@ namespace BigBakeryERP.Pages
                     FROM public.tblcategory 
                     WHERE ""CompanyId"" = @CompanyId 
                       AND ""ProductionType"" = @PType
+                      AND COALESCE(""IsActive"", 'Y') NOT IN ('N', 'false', '0')
                     ORDER BY ""category"";";
 
                 await using var cmd = new NpgsqlCommand(sql, con);
@@ -339,7 +340,7 @@ namespace BigBakeryERP.Pages
                 await con.OpenAsync();
                 // Default to 'P' for initial load if not specified, or just load all? 
                 // User logic implies strict separation, so let's default to 'P'
-                const string sql = @"SELECT ""categoryid"", ""category"" FROM public.tblcategory WHERE ""CompanyId"" = @CompanyId AND ""ProductionType"" = 'P' ORDER BY ""category"";";
+                const string sql = @"SELECT ""categoryid"", ""category"" FROM public.tblcategory WHERE ""CompanyId"" = @CompanyId AND ""ProductionType"" = 'P' AND COALESCE(""IsActive"", 'Y') NOT IN ('N', 'false', '0') ORDER BY ""category"";";
                 await using var cmd = new NpgsqlCommand(sql, con);
                 cmd.Parameters.AddWithValue("@CompanyId", companyId);
                 await using var reader = await cmd.ExecuteReaderAsync();
@@ -522,6 +523,7 @@ namespace BigBakeryERP.Pages
                     
                     WHERE i.""CompanyId"" = @CompanyId
                     AND c.""ProductionType"" = @PType
+                    AND COALESCE(i.isactive, true) = true
                 ");        
                 if (categoryId > 0) sqlBuilder.Append(@" AND i.""categoryid"" = @CategoryId");
                 sqlBuilder.Append(@" ORDER BY i.""itemname"";");
@@ -737,6 +739,7 @@ namespace BigBakeryERP.Pages
                         AND i.""itemid"" = bd.""ItemId""
                     WHERE i.""CompanyId"" = @CompanyId
                     AND c.""ProductionType"" = @PType
+                    AND COALESCE(i.isactive, true) = true
                 ");        
                 if (categoryId.HasValue && categoryId.Value > 0) sqlBuilder.Append(@" AND i.""categoryid"" = @CategoryId");
                 sqlBuilder.Append(@" ORDER BY i.""itemname"";");

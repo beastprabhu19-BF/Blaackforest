@@ -211,12 +211,10 @@
                 padding: 0 !important;
                 min-width: 100% !important;
             }
-
             /* Hide layout elements */
             .page-sidebar-wrapper, .page-header, .page-footer, .page-logo, .page-top, .no-print, .page-sidebar {
                 display: none !important;
             }
-
             /* Force metronic wrappers to take full width and remove side margins */
             .page-container {
                 margin: 0 !important;
@@ -231,13 +229,13 @@
                 float: none !important;
             }
 
-            .page-content-wrapper .page-content, .page-content {
-                margin: 0 !important;
-                margin-left: 0 !important;
-                padding: 0 !important;
-                width: 100% !important;
-                min-height: auto !important;
-            }
+                .page-content-wrapper .page-content, .page-content {
+                    margin: 0 !important;
+                    margin-left: 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
+                    min-height: auto !important;
+                }
 
             .print-only {
                 display: block !important;
@@ -340,6 +338,10 @@
                                 <div class="form-check form-check-inline">
                                     <input class="form-check-input" type="radio" name="reportMode" id="modeSummary" value="Summary">
                                     <label class="form-check-label" for="modeSummary">Summary</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="reportMode" id="modeCancel" value="Cancel">
+                                    <label class="form-check-label" for="modeCancel">Cancel Order form report</label>
                                 </div>
                             </div>
                         </div>
@@ -598,10 +600,18 @@
                 });
             });
 
+            var previousReportMode = $('input[name="reportMode"]:checked').val() || 'Detailed';
+
             // 2. Radio button click
             $('input[name="reportMode"]').on('change', function() {
-                // Don't re-run the AJAX. Just re-calculate and redraw the summary table.
-                updateSummaryDisplay();
+                var currentMode = $(this).val();
+                if (currentMode === 'Cancel' || previousReportMode === 'Cancel') {
+                    previousReportMode = currentMode;
+                    $('#btnGenerate').trigger('click');
+                } else {
+                    previousReportMode = currentMode;
+                    updateSummaryDisplay();
+                }
             });
 
             // 3. "Print" Button Click
@@ -611,9 +621,13 @@
                 var now = new Date();
                 var dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
                 var timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                
+
                 $('#print-branch-display').text("Branch: " + branchText);
                 $('#print-date-display').text("Generated on: " + dateStr + " " + timeStr);
+
+                var reportMode = $('input[name="reportMode"]:checked').val();
+                var reportTitle = (reportMode === "Cancel") ? "Cancelled Sales Order Report" : "Sales Order Report";
+                $('.print-only h4').text(reportTitle);
 
                 window.print();
             });

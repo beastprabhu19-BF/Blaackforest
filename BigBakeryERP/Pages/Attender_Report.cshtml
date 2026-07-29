@@ -23,17 +23,17 @@
             overflow: hidden;
         }
 
-        .portlet.box.red {
-            border: 1px solid #e7505a;
-        }
+            .portlet.box.red {
+                border: 1px solid #e7505a;
+            }
 
-        .portlet.box.red > .portlet-title {
-            background-color: #e7505a;
-            color: #fff;
-            padding: 12px 20px;
-            display: flex;
-            align-items: center;
-        }
+                .portlet.box.red > .portlet-title {
+                    background-color: #e7505a;
+                    color: #fff;
+                    padding: 12px 20px;
+                    display: flex;
+                    align-items: center;
+                }
 
         .caption {
             font-size: 16px;
@@ -61,11 +61,11 @@
             width: 100%;
         }
 
-        .form-control-sm:focus, .form-select-sm:focus {
-            border-color: #e7505a;
-            box-shadow: 0 0 0 0.2rem rgba(231, 80, 90, 0.25);
-            outline: none;
-        }
+            .form-control-sm:focus, .form-select-sm:focus {
+                border-color: #e7505a;
+                box-shadow: 0 0 0 0.2rem rgba(231, 80, 90, 0.25);
+                outline: none;
+            }
 
         /* --- KPI Summary Cards --- */
         .kpi-container {
@@ -87,14 +87,22 @@
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
-        .kpi-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(0,0,0,0.05);
-        }
+            .kpi-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 12px rgba(0,0,0,0.05);
+            }
 
-        .kpi-card.kpi-counter { border-left-color: #32c5d2; }
-        .kpi-card.kpi-orders { border-left-color: #8E44AD; }
-        .kpi-card.kpi-total { border-left-color: #e7505a; }
+            .kpi-card.kpi-counter {
+                border-left-color: #32c5d2;
+            }
+
+            .kpi-card.kpi-orders {
+                border-left-color: #8E44AD;
+            }
+
+            .kpi-card.kpi-total {
+                border-left-color: #e7505a;
+            }
 
         .kpi-title {
             font-size: 1.1rem;
@@ -191,9 +199,11 @@
         <div class="print-only mb-4">
             <div style="text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px;">
                 <h2 style="font-weight: bold; margin: 0; text-transform: uppercase;">Attender Performance Report</h2>
-                <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 1.1rem;">
+                <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 1.1rem; flex-wrap: wrap; gap: 10px;">
                     <div><strong>Branch:</strong> <span id="print-branch-name"></span></div>
                     <div><strong>Attender:</strong> <span id="print-attender-name"></span></div>
+                    <div><strong>Category:</strong> <span id="print-category-name"></span></div>
+                    <div><strong>Item:</strong> <span id="print-item-name"></span></div>
                     <div><strong>Duration:</strong> <span id="print-duration"></span></div>
                     <div><strong>Printed:</strong> <span id="print-date-time"></span></div>
                 </div>
@@ -231,6 +241,18 @@
                                     </label>
                                 </div>
                             }
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Select Category</label>
+                            <select id="filter-category" name="categoryId" class="form-control form-control-sm form-select-sm" asp-items="Model.Categories">
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Select Item</label>
+                            <select id="filter-item" name="itemId" class="form-control form-control-sm form-select-sm" asp-items="Model.Items">
+                            </select>
                         </div>
 
                         <div class="col-md-3">
@@ -295,22 +317,24 @@
                     <table class="table table-striped table-bordered table-hover" id="report-table">
                         <thead>
                             <tr>
-                                <th style="width: 5%">S.No</th>
-                                <th style="width: 10%">Code</th>
-                                <th style="width: 25%">Attender Name</th>
-                                <th style="width: 15%">Branch</th>
-                                <th class="text-end" style="width: 10%">Counter Bills</th>
-                                <th class="text-end" style="width: 12%">Counter Sales (₹)</th>
-                                <th class="text-end" style="width: 10%">Cake Orders</th>
-                                <th class="text-end" style="width: 12%">Cake Orders (₹)</th>
-                                <th class="text-end" style="width: 15%">Total Value (₹)</th>
+                                <th style="width: 4%">S.No</th>
+                                <th style="width: 8%">Code</th>
+                                <th style="width: 18%">Attender Name</th>
+                                <th style="width: 12%">Branch</th>
+                                <th style="width: 12%">Category</th>
+                                <th style="width: 12%">Item</th>
+                                <th class="text-end" style="width: 7%">Counter Bills</th>
+                                <th class="text-end" style="width: 8%">Counter Sales (₹)</th>
+                                <th class="text-end" style="width: 7%">Cake Orders</th>
+                                <th class="text-end" style="width: 8%">Cake Orders (₹)</th>
+                                <th class="text-end" style="width: 9%">Total Value (₹)</th>
                             </tr>
                         </thead>
                         <tbody id="report-table-body">
                         </tbody>
                         <tfoot>
                             <tr class="fw-bold" style="background-color: #f1f1f1;">
-                                <td colspan="4" class="text-end">Grand Total:</td>
+                                <td colspan="6" class="text-end">Grand Total:</td>
                                 <td class="text-end" id="foot-counter-bills">0</td>
                                 <td class="text-end" id="foot-counter-sales">₹0.00</td>
                                 <td class="text-end" id="foot-cake-orders">0</td>
@@ -333,7 +357,7 @@
             // Function to update controls and dropdown states
             function updateControlsState() {
                 var selectedBranch = $('#filter-branch').val();
-                
+
                 // Show/hide branch breakdown checkbox (if Admin)
                 if (!selectedBranch) {
                     $('#div-branch-breakdown').show();
@@ -345,7 +369,7 @@
                 // Filter attenders dropdown
                 $('#filter-attender option').each(function() {
                     var tenants = $(this).attr('data-tenant');
-                    
+
                     if (!tenants || !selectedBranch) {
                         $(this).show();
                     } else {
@@ -373,6 +397,24 @@
             // Initial trigger
             updateControlsState();
 
+            // Cascading Item filter when Category changes
+            $('#filter-category').on('change', function() {
+                var catId = $(this).val();
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=LoadItemsByCategory',
+                    data: { categoryId: catId },
+                    success: function(items) {
+                        var $itemSelect = $('#filter-item');
+                        $itemSelect.empty();
+                        $itemSelect.append('<option value="">All Items</option>');
+                        $.each(items, function(i, item) {
+                            $itemSelect.append(`<option value="${item.id}">${item.name}</option>`);
+                        });
+                    }
+                });
+            });
+
             // Generate Report Click Handler
             $('#btnGenerate').on('click', function() {
                 var $btn = $(this);
@@ -383,6 +425,8 @@
 
                 var branchId = $('#filter-branch').val();
                 var attCode = $('#filter-attender').val();
+                var categoryId = $('#filter-category').val();
+                var itemId = $('#filter-item').val();
                 var fromDate = $('#filter-from-date').val();
                 var toDate = $('#filter-to-date').val();
                 var branchBreakdown = $('#chk-branch-breakdown').is(':checked');
@@ -390,9 +434,11 @@
                 $.ajax({
                     type: 'GET',
                     url: '?handler=ReportData',
-                    data: { 
-                        branchTenantId: branchId, 
+                    data: {
+                        branchTenantId: branchId,
                         attCode: attCode,
+                        categoryId: categoryId,
+                        itemId: itemId,
                         fromDate: fromDate,
                         toDate: toDate,
                         branchBreakdown: branchBreakdown
@@ -435,7 +481,7 @@
                 var grandTotalSales = 0.0;
 
                 if (!rows || rows.length === 0) {
-                    $tbody.html('<tr><td colspan="9" class="text-center">No performance data found for the selected filters.</td></tr>');
+                    $tbody.html('<tr><td colspan="11" class="text-center">No performance data found for the selected filters.</td></tr>');
                     updateKPIs(0, 0, 0, 0, 0, 0);
                     updateFooters(0, 0, 0, 0, 0);
                     return;
@@ -443,7 +489,7 @@
 
                 $.each(rows, function(i, row) {
                     var sNo = i + 1;
-                    
+
                     grandTotalCounterBills += row.billsCount;
                     grandTotalCounterSales += row.billsAmount;
                     grandTotalCakeOrders += row.ordersCount;
@@ -456,6 +502,8 @@
                             <td>${row.code || 'N/A'}</td>
                             <td class="fw-bold">${row.name}</td>
                             <td>${row.branchName || 'N/A'}</td>
+                            <td>${row.categoryName || 'All Categories'}</td>
+                            <td>${row.itemName || 'All Items'}</td>
                             <td class="text-end">${row.billsCount}</td>
                             <td class="text-end">₹${row.billsAmount.toFixed(2)}</td>
                             <td class="text-end">${row.ordersCount}</td>
@@ -504,6 +552,14 @@
                 var attName = $("#filter-attender option:selected").text();
                 if(attName === "" || attName === "-- All Attenders --") attName = "All Attenders";
                 $('#print-attender-name').text(attName);
+
+                var catName = $("#filter-category option:selected").text();
+                if(catName === "" || catName === "All Categories") catName = "All Categories";
+                $('#print-category-name').text(catName);
+
+                var itemName = $("#filter-item option:selected").text();
+                if(itemName === "" || itemName === "All Items") itemName = "All Items";
+                $('#print-item-name').text(itemName);
 
                 var fromDate = $('#filter-from-date').val();
                 var toDate = $('#filter-to-date').val();

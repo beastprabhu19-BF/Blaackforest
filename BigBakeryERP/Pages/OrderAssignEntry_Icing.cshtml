@@ -443,7 +443,7 @@
                             <table class="table table-bordered table-striped align-middle" id="ordersTable">
                                 <thead>
                                     <tr>
-                                        <th style="min-width:60px; width:60px;">Preview</th>
+                                        <th style="min-width:60px; width:60px;" class="text-center">Action</th>
                                         <th style="min-width:80px;">Branch</th>
                                         <th style="min-width:60px;">BookNo</th>
                                         <th style="min-width:60px;">OrderNo</th>
@@ -475,9 +475,34 @@
                                                 data-delivery-date="@order.DeliveryDate.ToString("yyyy-MM-dd")"
                                                 class="order-header-row">
                                                 <td class="text-center">
-                                                    <button type="button" class="btn btn-sm btn-primary btn-preview" data-order-id="@order.OrderId">
-                                                        <i class="fa fa-eye"></i>
-                                                    </button>
+                                                    <div class="dropdown">
+                                                        <button class="btn btn-sm btn-light border p-1 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Actions" style="width:30px; height:30px; border-radius:50%; line-height:1;">
+                                                            <i class="fa fa-ellipsis-v"></i>
+                                                        </button>
+                                                        <ul class="dropdown-menu dropdown-menu-start shadow-sm" style="font-size: 1.2rem; z-index: 1050; min-width: 160px;">
+                                                            <li>
+                                                                <a class="dropdown-item btn-action-view-image py-2" href="#" data-order-id="@order.OrderId">
+                                                                    <i class="fa fa-image text-primary me-2"></i> View Image
+                                                                </a>
+                                                            </li>
+                                                            <li>
+                                                                <a class="dropdown-item btn-action-download-image py-2" href="#" data-order-id="@order.OrderId">
+                                                                    <i class="fa fa-download text-success me-2"></i> Download Image
+                                                                </a>
+                                                            </li>
+                                                            <li><hr class="dropdown-divider my-1"></li>
+                                                            <li>
+                                                                <a class="dropdown-item btn-action-play-audio py-2" href="#" data-order-id="@order.OrderId">
+                                                                    <i class="fa fa-volume-up text-danger me-2"></i> Play Audio
+                                                                </a>
+                                                            </li>
+                                                            <li>
+                                                                <a class="dropdown-item btn-action-download-audio py-2" href="#" data-order-id="@order.OrderId">
+                                                                    <i class="fa fa-file-audio-o text-warning me-2"></i> Download Audio
+                                                                </a>
+                                                            </li>
+                                                        </ul>
+                                                    </div>
                                                 </td>
                                                 <td>@order.BranchName</td>
                                                 <td>@order.BookNo</td>
@@ -677,6 +702,31 @@
         </div>
     </div>
 
+    <!-- Image Preview Modal -->
+    <div id="image-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); z-index: 9998;" onclick="$('#image-modal-overlay, #image-modal').hide();"></div>
+    <div id="image-modal" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; border-radius: 6px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 9999; width: 550px; max-width: 95%;">
+        <div style="background-color: #0d6efd; color: white; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-radius: 6px 6px 0 0;">
+            <h5 style="margin: 0; font-size: 16px; font-weight: 600;"><i class="fa fa-image me-2"></i> Order Reference Images</h5>
+            <button type="button" onclick="$('#image-modal-overlay, #image-modal').hide();" style="background: none; border: none; color: white; font-size: 22px; cursor: pointer; line-height: 1;">&times;</button>
+        </div>
+        <div id="image-modal-body" style="padding: 20px; text-align: center; max-height: 500px; overflow-y: auto;">
+            <!-- Images injected here -->
+        </div>
+    </div>
+
+    <!-- Audio Player Modal -->
+    <div id="audio-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); z-index: 9998;" onclick="$('#audio-modal-overlay, #audio-modal').hide(); $('#modalAudioPlayer')[0].pause();"></div>
+    <div id="audio-modal" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; border-radius: 6px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 9999; width: 450px; max-width: 90%;">
+        <div style="background-color: #e7505a; color: white; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-radius: 6px 6px 0 0;">
+            <h5 style="margin: 0; font-size: 16px; font-weight: 600;"><i class="fa fa-microphone me-2"></i> Voice Instruction Playback</h5>
+            <button type="button" onclick="$('#audio-modal-overlay, #audio-modal').hide(); $('#modalAudioPlayer')[0].pause();" style="background: none; border: none; color: white; font-size: 22px; cursor: pointer; line-height: 1;">&times;</button>
+        </div>
+        <div style="padding: 25px; text-align: center;">
+            <p class="text-muted mb-3" style="font-size: 14px;">Listen to recorded order voice instructions:</p>
+            <audio id="modalAudioPlayer" controls style="width: 100%; height: 42px;"></audio>
+        </div>
+    </div>
+
     <!-- Bootstrap Bundle (includes Popper) for Modal - REMOVED -->
 
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -825,6 +875,112 @@
                     },
                     complete: function () {
                         $button.prop('disabled', false);
+                    }
+                });
+            });
+
+            // 1. View Image Handler
+            $(document).on('click', '.btn-action-view-image', function (e) {
+                e.preventDefault();
+                var orderId = $(this).data('order-id');
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=OrderMedia&orderId=' + orderId,
+                    dataType: 'json',
+                    success: function (res) {
+                        if (res && res.success && res.images && res.images.length > 0) {
+                            var html = '';
+                            res.images.forEach(function (imgSrc) {
+                                html += '<div class="mb-3 border p-2 rounded"><img src="' + imgSrc + '" class="img-fluid rounded" style="max-height: 350px; object-fit: contain;" /><br/><a href="' + imgSrc + '" target="_blank" class="btn btn-sm btn-outline-primary mt-2"><i class="fa fa-external-link me-1"></i> Open Full Image</a></div>';
+                            });
+                            $('#image-modal-body').html(html);
+                            $('#image-modal-overlay, #image-modal').show();
+                        } else {
+                            alert('No reference image available for this order.');
+                        }
+                    },
+                    error: function () {
+                        alert('Error fetching order image.');
+                    }
+                });
+            });
+
+            // 2. Download Image Handler
+            $(document).on('click', '.btn-action-download-image', function (e) {
+                e.preventDefault();
+                var orderId = $(this).data('order-id');
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=OrderMedia&orderId=' + orderId,
+                    dataType: 'json',
+                    success: function (res) {
+                        if (res && res.success && res.images && res.images.length > 0) {
+                            res.images.forEach(function (imgSrc, idx) {
+                                var a = document.createElement('a');
+                                a.href = imgSrc;
+                                a.download = 'order_' + orderId + '_img_' + (idx + 1);
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                            });
+                        } else {
+                            alert('No reference image available to download.');
+                        }
+                    },
+                    error: function () {
+                        alert('Error fetching order image for download.');
+                    }
+                });
+            });
+
+            // 3. Play Audio Handler
+            $(document).on('click', '.btn-action-play-audio', function (e) {
+                e.preventDefault();
+                var orderId = $(this).data('order-id');
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=OrderMedia&orderId=' + orderId,
+                    dataType: 'json',
+                    success: function (res) {
+                        if (res && res.success && res.audio) {
+                            var player = $('#modalAudioPlayer')[0];
+                            player.src = res.audio;
+                            $('#audio-modal-overlay, #audio-modal').show();
+                            player.play().catch(function(){});
+                        } else {
+                            alert('No voice message recorded for this order.');
+                        }
+                    },
+                    error: function () {
+                        alert('Error fetching order voice audio.');
+                    }
+                });
+            });
+
+            // 4. Download Audio Handler
+            $(document).on('click', '.btn-action-download-audio', function (e) {
+                e.preventDefault();
+                var orderId = $(this).data('order-id');
+                $.ajax({
+                    type: 'GET',
+                    url: '?handler=OrderMedia&orderId=' + orderId,
+                    dataType: 'json',
+                    success: function (res) {
+                        if (res && res.success && res.audio) {
+                            var ext = res.audio.substring(res.audio.lastIndexOf('.'));
+                            if (!ext) ext = '.wav';
+                            var a = document.createElement('a');
+                            a.href = res.audio;
+                            a.download = 'voice_order_' + orderId + ext;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                        } else {
+                            alert('No voice message available to download.');
+                        }
+                    },
+                    error: function () {
+                        alert('Error fetching voice audio for download.');
                     }
                 });
             });

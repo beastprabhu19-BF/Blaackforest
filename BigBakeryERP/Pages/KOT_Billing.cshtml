@@ -611,19 +611,26 @@
             var container = document.getElementById('itemsContainer');
             container.innerHTML = '';
             
-            var filtered = allItems;
+            var filtered = allItems.filter(i => (!i.MaintenanceStock || (i.Stock || 0) > 0));
             if (categoryId !== 'all') {
-                filtered = allItems.filter(i => i.CategoryId === categoryId);
+                filtered = filtered.filter(i => i.CategoryId === categoryId);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center p-4 text-muted font-bold">No items available for this category.</div>';
+                return;
             }
 
             filtered.forEach(item => {
+                var stockLabel = item.MaintenanceStock ? `Stock: ${item.Stock}` : 'No Stock Track';
+                var stockColor = item.MaintenanceStock ? 'green' : '#6c757d';
                 var div = document.createElement('div');
                 div.className = 'col-6 col-md-4 col-sm-6';
                 div.innerHTML = `
                     <div class="item-card" onclick="addToCart(${item.ItemId})">
                         <div class="item-name" title="${item.ItemName}">${item.ItemName}</div>
                         <div class="item-price">₹${item.Price.toFixed(2)}</div>
-                        <div style="font-size:10px; color:${item.Stock > 0 ? 'green' : 'red'}; font-weight:bold;">Stock: ${item.Stock}</div>
+                        <div style="font-size:10px; color:${stockColor}; font-weight:bold;">${stockLabel}</div>
                     </div>
                 `;
                 container.appendChild(div);

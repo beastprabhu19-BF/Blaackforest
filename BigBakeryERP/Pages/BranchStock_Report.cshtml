@@ -401,17 +401,27 @@
                     return;
                 }
 
+                var count = 0;
                 $.each(rows, function(i, row) {
+                    var qty = parseFloat(row.quantity) || 0;
+                    if (qty === 0) return; // Skip 0 quantity items
+
+                    count++;
+                    var qtyStyle = qty < 0 ? 'color: red; font-weight: bold;' : '';
                     var html = `
                         <tr>
                             <td class="excel-text">${row.category}</td>
                             <td class="excel-text">${row.itemName}</td>
-                            <td class="text-end">${parseFloat(row.quantity).toFixed(0)} ${row.unit}</td>
+                            <td class="text-end" style="${qtyStyle}">${qty.toFixed(0)} ${row.unit}</td>
                             <td class="text-end">${parseFloat(row.value).toFixed(2)}</td>
                         </tr>
                     `;
                     $tbody.append(html);
                 });
+
+                if (count === 0) {
+                    $tbody.html('<tr><td colspan="4" class="text-center">No non-zero stock data found.</td></tr>');
+                }
             }
 
             // Print Button
