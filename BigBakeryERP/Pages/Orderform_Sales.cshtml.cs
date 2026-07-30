@@ -66,6 +66,7 @@ namespace BigBakeryERP.Pages
         public List<OrderPaymentTransactionDto> PaymentTransactions { get; set; } = new();
         public int PaymentCount { get; set; }
         public string DeliveryStatus { get; set; } = "Pending";
+        public string PosAttenderCheck { get; set; } = "No";
 
         public bool CanAdd { get; set; }
         public bool CanEdit { get; set; }
@@ -235,6 +236,28 @@ namespace BigBakeryERP.Pages
             }
         }
 
+        private async Task LoadBranchSettingsAsync(Guid tenantId)
+        {
+            if (tenantId == Guid.Empty) return;
+            try
+            {
+                await using var conn = new NpgsqlConnection(_conn);
+                await conn.OpenAsync();
+                const string sql = "SELECT posattendercheck FROM tblbranchsetting WHERE tenantid = @TenantId LIMIT 1";
+                await using var cmd = new NpgsqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("TenantId", tenantId);
+                var obj = await cmd.ExecuteScalarAsync();
+                if (obj != null && obj != DBNull.Value)
+                {
+                    PosAttenderCheck = obj.ToString()!;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading branch settings for tenant {TenantId}", tenantId);
+            }
+        }
+
         private ContentResult OpenPrintAndRedirect(string printUrl, string redirectUrl)
         {
             var html = $@"<!doctype html>
@@ -290,6 +313,69 @@ namespace BigBakeryERP.Pages
             return new JsonResult(new { mrp, taxValue });
         }
 
+        public async Task<JsonResult> OnGetCustomerDetails(string mobileNo)
+        {
+            if (string.IsNullOrWhiteSpace(mobileNo))
+            {
+                return new JsonResult(new { success = false, message = "Mobile number is required" });
+            }
+
+            var companyId = GetCompanyId();
+
+            try
+            {
+                await using var con = new NpgsqlConnection(_conn);
+                await con.OpenAsync();
+
+                // 1. Try finding in tblcontactmaster
+                const string contactSql = @"
+                    SELECT customername, gstno 
+                    FROM public.tblcontactmaster 
+                    WHERE mobileno = @MobileNo AND ""CompanyId"" = @CompanyId AND isdelete = 0 
+                    ORDER BY contactid DESC LIMIT 1;";
+
+                await using (var cmd = new NpgsqlCommand(contactSql, con))
+                {
+                    cmd.Parameters.AddWithValue("@MobileNo", mobileNo);
+                    cmd.Parameters.AddWithValue("@CompanyId", companyId);
+                    await using var reader = await cmd.ExecuteReaderAsync();
+                    if (await reader.ReadAsync())
+                    {
+                        string cName = reader.IsDBNull(0) ? "" : reader.GetString(0);
+                        string gst = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                        if (!string.IsNullOrWhiteSpace(cName))
+                        {
+                            return new JsonResult(new { success = true, customerName = cName, gstNo = gst });
+                        }
+                    }
+                }
+
+                // 2. Fallback: Try finding in tblorder (most recent order with this mobile)
+                const string orderSql = @"
+                    SELECT ordercustomername 
+                    FROM public.tblorder 
+                    WHERE ordermobileno = @MobileNo AND ""CompanyId"" = @CompanyId 
+                    ORDER BY orderid DESC LIMIT 1;";
+
+                await using (var cmd2 = new NpgsqlCommand(orderSql, con))
+                {
+                    cmd2.Parameters.AddWithValue("@MobileNo", mobileNo);
+                    cmd2.Parameters.AddWithValue("@CompanyId", companyId);
+                    var result = await cmd2.ExecuteScalarAsync();
+                    if (result != null && result != DBNull.Value && !string.IsNullOrWhiteSpace(result.ToString()))
+                    {
+                        return new JsonResult(new { success = true, customerName = result.ToString(), gstNo = "" });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching customer details for mobile {MobileNo}", mobileNo);
+            }
+
+            return new JsonResult(new { success = false, message = "Customer not found" });
+        }
+
         public async Task<IActionResult> OnGet(int? id)
         {
             await EnsureDatabaseColumns();
@@ -302,6 +388,7 @@ namespace BigBakeryERP.Pages
             CanEdit = await _permissionService.CanEditAsync(User, "/Orderform_Sales");
             var companyId = GetCompanyId();
             var tenantIdOnGet = GetTenantId();
+            await LoadBranchSettingsAsync(tenantIdOnGet);
 
             var yesterday = DateTime.Today.AddDays(-1);
             if (tenantIdOnGet != Guid.Empty && !await IsSettledAsync(yesterday, tenantIdOnGet))
@@ -387,6 +474,19 @@ namespace BigBakeryERP.Pages
                             if ((Order.Advance == null || Order.Advance == 0) && Order.Total.HasValue && Order.BalanceToBePaid.HasValue)
                             {
                                 Order.Advance = Order.Total.Value - Order.BalanceToBePaid.Value;
+                            }
+
+                            if (!string.IsNullOrEmpty(Order.OrderMobileNo))
+                            {
+                                const string gstSql = "SELECT gstno FROM public.tblcontactmaster WHERE mobileno = @MobileNo AND \"CompanyId\" = @CompanyId AND isdelete = 0 ORDER BY contactid DESC LIMIT 1;";
+                                using var gstCmd = new NpgsqlCommand(gstSql, con);
+                                gstCmd.Parameters.AddWithValue("@MobileNo", Order.OrderMobileNo);
+                                gstCmd.Parameters.AddWithValue("@CompanyId", companyId);
+                                var gstRes = gstCmd.ExecuteScalar();
+                                if (gstRes != null && gstRes != DBNull.Value)
+                                {
+                                    GstNo = gstRes.ToString() ?? "";
+                                }
                             }
                         }
                         else
@@ -838,6 +938,14 @@ namespace BigBakeryERP.Pages
                 var existingContactId = await checkCmd.ExecuteScalarAsync();
                 if (existingContactId != null && existingContactId != DBNull.Value && int.TryParse(existingContactId.ToString(), out var existingId))
                 {
+                    if (!string.IsNullOrWhiteSpace(gstNo))
+                    {
+                        const string updateGstSql = @"UPDATE public.tblcontactmaster SET gstno = @GstNo WHERE contactid = @ContactId";
+                        await using var updateCmd = new NpgsqlCommand(updateGstSql, con, transaction);
+                        updateCmd.Parameters.AddWithValue("@GstNo", gstNo);
+                        updateCmd.Parameters.AddWithValue("@ContactId", existingId);
+                        await updateCmd.ExecuteNonQueryAsync();
+                    }
                     return existingId;
                 }
             }
@@ -944,6 +1052,16 @@ namespace BigBakeryERP.Pages
                     STotal = decimal.TryParse(form["Order.STotal"], out var stotal) ? stotal : (decimal?)null,
                     BookNo = form["Order.BookNo"]
                 };
+
+                await LoadBranchSettingsAsync(tenantId);
+                if (string.Equals(PosAttenderCheck, "Yes", StringComparison.OrdinalIgnoreCase) && (!manualOrder.OrderTakenById.HasValue || manualOrder.OrderTakenById.Value <= 0))
+                {
+                    ErrorMessage = "Please select an Order Taken By (Attender).";
+                    Order = manualOrder;
+                    await LoadPaymentModes();
+                    await LoadAttenders();
+                    return Page();
+                }
 
                 if (!string.IsNullOrEmpty(manualOrder.BookNo))
                 {
@@ -1396,12 +1514,26 @@ namespace BigBakeryERP.Pages
                     BalanceToBePaid = decimal.TryParse(Regex.Replace(form["Order.BalanceToBePaid"].ToString(), @"[^0-9.]", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out bal) ? bal : (decimal?)null
                 };
 
+                await LoadBranchSettingsAsync(tenantId);
+                if (string.Equals(PosAttenderCheck, "Yes", StringComparison.OrdinalIgnoreCase) && (!manualOrder.OrderTakenById.HasValue || manualOrder.OrderTakenById.Value <= 0))
+                {
+                    ErrorMessage = "Please select an Order Taken By (Attender).";
+                    Order = manualOrder;
+                    await LoadPaymentModes();
+                    await LoadAttenders();
+                    return Page();
+                }
+
+                string gstNo = form["gstNo"].ToString();
+
                 await using var con = new NpgsqlConnection(_conn);
                 await con.OpenAsync();
                 await using var transaction = await con.BeginTransactionAsync();
 
                 try
                 {
+                    int? contactId = await SaveContactAsync(manualOrder, con, transaction, gstNo);
+
                     const string updateOrderSql = @"
                         UPDATE tblorder SET
                             orderdate = @OrderDate, deliverydate = @DeliveryDate, deliverytime = @DeliveryTime,
@@ -1409,11 +1541,12 @@ namespace BigBakeryERP.Pages
                             address = @Address, pickuplocation = @PickupLocation, ceremonies = @Ceremonies,
                             paytype = @PayType, advance = @Advance, discountamount = @DiscountAmount, ipaymode = @IPayMode,
                             notes = @Notes, message = @Message, total = @Total, balance = @Balance, balancetobepaid = @BalanceToBePaid,
-                            pbranch = @PBranch, ordertakenbyid = @OrderTakenById
+                            pbranch = @PBranch, ordertakenbyid = @OrderTakenById, contactid = COALESCE(@ContactId, contactid)
                         WHERE orderid = @OrderId AND ""CompanyId"" = @CompanyId;";
 
                     await using (var cmd = new NpgsqlCommand(updateOrderSql, con, transaction))
                     {
+                        cmd.Parameters.AddWithValue("@ContactId", (object?)contactId ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@OrderDate", manualOrder.OrderDate);
                         cmd.Parameters.AddWithValue("@DeliveryDate", (object?)manualOrder.DeliveryDate ?? DBNull.Value);
                         cmd.Parameters.AddWithValue("@DeliveryTime", (object?)manualOrder.DeliveryTime ?? DBNull.Value);
@@ -1630,7 +1763,7 @@ namespace BigBakeryERP.Pages
 
                     await transaction.CommitAsync();
 
-                    var printUrl = Url.Page("./OCPrint", new { id = orderId });
+                    var printUrl = Url.Page("./OFPrint", new { orderId = orderId, balancePayMode = balancePayMode });
                     var redirectUrl = Url.Page("./OrderView_Sales");
                     return OpenPrintAndRedirect(printUrl, redirectUrl);
                 }

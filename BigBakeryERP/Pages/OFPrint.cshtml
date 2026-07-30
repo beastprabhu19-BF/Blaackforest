@@ -272,6 +272,22 @@
                                 <td class="font-bold font-large nowrap">Total (INR):</td>
                                 <td class="text-right font-bold font-xlarge nowrap">@Model.Order.NetAmount?.ToString("N2")</td>
                             </tr>
+                            @{
+                                var totalPaid = Model.PaymentHistory.Sum(x => x.Amount);
+                                var remainingBalance = (Model.Order.NetAmount ?? 0) - totalPaid;
+                                if (remainingBalance < 0) remainingBalance = 0;
+                            }
+                            <tr>
+                                <td class="font-bold nowrap">Paid Amount:</td>
+                                <td class="text-right font-bold nowrap">@totalPaid.ToString("N2")</td>
+                            </tr>
+                            @if (remainingBalance > 0)
+                            {
+                                <tr>
+                                    <td class="font-bold font-large nowrap">Balance Due:</td>
+                                    <td class="text-right font-bold font-xlarge nowrap">@remainingBalance.ToString("N2")</td>
+                                </tr>
+                            }
                         </table>
                     </td>
                 </tr>
@@ -291,23 +307,18 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var pay in Model.PaymentHistory)
+                        @if (Model.PaymentHistory.Any())
                         {
-                            <tr>
-                                <td class="nowrap">@pay.Date.ToString("dd-MMM-yyyy")</td>
-                                <td class="text-right nowrap">@pay.Amount.ToString("N2")</td>
-                                <td style="padding-left: 2px;">@pay.Mode</td>
-                            </tr>
+                            @foreach (var pay in Model.PaymentHistory)
+                            {
+                                <tr>
+                                    <td class="nowrap">@pay.Date.ToString("dd-MMM-yyyy")</td>
+                                    <td class="text-right nowrap">@pay.Amount.ToString("N2")</td>
+                                    <td style="padding-left: 2px;">@pay.Mode</td>
+                                </tr>
+                            }
                         }
-                        @if (Model.Order.BalanceToBePaid > 0)
-                        {
-                            <tr>
-                                <td class="nowrap">@Model.Order.BalanceDate?.ToString("dd-MMM-yyyy")</td>
-                                <td class="text-right nowrap">@Model.Order.BalanceToBePaid?.ToString("N2")</td>
-                                <td style="padding-left: 2px;">@Model.BalancePaymentModeName</td>
-                            </tr>
-                        }
-                        @if (!Model.PaymentHistory.Any() && !(Model.Order.BalanceToBePaid > 0))
+                        else
                         {
                             <tr><td colspan="3" class="text-center">No payment records.</td></tr>
                         }

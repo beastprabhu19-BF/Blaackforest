@@ -324,6 +324,23 @@
             border: 0;
             border-top: 1px solid rgba(0,0,0,.1);
         }
+
+        .table-responsive {
+            overflow: visible !important;
+        }
+
+        .dropdown {
+            position: relative !important;
+        }
+
+        .dropdown.open .dropdown-menu,
+        .dropdown.show .dropdown-menu {
+            display: block !important;
+        }
+
+        .dropdown-menu {
+            z-index: 1050 !important;
+        }
     </style>
 </head>
 
@@ -476,7 +493,7 @@
                                                 class="order-header-row">
                                                 <td class="text-center">
                                                     <div class="dropdown">
-                                                        <button class="btn btn-sm btn-light border p-1 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Actions" style="width:30px; height:30px; border-radius:50%; line-height:1;">
+                                                        <button class="btn btn-sm btn-light border p-1 dropdown-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown" aria-expanded="false" title="Actions" style="width:30px; height:30px; border-radius:50%; line-height:1;">
                                                             <i class="fa fa-ellipsis-v"></i>
                                                         </button>
                                                         <ul class="dropdown-menu dropdown-menu-start shadow-sm" style="font-size: 1.2rem; z-index: 1050; min-width: 160px;">
@@ -877,6 +894,25 @@
                         $button.prop('disabled', false);
                     }
                 });
+            });
+
+            // 3-Dot Action Dropdown Toggle Fix
+            $(document).on('click', '.dropdown-toggle', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var $parent = $(this).closest('.dropdown');
+                $('.dropdown').not($parent).removeClass('open show');
+                $parent.toggleClass('open show');
+            });
+
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest('.dropdown').length) {
+                    $('.dropdown').removeClass('open show');
+                }
+            });
+
+            $(document).on('click', '.dropdown-item', function () {
+                $(this).closest('.dropdown').removeClass('open show');
             });
 
             // 1. View Image Handler
